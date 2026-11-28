@@ -75,11 +75,14 @@
       <span data-t="dropHint"></span>
     </div>
     <!-- (no accept=: iOS knows no type for .sfc/.smc and greys those files out; the SHA-1 tells the game anyway) -->
-    <input id="file" type="file">
+    <input id="file" type="file" multiple>
 
     <div id="picked" hidden style="margin-top:16px">
       <div class="row"><span class="game" id="gameName"></span><span class="pill" id="romLabel"></span></div>
-      <p class="muted" id="romFile" style="margin:6px 0 14px"></p>
+      <p class="muted" id="romFile" style="margin:6px 0 0"></p>
+      <p id="langLine" hidden style="margin:8px 0 0"></p>
+      <p id="ignored" class="err" hidden style="margin:8px 0 0"></p>
+      <div style="height:14px"></div>
       <button class="go" id="goBtn" data-t="generate"></button>
     </div>
     <p id="unknown" class="err" hidden style="margin:16px 0 0"></p>

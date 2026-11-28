@@ -1,6 +1,6 @@
 /* Runs a game's extractor in Pyodide (Python in the browser), off the page's thread.
  *
- * In:  {type: "run", gid, rom: ArrayBuffer}
+ * In:  {type: "run", gid, rom: ArrayBuffer, langs: [{code, rom: ArrayBuffer}]}
  * Out: {type: "status", key}            loading python / packages / files, extracting
  *      {type: "log", text}              what the tool prints
  *      {type: "done", name, data}       the .dat (ArrayBuffer)
@@ -43,7 +43,7 @@ async function start() {
   return pyodide;
 }
 
-async function run(gid, rom) {
+async function run(gid, rom, langs) {
   const py = await start();
   const base = `games/${gid}/`;
   const m = await (await fetch(base + "game.json", { cache: "no-cache" })).json();
@@ -58,11 +58,15 @@ async function run(gid, rom) {
   for (const d of m.dirs) py.FS.mkdirTree(`${root}/${d}`);
   await Promise.all(m.files.map(async (f) => py.FS.writeFile(`${root}/${f}`, await fetchBytes(base + f))));
   py.FS.writeFile(`${root}/${m.cwd}/${m.rom}`, new Uint8Array(rom));
+  for (const l of langs) {
+    py.FS.writeFile(`${root}/${m.cwd}/${m.languages.rom.replace("{code}", l.code)}`, new Uint8Array(l.rom));
+  }
 
   say({ type: "status", key: "extracting" });
   py.globals.set("_root", root);
   py.globals.set("_manifest", JSON.stringify(m));
-  const out = py.runPython("import json, runner\nrunner.run(_root, json.loads(_manifest))");
+  py.globals.set("_codes", JSON.stringify(langs.map((l) => l.code)));
+  const out = py.runPython("import json, runner\nrunner.run_all(_root, json.loads(_manifest), json.loads(_codes))");
   const data = py.FS.readFile(out);
   return { name: m.output, data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) };
 }
@@ -70,7 +74,7 @@ async function run(gid, rom) {
 onmessage = async (e) => {
   if (e.data.type !== "run") return;
   try {
-    const { name, data } = await run(e.data.gid, e.data.rom);
+    const { name, data } = await run(e.data.gid, e.data.rom, e.data.langs || []);
     say({ type: "done", name, data }, [data]);
   } catch (err) {
     const detail = String((err && err.message) || err);

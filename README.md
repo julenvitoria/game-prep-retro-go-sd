@@ -11,6 +11,14 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | Super Mario World | [smw-retro-go-sd](https://github.com/sylverb/smw-retro-go-sd) | Super Mario World (USA) | `/homebrews/smw_assets.dat` |
 | The Legend of Zelda: A Link to the Past | [zelda3-retro-go-sd](https://github.com/sylverb/zelda3-retro-go-sd) | A Link to the Past (USA) | `/homebrews/zelda3_assets.dat` |
 
+### Zelda 3 in more languages
+
+The Zelda 3 port can switch language in its PAUSE/SET menu, with the languages its
+`zelda3_assets.dat` holds. Choose the USA ROM **and** translated ROMs together: the page
+adds the text and font of each (German, French, French (Canada), English (Europe), and the
+romhacking.net Spanish, Polish, Portuguese, Dutch, Swedish and English Redux translations,
+each told by its SHA-1, the list the extractor itself has).
+
 ## How to use it
 
 1. Install the port from its release (e.g. `/homebrews/Super Mario World.bin`).
@@ -29,7 +37,7 @@ given commit of the port (the one its release is built from), which `game.json` 
 - `index.html`, `app.js`: the page. `worker.js`: runs Pyodide off the page's thread.
 - `runner.py`: runs one tool as its Makefile does; shared with `tools/run_local.py`.
 - `tools/vendor.py`: copies a port's tool into `games/<id>/` and writes its manifest.
-- `tools/run_local.py ROM`: the same run with this machine's Python
+- `tools/run_local.py ROM [LANGUAGE_ROM...]`: the same run with this machine's Python
   (`pip install -r requirements.txt`), to compare against the port's own `make` output.
 
 ### When a port changes its extractor
@@ -68,6 +76,14 @@ incluye ningún dato de los juegos.
 |---|---|---|---|
 | Super Mario World | [smw-retro-go-sd](https://github.com/sylverb/smw-retro-go-sd) | Super Mario World (USA) | `/homebrews/smw_assets.dat` |
 | The Legend of Zelda: A Link to the Past | [zelda3-retro-go-sd](https://github.com/sylverb/zelda3-retro-go-sd) | A Link to the Past (USA) | `/homebrews/zelda3_assets.dat` |
+
+### Zelda 3 en más idiomas
+
+El port de Zelda 3 puede cambiar de idioma en su menú PAUSE/SET, con los idiomas que lleve
+su `zelda3_assets.dat`. Elige a la vez la ROM USA **y** las ROMs traducidas: la página añade
+el texto y la fuente de cada una (alemán, francés, francés de Canadá, inglés europeo, y las
+traducciones de romhacking.net al español, polaco, portugués, neerlandés, sueco y English
+Redux; cada una reconocida por su SHA-1, la lista que trae el propio extractor).
 
 ### Cómo usarla
 

@@ -57,6 +57,16 @@ GAMES = {
         "also": ["/homebrews/Zelda 3.bin", "/homebrews/zelda3.ro"],
         # (util.py: ZELDA3_SHA1_US, the one the tool accepts for the base build)
         "sha1": {"6D4F10A8B10E10DBE624CB23CF03B88BB8252973": "The Legend of Zelda: A Link to the Past (USA)"},
+        # More languages, as the port's README-less tool does them: each translated ROM's
+        # text and font first (--extract-dialogue -> dialogue_<l>.txt, font_<l>.png), then the
+        # base build with --languages=<l1,l2>. The ROMs it knows are read from util.py's
+        # ZELDA3_SHA1 (all but 'us').
+        "languages": {
+            "table": "ZELDA3_SHA1",
+            "argv": ["restool.py", "--extract-dialogue", "-r", "{rom}"],
+            "rom": "lang_{code}.sfc",
+            "option": "--languages={codes}",
+        },
     },
 }
 
@@ -99,6 +109,19 @@ def main():
     for h in g["sha1"]:
         if h not in util:
             sys.exit(f"{gid}: SHA-1 {h} is no longer in the port's util.py: update GAMES")
+    langs = None
+    if g.get("languages"):
+        # 'SHA1' : ('code', 'label'), lines of util.py's table
+        import re
+        body = open(os.path.join(src, "util.py")).read()
+        table = body[body.index(g["languages"]["table"] + " = {"):]
+        table = table[:table.index("}")]
+        found = re.findall(r"'([0-9A-Fa-f]{40})'\s*:\s*\('([^']+)',\s*'([^']*)'\)", table)
+        langs = dict(g["languages"])
+        del langs["table"]
+        langs["sha1"] = {h.upper(): [code, label] for h, code, label in found if code != "us"}
+        if not langs["sha1"]:
+            sys.exit(f"{gid}: no languages found in util.py's {g['languages']['table']}")
     lic = [n for n in os.listdir(core) if n.upper().startswith("LICENSE")]
     for n in lic:
         shutil.copy2(os.path.join(core, n), os.path.join(dst, "LICENSE.txt"))
@@ -118,6 +141,7 @@ def main():
         "sd_path": g["sd_path"],
         "also": g["also"],
         "sha1": g["sha1"],
+        **({"languages": langs} if langs else {}),
         "dirs": [g["dir"]] + folders,
         "files": files,
     }
