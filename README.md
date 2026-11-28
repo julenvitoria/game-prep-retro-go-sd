@@ -17,7 +17,10 @@ The Zelda 3 port can switch language in its PAUSE/SET menu, with the languages i
 `zelda3_assets.dat` holds. Choose the USA ROM **and** translated ROMs together: the page
 adds the text and font of each (German, French, French (Canada), English (Europe), and the
 romhacking.net Spanish, Polish, Portuguese, Dutch, Swedish and English Redux translations,
-each told by its SHA-1, the list the extractor itself has).
+each told by its SHA-1, the list the extractor itself has). A translation can also be
+added as its patch (`.ips`, `.bps`, `.ups`, or the `.zip` it comes in): the page applies it
+to the USA ROM, with and without a copier header, and takes the result if its SHA-1 is in
+that list.
 
 ## How to use it
 
@@ -34,7 +37,7 @@ The page runs each port's own extractor, the Python tool its `make` runs, unchan
 one a build of the port makes. Each game's tool is copied into `games/<id>/` from a
 given commit of the port (the one its release is built from), which `game.json` records.
 
-- `index.html`, `app.js`: the page. `worker.js`: runs Pyodide off the page's thread.
+- `index.html`, `app.js`: the page. `patch.js`: IPS / BPS / UPS and .zip, in the browser. `worker.js`: runs Pyodide off the page's thread.
 - `runner.py`: runs one tool as its Makefile does; shared with `tools/run_local.py`.
 - `tools/vendor.py`: copies a port's tool into `games/<id>/` and writes its manifest.
 - `tools/run_local.py ROM [LANGUAGE_ROM...]`: the same run with this machine's Python
@@ -83,7 +86,10 @@ El port de Zelda 3 puede cambiar de idioma en su menú PAUSE/SET, con los idioma
 su `zelda3_assets.dat`. Elige a la vez la ROM USA **y** las ROMs traducidas: la página añade
 el texto y la fuente de cada una (alemán, francés, francés de Canadá, inglés europeo, y las
 traducciones de romhacking.net al español, polaco, portugués, neerlandés, sueco y English
-Redux; cada una reconocida por su SHA-1, la lista que trae el propio extractor).
+Redux; cada una reconocida por su SHA-1, la lista que trae el propio extractor). Una
+traducción también se puede añadir como parche (`.ips`, `.bps`, `.ups`, o el `.zip` en que
+viene): la página lo aplica a la ROM USA, con y sin cabecera de copión, y usa el resultado
+si su SHA-1 está en esa lista.
 
 ### Cómo usarla
 

@@ -9,9 +9,12 @@ const T = {
     dropTitle: "Drop your ROM here",
     dropHint: "or click to choose it (.sfc / .smc)",
     langTitle: "Extra languages (optional)",
-    langHelp: "The Zelda 3 port can switch language in its PAUSE/SET menu. Add translated ROMs to include their languages; the USA ROM above is always the base.",
-    langAdd: "+ Add translated ROMs",
+    langHelp: "The Zelda 3 port can switch language in its PAUSE/SET menu. Add translated ROMs, or the translation's patch (.ips / .bps / .ups, or its .zip) to apply to the USA ROM above, which is always the base.",
+    langAdd: "+ Add translated ROMs or patches",
     langBad: (list) => `Not a translation this extractor knows: ${list}`,
+    patched: (sha) => `patched: SHA-1 ${sha}`,
+    cantPatch: (m) => `could not apply it: ${m}`,
+    noPatch: "no patch or ROM inside",
     remove: "Remove",
     generate: "Make the assets file",
     firstTime: "The first time, the browser downloads Python (about 10 MB); later it comes from its cache.",
@@ -46,9 +49,12 @@ const T = {
     dropTitle: "Arrastra aquí tu ROM",
     dropHint: "o haz clic para elegirla (.sfc / .smc)",
     langTitle: "Idiomas adicionales (opcional)",
-    langHelp: "El port de Zelda 3 puede cambiar de idioma en su menú PAUSE/SET. Añade ROMs traducidas para incluir sus idiomas; la ROM USA de arriba es siempre la base.",
-    langAdd: "+ Añadir ROMs traducidas",
+    langHelp: "El port de Zelda 3 puede cambiar de idioma en su menú PAUSE/SET. Añade ROMs traducidas, o el parche de la traducción (.ips / .bps / .ups, o su .zip) para aplicarlo a la ROM USA de arriba, que es siempre la base.",
+    langAdd: "+ Añadir ROMs traducidas o parches",
     langBad: (list) => `No es una traducción que conozca este extractor: ${list}`,
+    patched: (sha) => `parcheada: SHA-1 ${sha}`,
+    cantPatch: (m) => `no se ha podido aplicar: ${m}`,
+    noPatch: "no contiene parches ni ROMs",
     remove: "Quitar",
     generate: "Generar el archivo de assets",
     firstTime: "La primera vez el navegador descarga Python (unos 10 MB); después lo toma de su caché.",
@@ -222,14 +228,55 @@ async function addLangs(fileList) {
   const c = current;
   if (!c || !c.game || !c.game.languages) return;
   c.langBad = [];
-  for (const f of [...(fileList || [])]) {
-    const rom = await f.arrayBuffer();
-    const h = await sha1(stripHeader(rom));
-    const hit = c.game.languages.sha1[h];
-    if (!hit) { c.langBad.push(`${f.name} (SHA-1 ${h})`); continue; }
-    const at = c.langs.findIndex((l) => l.code === hit[0]);
-    const item = { name: f.name, rom, sha1: h, code: hit[0] };
+  const table = c.game.languages.sha1;
+  const add = (name, rom, h) => {
+    const code = table[h][0];
+    const at = c.langs.findIndex((l) => l.code === code);
+    const item = { name, rom, sha1: h, code };
     if (at >= 0) c.langs[at] = item; else c.langs.push(item);   // (one ROM per language)
+    added++;
+  };
+  let added = 0;
+  // A translated ROM is taken by its SHA-1; a patch is applied to the base ROM, without and
+  // with a 512-byte copier header (patches are made for either), and taken if the result is.
+  const tryRom = async (name, data) => {
+    const rom = data instanceof ArrayBuffer ? data : data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+    const h = await sha1(stripHeader(rom));
+    if (table[h]) add(name, rom, h); else c.langBad.push(`${name} (SHA-1 ${h})`);
+  };
+  const tryPatch = async (name, data) => {
+    const bare = new Uint8Array(stripHeader(c.rom));
+    const headered = new Uint8Array(bare.length + 0x200);
+    headered.set(bare, 0x200);
+    let last = null;
+    for (const base of [bare, headered]) {
+      let out;
+      try { out = applyPatch(name, data, base); } catch (e) { last = last || t("cantPatch", e.message); continue; }
+      const rom = out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+      const h = await sha1(stripHeader(rom));
+      if (table[h]) { add(name, rom, h); return; }
+      last = t("patched", h);
+    }
+    c.langBad.push(`${name} (${last})`);
+  };
+  for (const f of [...(fileList || [])]) {
+    const data = await f.arrayBuffer();
+    try {
+      if (isZipName(f.name)) {
+        const inside = (await unzip(data)).filter((e) => isPatchName(e.name) || /\.(sfc|smc)$/i.test(e.name));
+        if (!inside.length) { c.langBad.push(`${f.name} (${t("noPatch")})`); continue; }
+        const before = added, bad = c.langBad.length;
+        for (const e of inside) {
+          const n = `${f.name} › ${e.name.split("/").pop()}`;
+          if (isPatchName(e.name)) await tryPatch(n, e.data); else await tryRom(n, e.data);
+        }
+        // (a zip often has one patch per kind of base ROM: one that works is enough)
+        if (added > before) c.langBad.length = bad;
+      } else if (isPatchName(f.name)) await tryPatch(f.name, new Uint8Array(data));
+      else await tryRom(f.name, data);
+    } catch (e) {
+      c.langBad.push(`${f.name} (${e.message})`);
+    }
   }
   langsChanged();
 }
