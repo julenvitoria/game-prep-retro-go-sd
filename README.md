@@ -52,6 +52,10 @@ given commit of the port (the one its release is built from), which `game.json` 
 
 ### When a port changes its extractor
 
+A workflow (`.github/workflows/check-extractors.yml`) checks this once a month with
+`tools/check_upstream.py` and opens an issue if a port's extractor no longer matches the
+copy in `games/`. Then:
+
 ```bash
 git -C /path/to/port pull && git -C /path/to/port submodule update --init
 tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3

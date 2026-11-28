@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Has any port changed its extractor since the copy in games/ was made?
+
+  tools/check_upstream.py            (run from a checkout; needs git and network)
+
+For each game, clones its port (with the core submodule) at its current default branch,
+runs tools/vendor.py on it into a temporary copy of this repository, and compares the
+result with games/<id>/: the extractor's files, and the manifest without the commit ids
+(a port gets commits that do not touch its extractor). Prints what differs; exit code 1
+if anything does, 0 if all are the same. The monthly workflow opens an issue on 1.
+"""
+import filecmp
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+COMMIT_KEYS = ("port_commit", "core_commit")
+
+
+def run(*cmd, cwd=None):
+    subprocess.check_call(cmd, cwd=cwd, stdout=subprocess.DEVNULL)
+
+
+def same_tree(a, b):
+    c = filecmp.dircmp(a, b)
+    diffs = [os.path.join(os.path.relpath(a, ROOT), n) for n in c.left_only + c.right_only + c.diff_files + c.funny_files]
+    for d in c.common_dirs:
+        diffs += same_tree(os.path.join(a, d), os.path.join(b, d))
+    return diffs
+
+
+def main():
+    tmp = tempfile.mkdtemp()
+    changed = []
+    try:
+        copy = os.path.join(tmp, "repo")
+        shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "pyodide", "__pycache__"))
+        for gid in json.load(open(os.path.join(ROOT, "games", "index.json"))):
+            old = json.load(open(os.path.join(ROOT, "games", gid, "game.json")))
+            port = os.path.join(tmp, gid)
+            run("git", "clone", "-q", "--depth", "1", old["port"], port)
+            run("git", "submodule", "update", "-q", "--init", "--depth", "1", cwd=port)
+            run(sys.executable, os.path.join(copy, "tools", "vendor.py"), gid, port)
+            new = json.load(open(os.path.join(copy, "games", gid, "game.json")))
+            files = [f for f in same_tree(os.path.join(ROOT, "games", gid), os.path.join(copy, "games", gid))
+                     if not f.endswith("game.json")]
+            meta = [k for k in set(old) | set(new) if k not in COMMIT_KEYS and old.get(k) != new.get(k)]
+            if files or meta:
+                changed.append(gid)
+                print(f"## {old['name']} ({gid})")
+                print(f"Port now at {new['port']}/commit/{new['port_commit']}, extractor from "
+                      f"{new['core_repo'].removesuffix('.git')}/commit/{new['core_commit']}.")
+                for f in files:
+                    print(f"- file changed: `{f}`")
+                for k in meta:
+                    print(f"- manifest field changed: `{k}`")
+                print()
+            else:
+                print(f"{gid}: same extractor as games/{gid}/")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if changed:
+        print("To update: `tools/vendor.py <id> <port checkout>`, test with `tools/run_local.py`, commit games/.")
+    sys.exit(1 if changed else 0)
+
+
+if __name__ == "__main__":
+    main()
