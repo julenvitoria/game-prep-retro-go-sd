@@ -11,6 +11,16 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | Super Mario World | [smw-retro-go-sd](https://github.com/sylverb/smw-retro-go-sd) | Super Mario World (USA) | `/homebrews/smw_assets.dat` |
 | The Legend of Zelda: A Link to the Past | [zelda3-retro-go-sd](https://github.com/sylverb/zelda3-retro-go-sd) | A Link to the Past (USA) | `/homebrews/zelda3_assets.dat` |
 | Doom / Doom II | [doom-retro-go-sd](https://github.com/sylverb/doom-retro-go-sd) | a Doom IWAD (`doom1.wad`, `doom.wad`, `doom2.wad`…) | `/roms/doom/<name>.whd` |
+| Neo Geo | [gngeo-retro-go-sd](https://github.com/sylverb/gngeo-retro-go-sd) | a GnGeo dump (`.gno`, from `gngeo --dump`) | `/roms/neogeo/<name>.gno` |
+
+### Neo Geo
+
+The Neo Geo core maps a `.gno` straight from flash, so its sprite tiles must be stored
+uncompressed (XIP); classic `gngeo --dump` files compress them. The page runs the port's
+`tools/make_gno_xip.py` on the dump, without a BIOS baked in (the core takes it from
+`/bios/neogeo/`), keeping the name (`maglord.gno` → `maglord.gno`). Unencrypted MAME `.zip`
+sets and `.neo` files need no conversion and go to `/roms/neogeo/` as they are; encrypted
+sets need the port's `decrypt_neogeo_zip` (C) first, which the page does not do yet.
 
 ### Doom
 
@@ -80,7 +90,7 @@ copy in `games/`. Then:
 
 ```bash
 git -C /path/to/port pull && git -C /path/to/port submodule update --init
-tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, or doom (rebuilds whd_gen.wasm)
+tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, or doom (rebuilds whd_gen.wasm)
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 
@@ -117,6 +127,16 @@ incluye ningún dato de los juegos.
 | Super Mario World | [smw-retro-go-sd](https://github.com/sylverb/smw-retro-go-sd) | Super Mario World (USA) | `/homebrews/smw_assets.dat` |
 | The Legend of Zelda: A Link to the Past | [zelda3-retro-go-sd](https://github.com/sylverb/zelda3-retro-go-sd) | A Link to the Past (USA) | `/homebrews/zelda3_assets.dat` |
 | Doom / Doom II | [doom-retro-go-sd](https://github.com/sylverb/doom-retro-go-sd) | un IWAD de Doom (`doom1.wad`, `doom.wad`, `doom2.wad`…) | `/roms/doom/<nombre>.whd` |
+| Neo Geo | [gngeo-retro-go-sd](https://github.com/sylverb/gngeo-retro-go-sd) | un volcado de GnGeo (`.gno`, de `gngeo --dump`) | `/roms/neogeo/<nombre>.gno` |
+
+### Neo Geo
+
+El core de Neo Geo lee el `.gno` directamente desde la flash, así que sus gráficos tienen
+que ir sin comprimir (XIP); los `.gno` clásicos de `gngeo --dump` los comprimen. La página
+ejecuta sobre el volcado el `tools/make_gno_xip.py` del port, sin meter la BIOS (el core la
+toma de `/bios/neogeo/`), y mantiene el nombre. Los `.zip` de MAME sin cifrar y los `.neo` no
+necesitan conversión y van tal cual en `/roms/neogeo/`; los juegos cifrados necesitan antes el
+`decrypt_neogeo_zip` del port (en C), que la página aún no hace.
 
 ### Doom
 

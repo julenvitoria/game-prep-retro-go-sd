@@ -43,18 +43,26 @@ function lumpNames(buf) {
 }
 function classifyWad(g, buf, h) {
   if (g.sha1[h]) return { label: g.sha1[h] };
+  if (!g.maps) {                                       // (a .gno: its game name is in its header)
+    const name = String.fromCharCode(...new Uint8Array(buf.slice(8, 16))).replace(/[\0 ]+$/, "");
+    return { label: t("gnoLabel", name || "?") };
+  }
   const names = new Set(lumpNames(buf));
   for (const [map, label] of Object.entries(g.maps)) if (names.has(map)) return { label, warn: t("doomUnknown", label) };
   return { error: "notDoom" };
 }
+// A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
+const isFileGame = (g) => !!g.magic;
+const hasMagic = (g, buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, g.magic.length))) === g.magic;
 const magicOf = (buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, 4)));
+const ui = (g, k, fallback) => (g && g.ui && g.ui[k]) || fallback;
 const stemOf = (name) => name.replace(/\.[^.]*$/, "") || "out";
 const sdPath = (g, stem) => g.sd_path.replace("{stem}", stem);
 
 function renderGames() {
   $("games").innerHTML = games.map((g) => {
     let roms = Object.values(g.sha1).join("<br>");
-    if (g.kind === "wad") roms += `<br><span class="muted">${t("doomOther")}</span>`;
+    if (isFileGame(g)) roms = [roms, t(ui(g, "any"))].filter(Boolean).join("<br>") + `<br><span class="muted">${t(ui(g, "other"))}</span>`;
     if (g.languages) {
       const codes = [...new Set(Object.values(g.languages.sha1).map((v) => v[0]))];
       roms += `<br><span class="muted">${t("plusLangs", codes.map(langName).join(", "))}</span>`;
@@ -97,8 +105,8 @@ async function pick(fileList) {
   let wadError = null;
   for (const it of items) {
     const magic = magicOf(it.rom);
-    const wg = games.find((x) => x.kind === "wad" && x.magic === magic);
-    const g = games.find((x) => x.kind !== "wad" && it.sha1 in x.sha1);
+    const wg = games.find((x) => isFileGame(x) && hasMagic(x, it.rom));
+    const g = games.find((x) => !isFileGame(x) && it.sha1 in x.sha1);
     const lg = games.find((x) => x.languages && it.sha1 in x.languages.sha1);
     if (wg) {
       // (an IWAD's SHA-1 is of the whole file: no copier header there)
@@ -106,6 +114,7 @@ async function pick(fileList) {
       const c = classifyWad(wg, it.rom, it.sha1);
       if (c.error) { wadError = wadError || c.error; ignored.push(it); } else bases.push({ ...it, game: wg, ...c });
     } else if (magic === "PWAD") { wadError = wadError || "pwad"; ignored.push(it); }
+    else if (/\.(zip|neo)$/i.test(it.name) && games.some((x) => x.id === "neogeo")) { wadError = wadError || "neoAsIs"; ignored.push(it); }
     else if (g) bases.push({ ...it, game: g });
     else if (lg) langs.push({ ...it, game: lg, code: lg.languages.sha1[it.sha1][0] });
     else ignored.push(it);
@@ -152,10 +161,10 @@ function showPicked() {
     else if (c.error === "needsBase") {
       const g = c.langs[0].game;
       msg = t("needsBase", g.name, Object.values(g.sha1).join(", "));
-    } else if (c.error === "pwad" || c.error === "notDoom") {
+    } else if (c.error === "pwad" || c.error === "notDoom" || c.error === "neoAsIs") {
       msg = t(c.error);
     } else if (c.items.length === 1) {
-      msg = t("unknown", c.items[0].sha1, games.flatMap((g) => g.kind === "wad" ? [t("doomAny")] : Object.values(g.sha1)).join(", "));
+      msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
     } else msg = t("unknownMany", c.items.map((i) => i.name).join(", "));
     $("unknown").textContent = msg;
     $("unknown").hidden = false;
@@ -170,7 +179,7 @@ function showPicked() {
   const extra = [...c.ignored, ...c.bases.slice(1)];
   $("ignored").hidden = !extra.length;
   $("ignored").textContent = extra.length ? t("ignored", extra.map((i) => i.name).join(", ")) : "";
-  $("goBtn").textContent = t(c.game.kind === "wad" ? "generateWad" : "generate");
+  $("goBtn").textContent = t(ui(c.game, "button", "generate"));
   if (!lastDone) { $("goBtn").hidden = false; $("goBtn").disabled = !!lastStatus; }
   $("picked").hidden = false;
 }
@@ -269,8 +278,9 @@ function addLog(text) {
 function status(key) {
   lastStatus = key;
   // (a WAD is converted, not extracted)
-  const wad = current && current.game && current.game.kind === "wad";
-  $("busyText").textContent = t(wad && key === "extracting" ? "converting" : wad && key === "reading" ? "readingWad" : key);
+  // (a file is converted, not extracted: the game names its own texts)
+  const g = current && current.game;
+  $("busyText").textContent = t(key === "extracting" ? ui(g, "working", key) : key === "reading" ? ui(g, "reading", key) : key);
 }
 
 function showError(msg) {
@@ -288,9 +298,9 @@ function showDone(d) {
   a.textContent = t("download", d.name);
   const also = g.also.map((p) => `<code>${p}</code>`).join(", ");
   const steps = [t("stepCopy", d.name, sdPath(g, stemOf(d.name))),
-    t(g.kind === "wad" ? "stepCore" : "stepAlso", also, g.port + "/releases")];
+    t(ui(g, "coreStep", "stepAlso"), also, g.port + "/releases")];
   if (d.langs) steps.push(t("stepLang"));
-  steps.push(t(g.kind === "wad" ? "stepWad" : "stepRom"));
+  steps.push(t(ui(g, "romStep", "stepRom")));
   $("steps").innerHTML = steps.map((s) => `<li>${s}</li>`).join("");
   $("done").hidden = false;
   $("goBtn").hidden = true;                       // (done: the download is the next step)

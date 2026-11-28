@@ -87,7 +87,7 @@ async function wasmModule(url) {
   return modules[url];
 }
 
-// A "wad" game (Doom): its steps, as the port's `make convert` runs them.
+// A game that converts a file (Doom's IWAD, Neo Geo's .gno): its steps, as the port runs them.
 async function runSteps(py, m, base, rom, stem) {
   status("loadingFiles");
   const root = `/work/${m.id}-${++runs}`;
@@ -103,6 +103,7 @@ async function runSteps(py, m, base, rom, stem) {
       py.globals.set("_manifest", JSON.stringify(m));
       py.globals.set("_argv", JSON.stringify(step.python));
       py.runPython("import json, runner\nrunner.run(_root, json.loads(_manifest), json.loads(_argv), output=False)");
+      if (step.out) out = py.FS.readFile(`${work}/${step.out}`);
     } else if (step.wasm) {
       // its files: those the step names, from the work folder
       const files = {};
@@ -130,7 +131,7 @@ async function run(gid, rom, langs, stem) {
   const py = await start();
   const base = `games/${gid}/`;
   const m = await (await fetch(base + "game.json", { cache: "no-cache" })).json();
-  if (m.kind === "wad") return runSteps(py, m, base, rom, stem);
+  if (m.steps) return runSteps(py, m, base, rom, stem);
   await packages(py, m.packages);
 
   status("loadingFiles");

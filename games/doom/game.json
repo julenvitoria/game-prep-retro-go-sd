@@ -50,5 +50,14 @@
   "also": [
     "/cores/doom.bin"
   ],
+  "ui": {
+    "button": "generateWad",
+    "reading": "readingWad",
+    "working": "converting",
+    "romStep": "stepWad",
+    "coreStep": "stepCore",
+    "any": "doomAny",
+    "other": "doomOther"
+  },
   "whd_gen_sources_sha256": "b5f737f0de3c29339f6ff1d98658a5c88e5cf113bbf04247cc9bd8a6a7710c38"
 }

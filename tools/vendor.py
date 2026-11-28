@@ -9,6 +9,7 @@ version and commit the result.
   tools/vendor.py smw    /path/to/smw-retro-go-sd
   tools/vendor.py zelda3 /path/to/zelda3-retro-go-sd
   tools/vendor.py doom   /path/to/doom-retro-go-sd   (also builds whd_gen.wasm; see below)
+  tools/vendor.py neogeo /path/to/gngeo-retro-go-sd
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -150,6 +151,9 @@ def vendor_wad(gid, port):
         "output": "{stem}.whd",
         "sd_path": g["sd_dir"] + "{stem}.whd",
         "also": g["also"],
+        # the page's texts for this kind of file (keys of js/lang/*.js)
+        "ui": {"button": "generateWad", "reading": "readingWad", "working": "converting",
+               "romStep": "stepWad", "coreStep": "stepCore", "any": "doomAny", "other": "doomOther"},
         "whd_gen_sources_sha256": digest.hexdigest(),
     }
     with open(os.path.join(dst, "game.json"), "w") as f:
@@ -160,6 +164,60 @@ def vendor_wad(gid, port):
 
 def git(path, *args):
     return subprocess.check_output(["git", "-C", path, *args], text=True).strip()
+
+
+# Neo Geo: a GnGeo dump (.gno, from `gngeo --dump`) made XIP-safe by the port's own
+# make_gno_xip.py (sprite tiles uncompressed), as its README says. No BIOS baked in: the
+# core takes it from /bios/neogeo. Plain MAME .zip / .neo files need no conversion.
+FILE_GAMES = {
+    "neogeo": {
+        "name": "Neo Geo (GnGeo)",
+        "port": "https://github.com/sylverb/gngeo-retro-go-sd",
+        "script": "tools/make_gno_xip.py",
+        "sd_dir": "/roms/neogeo/",
+        "also": ["/cores/gngeo.bin", "/cores/gngeo.ro"],
+    },
+}
+
+
+def vendor_file(gid, port):
+    g = FILE_GAMES[gid]
+    src = os.path.join(port, g["script"])
+    readme = open(os.path.join(port, "README.md")).read()
+    if not os.path.exists(src) or "make_gno_xip.py" not in readme or "/roms/neogeo/" not in readme:
+        sys.exit(f"{gid}: the port's .gno preparation changed (README / {g['script']}): check it")
+    dst = os.path.join(ROOT, "games", gid)
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(os.path.join(dst, "tools"))
+    shutil.copy2(src, os.path.join(dst, "tools", os.path.basename(src)))
+    shutil.copy2(os.path.join(port, "LICENSE"), os.path.join(dst, "LICENSE.txt"))
+    commit = git(port, "rev-parse", "HEAD")
+    manifest = {
+        "id": gid,
+        "kind": "gno",
+        "name": g["name"],
+        "port": g["port"],
+        "port_commit": commit,
+        "core_repo": git(port, "remote", "get-url", "origin"),
+        "core_commit": commit,
+        "magic": "gnodmpv1",
+        "sha1": {},
+        "packages": [],
+        "cwd": "tools",
+        "dirs": ["tools"],
+        "files": ["tools/make_gno_xip.py"],
+        "input": "in.gno",
+        "steps": [{"python": ["make_gno_xip.py", "in.gno", "-o", "out.gno"], "out": "out.gno"}],
+        "output": "{stem}.gno",
+        "sd_path": g["sd_dir"] + "{stem}.gno",
+        "also": g["also"],
+        "ui": {"button": "generateGno", "reading": "readingGno", "working": "convertingGno",
+               "romStep": "stepGno", "coreStep": "stepCoreNeo", "any": "gnoAny", "other": "gnoOther"},
+    }
+    with open(os.path.join(dst, "game.json"), "w") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    return manifest
 
 
 def add_to_index(gid):
@@ -173,9 +231,14 @@ def add_to_index(gid):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in GAMES and sys.argv[1] not in WAD_GAMES:
+    if len(sys.argv) != 3 or sys.argv[1] not in {**GAMES, **WAD_GAMES, **FILE_GAMES}:
         sys.exit(__doc__)
     gid, port = sys.argv[1], os.path.abspath(sys.argv[2])
+    if gid in FILE_GAMES:
+        m = vendor_file(gid, port)
+        add_to_index(gid)
+        print(f"{gid}: {m['files'][0]} from {m['port']} @ {m['port_commit'][:10]}")
+        return
     if gid in WAD_GAMES:
         m = vendor_wad(gid, port)
         add_to_index(gid)

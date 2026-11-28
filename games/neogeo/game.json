@@ -1,0 +1,46 @@
+{
+  "id": "neogeo",
+  "kind": "gno",
+  "name": "Neo Geo (GnGeo)",
+  "port": "https://github.com/sylverb/gngeo-retro-go-sd",
+  "port_commit": "29d1d56602d68ce658059337901fb89c19845545",
+  "core_repo": "https://github.com/sylverb/gngeo-retro-go-sd",
+  "core_commit": "29d1d56602d68ce658059337901fb89c19845545",
+  "magic": "gnodmpv1",
+  "sha1": {},
+  "packages": [],
+  "cwd": "tools",
+  "dirs": [
+    "tools"
+  ],
+  "files": [
+    "tools/make_gno_xip.py"
+  ],
+  "input": "in.gno",
+  "steps": [
+    {
+      "python": [
+        "make_gno_xip.py",
+        "in.gno",
+        "-o",
+        "out.gno"
+      ],
+      "out": "out.gno"
+    }
+  ],
+  "output": "{stem}.gno",
+  "sd_path": "/roms/neogeo/{stem}.gno",
+  "also": [
+    "/cores/gngeo.bin",
+    "/cores/gngeo.ro"
+  ],
+  "ui": {
+    "button": "generateGno",
+    "reading": "readingGno",
+    "working": "convertingGno",
+    "romStep": "stepGno",
+    "coreStep": "stepCoreNeo",
+    "any": "gnoAny",
+    "other": "gnoOther"
+  }
+}
