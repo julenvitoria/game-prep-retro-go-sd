@@ -7,7 +7,12 @@ const T = {
   en: {
     lead: "Some Game & Watch ports need files made from the original game's ROM. This page makes them from your own ROM, right here in your browser: the ROM is never uploaded anywhere.",
     dropTitle: "Drop your ROM here",
-    dropHint: "or click to choose it (.sfc / .smc). Zelda 3: add translated ROMs too for more languages.",
+    dropHint: "or click to choose it (.sfc / .smc)",
+    langTitle: "Extra languages (optional)",
+    langHelp: "The Zelda 3 port can switch language in its PAUSE/SET menu. Add translated ROMs to include their languages; the USA ROM above is always the base.",
+    langAdd: "+ Add translated ROMs",
+    langBad: (list) => `Not a translation this extractor knows: ${list}`,
+    remove: "Remove",
     generate: "Make the assets file",
     firstTime: "The first time, the browser downloads Python (about 10 MB); later it comes from its cache.",
     loadingPython: "Loading Python…",
@@ -21,7 +26,6 @@ const T = {
     stepAlso: (list, url) => `The port's own files go next to it: ${list} — from the <a href="${url}">port's release</a>.`,
     stepRom: "The ROM itself is not needed on the card.",
     stepLang: "Choose the language in the game's PAUSE/SET menu (Language).",
-    langLine: (list) => `Extra languages: ${list}`,
     ignored: (list) => `Not used (not a ROM this game takes): ${list}`,
     needsBase: (game, base) => `To add languages to ${game}, also choose the base ROM: ${base}.`,
     twoGames: "Choose the ROMs of one game at a time.",
@@ -40,7 +44,12 @@ const T = {
   es: {
     lead: "Algunos ports de la Game & Watch necesitan archivos sacados de la ROM del juego original. Esta página los genera a partir de tu propia ROM, aquí mismo en tu navegador: la ROM no se sube a ningún sitio.",
     dropTitle: "Arrastra aquí tu ROM",
-    dropHint: "o haz clic para elegirla (.sfc / .smc). Zelda 3: añade también ROMs traducidas para más idiomas.",
+    dropHint: "o haz clic para elegirla (.sfc / .smc)",
+    langTitle: "Idiomas adicionales (opcional)",
+    langHelp: "El port de Zelda 3 puede cambiar de idioma en su menú PAUSE/SET. Añade ROMs traducidas para incluir sus idiomas; la ROM USA de arriba es siempre la base.",
+    langAdd: "+ Añadir ROMs traducidas",
+    langBad: (list) => `No es una traducción que conozca este extractor: ${list}`,
+    remove: "Quitar",
     generate: "Generar el archivo de assets",
     firstTime: "La primera vez el navegador descarga Python (unos 10 MB); después lo toma de su caché.",
     loadingPython: "Cargando Python…",
@@ -54,7 +63,6 @@ const T = {
     stepAlso: (list, url) => `Junto a él van los archivos del propio port: ${list} — de la <a href="${url}">release del port</a>.`,
     stepRom: "La ROM no hace falta en la tarjeta.",
     stepLang: "Elige el idioma en el menú PAUSE/SET del juego (Idioma).",
-    langLine: (list) => `Idiomas añadidos: ${list}`,
     ignored: (list) => `No se usan (no son ROMs que admita este juego): ${list}`,
     needsBase: (game, base) => `Para añadir idiomas a ${game}, elige también la ROM base: ${base}.`,
     twoGames: "Elige las ROMs de un solo juego cada vez.",
@@ -185,13 +193,53 @@ function showPicked() {
   $("gameName").textContent = c.game.name;
   $("romLabel").textContent = c.game.sha1[c.sha1];
   $("romFile").textContent = `${c.name} · SHA-1 ${c.sha1}`;
-  $("langLine").hidden = !c.langs.length;
-  $("langLine").textContent = c.langs.length ? t("langLine", c.langs.map((l) => `${langName(l.code)} (${l.name})`).join(", ")) : "";
+  renderLangs();
   const extra = [...c.ignored, ...c.bases.slice(1)];
   $("ignored").hidden = !extra.length;
   $("ignored").textContent = extra.length ? t("ignored", extra.map((i) => i.name).join(", ")) : "";
   if (!lastDone) { $("goBtn").hidden = false; $("goBtn").disabled = !!lastStatus; }
   $("picked").hidden = false;
+}
+
+// The second box: only for a game with languages (Zelda 3), once its base ROM is in.
+function renderLangs() {
+  const c = current;
+  const on = !!(c && c.game && c.game.languages);
+  $("langBox").hidden = !on;
+  if (!on) return;
+  $("langList").innerHTML = c.langs.map((l, i) =>
+    `<li><span>${langName(l.code)} <span class="muted">· ${l.name}</span></span>` +
+    `<button data-i="${i}">${t("remove")}</button></li>`).join("");
+  $("langList").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    c.langs.splice(Number(b.dataset.i), 1);
+    langsChanged();
+  }));
+  $("langBad").hidden = !(c.langBad && c.langBad.length);
+  if (c.langBad && c.langBad.length) $("langBad").textContent = t("langBad", c.langBad.join(", "));
+}
+
+async function addLangs(fileList) {
+  const c = current;
+  if (!c || !c.game || !c.game.languages) return;
+  c.langBad = [];
+  for (const f of [...(fileList || [])]) {
+    const rom = await f.arrayBuffer();
+    const h = await sha1(stripHeader(rom));
+    const hit = c.game.languages.sha1[h];
+    if (!hit) { c.langBad.push(f.name); continue; }
+    const at = c.langs.findIndex((l) => l.code === hit[0]);
+    const item = { name: f.name, rom, sha1: h, code: hit[0] };
+    if (at >= 0) c.langs[at] = item; else c.langs.push(item);   // (one ROM per language)
+  }
+  langsChanged();
+}
+
+// A different set of languages makes a different file: the last one is no longer it.
+function langsChanged() {
+  if (lastDone) { $("done").hidden = true; lastDone = null; }
+  $("failed").hidden = true; lastError = null;
+  if (!lastStatus) { $("goBtn").hidden = false; $("goBtn").disabled = false; }
+  renderLangs();
 }
 
 function status(key) {
@@ -273,6 +321,13 @@ async function main() {
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); pick(e.dataTransfer.files); });
   $("goBtn").addEventListener("click", generate);
+  const ld = $("langDrop"), lf = $("langFile");
+  ld.addEventListener("click", () => lf.click());
+  ld.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lf.click(); } });
+  lf.addEventListener("change", () => { addLangs(lf.files); lf.value = ""; });
+  ld.addEventListener("dragover", (e) => { e.preventDefault(); ld.classList.add("over"); });
+  ld.addEventListener("dragleave", () => ld.classList.remove("over"));
+  ld.addEventListener("drop", (e) => { e.preventDefault(); ld.classList.remove("over"); addLangs(e.dataTransfer.files); });
 }
 
 main();
