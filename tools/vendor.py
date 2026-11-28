@@ -8,6 +8,7 @@ version and commit the result.
 
   tools/vendor.py smw    /path/to/smw-retro-go-sd
   tools/vendor.py zelda3 /path/to/zelda3-retro-go-sd
+  tools/vendor.py doom   /path/to/doom-retro-go-sd   (also builds whd_gen.wasm; see below)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -71,14 +72,115 @@ GAMES = {
 }
 
 
+# Doom is another kind: no ROM table but any IWAD, and two steps, as `make convert` runs
+# them: the port's own wadwide.py (Python, in Pyodide), then rp2040-doom's whd_gen, a C++
+# tool, compiled to WebAssembly by tools/whd_gen/build.sh (needs clang + wasm-ld; set
+# VENDOR_NO_WASM=1 to keep the whd_gen.wasm already here, e.g. to only compare sources).
+WAD_GAMES = {
+    "doom": {
+        "name": "Doom / Doom II",
+        "port": "https://github.com/sylverb/doom-retro-go-sd",
+        "core": "rp2040-doom",
+        "script": "scripts/build/wadwide.py",
+        "plan": "scripts/build/wad_plan.py",
+        "flags": ["-no-super-tiny", "-raw-columns"],
+        "sd_dir": "/roms/doom/",
+        "also": ["/cores/doom.bin"],
+        "sources": ["src/whd_gen/whd_gen.cpp", "src/whd_gen/mus2seq.cpp", "src/whd_gen/huff.cpp",
+                    "src/whd_gen/lodepng.cpp", "src/whd_gen/compress_mus.cpp", "src/whd_gen/wad.cpp",
+                    "src/tiny_huff.c", "src/musx_decoder.c", "src/image_decoder.c", "src/adpcm-xq/adpcm-lib.c"],
+    },
+}
+
+
+def vendor_wad(gid, port):
+    import hashlib
+    import re
+    g = WAD_GAMES[gid]
+    core = os.path.join(port, g["core"])
+    if not os.path.isdir(os.path.join(core, "src", "whd_gen")):
+        sys.exit(f"{core}: no src/whd_gen (git submodule update --init {g['core']} ?)")
+    mk = open(os.path.join(port, "Makefile")).read()
+    if "WHDFLAGS := -no-super-tiny" not in mk or "RAW_COLUMNS ?= 1" not in mk or "wadwide.py" not in mk:
+        sys.exit(f"{gid}: the port's `make convert` changed (WHDFLAGS / RAW_COLUMNS / wadwide.py): check it")
+    # WADs the port knows: "sha1": ("variant", "out", "description")
+    plan = open(os.path.join(port, g["plan"])).read()
+    known = {h.upper(): desc for h, desc in re.findall(r'"([0-9a-f]{40})":\s*\("[^"]*",\s*"[^"]*",\s*"([^"]*)"\)', plan)}
+    if not known:
+        sys.exit(f"{gid}: no SHA-1 table found in {g['plan']}")
+
+    dst = os.path.join(ROOT, "games", gid)
+    old_wasm = os.path.join(dst, "whd_gen.wasm")
+    keep = open(old_wasm, "rb").read() if os.environ.get("VENDOR_NO_WASM") and os.path.exists(old_wasm) else None
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(os.path.join(dst, "scripts"))
+    shutil.copy2(os.path.join(port, g["script"]), os.path.join(dst, "scripts", "wadwide.py"))
+    if keep is not None:
+        open(os.path.join(dst, "whd_gen.wasm"), "wb").write(keep)
+    elif not os.environ.get("VENDOR_NO_WASM"):
+        subprocess.check_call([os.path.join(HERE, "whd_gen", "build.sh"), core, os.path.join(dst, "whd_gen.wasm")])
+    for n in os.listdir(core):
+        if n.upper().startswith(("LICENSE", "COPYING")):
+            shutil.copy2(os.path.join(core, n), os.path.join(dst, "LICENSE.txt"))
+            break
+    digest = hashlib.sha256()
+    for f in g["sources"] + ["src/whddata.h", "src/tiny_huff.h"]:
+        digest.update(open(os.path.join(core, f), "rb").read())
+
+    manifest = {
+        "id": gid,
+        "kind": "wad",
+        "name": g["name"],
+        "port": g["port"],
+        "port_commit": git(port, "rev-parse", "HEAD"),
+        "core_repo": git(core, "remote", "get-url", "origin"),
+        "core_commit": git(core, "rev-parse", "HEAD"),
+        "magic": "IWAD",
+        "sha1": known,
+        "maps": {"E1M1": "Doom", "MAP01": "Doom II"},
+        "packages": [],
+        "cwd": "scripts",
+        "dirs": ["scripts"],
+        "files": ["scripts/wadwide.py"],
+        "input": "in.wad",
+        "steps": [
+            {"python": ["wadwide.py", "in.wad", "cropped.wad"]},
+            {"wasm": "whd_gen.wasm", "args": ["/cropped.wad", "/out.whd"] + g["flags"], "out": "out.whd"},
+        ],
+        "output": "{stem}.whd",
+        "sd_path": g["sd_dir"] + "{stem}.whd",
+        "also": g["also"],
+        "whd_gen_sources_sha256": digest.hexdigest(),
+    }
+    with open(os.path.join(dst, "game.json"), "w") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    return manifest
+
+
 def git(path, *args):
     return subprocess.check_output(["git", "-C", path, *args], text=True).strip()
 
 
+def add_to_index(gid):
+    index = os.path.join(ROOT, "games", "index.json")
+    ids = json.load(open(index)) if os.path.exists(index) else []
+    if gid not in ids:
+        ids.append(gid)
+    with open(index, "w") as f:
+        json.dump(sorted(ids), f, indent=2)
+        f.write("\n")
+
+
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in GAMES:
+    if len(sys.argv) != 3 or sys.argv[1] not in GAMES and sys.argv[1] not in WAD_GAMES:
         sys.exit(__doc__)
     gid, port = sys.argv[1], os.path.abspath(sys.argv[2])
+    if gid in WAD_GAMES:
+        m = vendor_wad(gid, port)
+        add_to_index(gid)
+        print(f"{gid}: wadwide.py + whd_gen.wasm from {m['core_repo']} @ {m['core_commit'][:10]}")
+        return
     g = GAMES[gid]
     core = os.path.join(port, g["core"])
     src = os.path.join(core, g["dir"])
@@ -149,13 +251,7 @@ def main():
         json.dump(manifest, f, indent=2)
         f.write("\n")
 
-    index = os.path.join(ROOT, "games", "index.json")
-    ids = json.load(open(index)) if os.path.exists(index) else []
-    if gid not in ids:
-        ids.append(gid)
-    with open(index, "w") as f:
-        json.dump(sorted(ids), f, indent=2)
-        f.write("\n")
+    add_to_index(gid)
     print(f"{gid}: {len(files)} files from {manifest['core_repo']} @ {manifest['core_commit'][:10]}")
 
 

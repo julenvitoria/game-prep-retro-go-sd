@@ -1,0 +1,54 @@
+{
+  "id": "doom",
+  "kind": "wad",
+  "name": "Doom / Doom II",
+  "port": "https://github.com/sylverb/doom-retro-go-sd",
+  "port_commit": "de55b5d840a7b5fcc97503b77be92f9839b4b094",
+  "core_repo": "https://github.com/sylverb/rp2040-doom.git",
+  "core_commit": "f1a2daa1cadb313e4da51139cb35e6117f30ce4f",
+  "magic": "IWAD",
+  "sha1": {
+    "5B2E249B9C5133EC987B3EA77596381DC0D6BC1D": "DOOM shareware",
+    "87651324502044F9A6EED403E48853AA16C93E49": "Ultimate DOOM",
+    "2A8A1CE0F29497A2781B2902C76115FD60D8BBF8": "DOOM enhanced / Unity",
+    "2921CF667359FD3A80ABA3C0CF62AB39297E7E9E": "DOOM II"
+  },
+  "maps": {
+    "E1M1": "Doom",
+    "MAP01": "Doom II"
+  },
+  "packages": [],
+  "cwd": "scripts",
+  "dirs": [
+    "scripts"
+  ],
+  "files": [
+    "scripts/wadwide.py"
+  ],
+  "input": "in.wad",
+  "steps": [
+    {
+      "python": [
+        "wadwide.py",
+        "in.wad",
+        "cropped.wad"
+      ]
+    },
+    {
+      "wasm": "whd_gen.wasm",
+      "args": [
+        "/cropped.wad",
+        "/out.whd",
+        "-no-super-tiny",
+        "-raw-columns"
+      ],
+      "out": "out.whd"
+    }
+  ],
+  "output": "{stem}.whd",
+  "sd_path": "/roms/doom/{stem}.whd",
+  "also": [
+    "/cores/doom.bin"
+  ],
+  "whd_gen_sources_sha256": "b5f737f0de3c29339f6ff1d98658a5c88e5cf113bbf04247cc9bd8a6a7710c38"
+}

@@ -1,6 +1,7 @@
-/* The page: pick a ROM (plus, for Zelda 3, translated ROMs), tell the game by its SHA-1, run its extractor (worker.js) and hand
- * back the .dat with where it goes on the SD card. Games come from games/index.json and
- * each games/<id>/game.json (written by tools/vendor.py). */
+/* The page: pick a ROM (plus, for Zelda 3, translated ROMs) or a Doom IWAD, tell the game by
+ * its SHA-1 (an IWAD by its header), run its extractor (worker.js) and hand back the file with
+ * where it goes on the SD card. Games come from games/index.json and each
+ * games/<id>/game.json (written by tools/vendor.py). */
 
 import { LANGS, initialLang, saveLang, setLang as setI18n, t, applyTexts } from "./i18n.js";
 import { applyPatch, unzip, isPatchName, isZipName } from "./patch.js";
@@ -25,16 +26,42 @@ function useLang(l) {
   if (current) showPicked();
 }
 
+// Doom: a "wad" game takes any IWAD, named by the port's SHA-1 list or by its first map,
+// as the port's wad_plan.py does. -> {label, warn} or {error}
+function lumpNames(buf) {
+  const v = new DataView(buf);
+  if (buf.byteLength < 12) return [];
+  const n = v.getInt32(4, true), dir = v.getInt32(8, true), names = [];
+  if (n < 0 || dir < 0 || dir + n * 16 > buf.byteLength) return [];
+  const b = new Uint8Array(buf);
+  for (let i = 0; i < n; i++) {
+    let s = "";
+    for (let k = 0; k < 8; k++) { const c = b[dir + i * 16 + 8 + k]; if (!c) break; s += String.fromCharCode(c); }
+    names.push(s.toUpperCase());
+  }
+  return names;
+}
+function classifyWad(g, buf, h) {
+  if (g.sha1[h]) return { label: g.sha1[h] };
+  const names = new Set(lumpNames(buf));
+  for (const [map, label] of Object.entries(g.maps)) if (names.has(map)) return { label, warn: t("doomUnknown", label) };
+  return { error: "notDoom" };
+}
+const magicOf = (buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, 4)));
+const stemOf = (name) => name.replace(/\.[^.]*$/, "") || "out";
+const sdPath = (g, stem) => g.sd_path.replace("{stem}", stem);
+
 function renderGames() {
   $("games").innerHTML = games.map((g) => {
     let roms = Object.values(g.sha1).join("<br>");
+    if (g.kind === "wad") roms += `<br><span class="muted">${t("doomOther")}</span>`;
     if (g.languages) {
       const codes = [...new Set(Object.values(g.languages.sha1).map((v) => v[0]))];
       roms += `<br><span class="muted">${t("plusLangs", codes.map(langName).join(", "))}</span>`;
     }
     const port = g.port.replace("https://github.com/", "");
     return `<tr><td>${g.name}<br><span class="muted">${t("via", `<a href="${g.port}">${port}</a>`, g.core_commit.slice(0, 7))}</span></td>` +
-           `<td>${roms}</td><td><code>${g.sd_path}</code></td></tr>`;
+           `<td>${roms}</td><td><code>${sdPath(g, "*")}</code></td></tr>`;
   }).join("");
 }
 
@@ -51,6 +78,7 @@ function reset() {
   ["picked", "unknown", "busy", "done", "failed"].forEach((id) => { $(id).hidden = true; });
   lastError = lastDone = lastStatus = null;
   $("log").textContent = "";
+  logLines = [];
   $("logBox").hidden = true;
 }
 
@@ -66,10 +94,19 @@ async function pick(fileList) {
   }));
   // what each file is: a game's base ROM, or one of its languages
   const bases = [], langs = [], ignored = [];
+  let wadError = null;
   for (const it of items) {
-    const g = games.find((x) => it.sha1 in x.sha1);
+    const magic = magicOf(it.rom);
+    const wg = games.find((x) => x.kind === "wad" && x.magic === magic);
+    const g = games.find((x) => x.kind !== "wad" && it.sha1 in x.sha1);
     const lg = games.find((x) => x.languages && it.sha1 in x.languages.sha1);
-    if (g) bases.push({ ...it, game: g });
+    if (wg) {
+      // (an IWAD's SHA-1 is of the whole file: no copier header there)
+      it.sha1 = await sha1(it.rom);
+      const c = classifyWad(wg, it.rom, it.sha1);
+      if (c.error) { wadError = wadError || c.error; ignored.push(it); } else bases.push({ ...it, game: wg, ...c });
+    } else if (magic === "PWAD") { wadError = wadError || "pwad"; ignored.push(it); }
+    else if (g) bases.push({ ...it, game: g });
     else if (lg) langs.push({ ...it, game: lg, code: lg.languages.sha1[it.sha1][0] });
     else ignored.push(it);
   }
@@ -77,12 +114,12 @@ async function pick(fileList) {
   current = { items, bases, langs, ignored, game: null };
   if (ids.size > 1) current.error = "twoGames";
   else if (!bases.length && langs.length) current.error = "needsBase";
-  else if (!bases.length) current.error = "unknown";
+  else if (!bases.length) current.error = wadError || "unknown";
   else {
     const base = bases[0];
     const seen = new Set();
     Object.assign(current, {
-      game: base.game, rom: base.rom, sha1: base.sha1, name: base.name,
+      game: base.game, rom: base.rom, sha1: base.sha1, name: base.name, label: base.label, warn: base.warn,
       langs: langs.filter((l) => !seen.has(l.code) && seen.add(l.code)),   // (one ROM per language)
     });
   }
@@ -115,15 +152,19 @@ function showPicked() {
     else if (c.error === "needsBase") {
       const g = c.langs[0].game;
       msg = t("needsBase", g.name, Object.values(g.sha1).join(", "));
+    } else if (c.error === "pwad" || c.error === "notDoom") {
+      msg = t(c.error);
     } else if (c.items.length === 1) {
-      msg = t("unknown", c.items[0].sha1, games.flatMap((g) => Object.values(g.sha1)).join(", "));
+      msg = t("unknown", c.items[0].sha1, games.flatMap((g) => g.kind === "wad" ? [t("doomAny")] : Object.values(g.sha1)).join(", "));
     } else msg = t("unknownMany", c.items.map((i) => i.name).join(", "));
     $("unknown").textContent = msg;
     $("unknown").hidden = false;
     return;
   }
   $("gameName").textContent = c.game.name;
-  $("romLabel").textContent = c.game.sha1[c.sha1];
+  $("romLabel").textContent = c.label || c.game.sha1[c.sha1];
+  $("romWarn").hidden = !c.warn;
+  $("romWarn").textContent = c.warn || "";
   $("romFile").textContent = `${c.name} · SHA-1 ${c.sha1}`;
   renderLangs();
   const extra = [...c.ignored, ...c.bases.slice(1)];
@@ -215,6 +256,15 @@ function langsChanged() {
   renderLangs();
 }
 
+// The extractor's output: the last lines only (whd_gen prints thousands).
+const LOG_MAX = 2000;
+let logLines = [];
+function addLog(text) {
+  logLines.push(...text.split("\n"));
+  if (logLines.length > LOG_MAX) logLines = logLines.slice(-LOG_MAX);
+  $("log").textContent = logLines.join("\n");
+}
+
 function status(key) {
   lastStatus = key;
   $("busyText").textContent = t(key);
@@ -234,9 +284,10 @@ function showDone(d) {
   a.download = d.name;
   a.textContent = t("download", d.name);
   const also = g.also.map((p) => `<code>${p}</code>`).join(", ");
-  const steps = [t("stepCopy", d.name, g.sd_path), t("stepAlso", also, g.port + "/releases")];
+  const steps = [t("stepCopy", d.name, sdPath(g, stemOf(d.name))),
+    t(g.kind === "wad" ? "stepCore" : "stepAlso", also, g.port + "/releases")];
   if (d.langs) steps.push(t("stepLang"));
-  steps.push(t("stepRom"));
+  steps.push(t(g.kind === "wad" ? "stepWad" : "stepRom"));
   $("steps").innerHTML = steps.map((s) => `<li>${s}</li>`).join("");
   $("done").hidden = false;
   $("goBtn").hidden = true;                       // (done: the download is the next step)
@@ -260,22 +311,24 @@ async function generate() {
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "status") status(m.key);
-    else if (m.type === "log") { $("log").textContent += m.text + "\n"; }
+    else if (m.type === "log") addLog(m.text);
     else if (m.type === "done") {
       finish();
       const url = URL.createObjectURL(new Blob([m.data], { type: "application/octet-stream" }));
       showDone({ game, name: m.name, url, langs: langs.length });
     } else if (m.type === "error") {
       finish();
-      $("log").textContent += "\n" + m.detail + "\n";
-      showError(m.key ? t(m.key) : m.message);
+      addLog("\n" + m.detail);
+      // (whd_gen refusing a WAD: say it is the converter's limit, not the page's)
+      showError(m.key ? t(m.key) : /^whd_gen: /.test(m.message) ? t("doomUnsupported", m.message.slice(9)) : m.message);
       worker.terminate(); worker = null;          // a fresh Python for the next try
     }
   };
   worker.onerror = (e) => { finish(); showError(e.message || "worker error"); worker = null; };
   const copy = rom.slice(0);                       // (the originals stay for another try)
   const lcopies = langs.map((l) => ({ code: l.code, rom: l.rom.slice(0) }));
-  worker.postMessage({ type: "run", gid: game.id, rom: copy, langs: lcopies }, [copy, ...lcopies.map((l) => l.rom)]);
+  worker.postMessage({ type: "run", gid: game.id, rom: copy, langs: lcopies, stem: stemOf(current.name) },
+    [copy, ...lcopies.map((l) => l.rom)]);
 }
 
 async function main() {

@@ -3,7 +3,7 @@
 
   tools/check_upstream.py            (run from a checkout; needs git and network)
 
-For each game, clones its port (with the core submodule) at its current default branch,
+For each game, clones its port (with its submodules) at its current default branch,
 runs tools/vendor.py on it into a temporary copy of this repository, and compares the
 result with games/<id>/: the extractor's files, and the manifest without the commit ids
 (a port gets commits that do not touch its extractor). Prints what differs; exit code 1
@@ -44,7 +44,9 @@ def main():
             port = os.path.join(tmp, gid)
             run("git", "clone", "-q", "--depth", "1", old["port"], port)
             run("git", "submodule", "update", "-q", "--init", "--depth", "1", cwd=port)
-            run(sys.executable, os.path.join(copy, "tools", "vendor.py"), gid, port)
+            # (Doom: whd_gen's sources are compared by their SHA-256, without rebuilding the wasm)
+            subprocess.check_call([sys.executable, os.path.join(copy, "tools", "vendor.py"), gid, port],
+                                  stdout=subprocess.DEVNULL, env={**os.environ, "VENDOR_NO_WASM": "1"})
             new = json.load(open(os.path.join(copy, "games", gid, "game.json")))
             files = [f for f in same_tree(os.path.join(ROOT, "games", gid), os.path.join(copy, "games", gid))
                      if not f.endswith("game.json")]

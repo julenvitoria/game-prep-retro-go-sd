@@ -1,7 +1,8 @@
 /* Runs a game's extractor in Pyodide (Python in the browser), off the page's thread.
  *
  * In:  {type: "preload", packages}      start Python (and a game's libraries) ahead of time
- *      {type: "run", gid, rom: ArrayBuffer, langs: [{code, rom: ArrayBuffer}]}
+ *      {type: "run", gid, rom: ArrayBuffer, langs: [{code, rom: ArrayBuffer}], stem}
+ *      (stem: the input's name without extension, for a game whose output is "{stem}.whd")
  * Out: {type: "status", key}            loading python / packages / files, extracting
  *      {type: "log", text}              what the tool prints
  *      {type: "done", name, data}       the .dat (ArrayBuffer)
@@ -16,6 +17,8 @@ const PYODIDE_URLS = [
   new URL("pyodide/", self.location).href,
   `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
 ];
+
+importScripts("wasi.js");
 
 let ready = null;           // the Python being started (a promise), shared by preload and run
 let running = false;        // status messages only while a run is on
@@ -67,10 +70,67 @@ async function packages(py, list) {
   await py.loadPackage(list, { messageCallback: () => {} });   // (already loaded: nothing to do)
 }
 
-async function run(gid, rom, langs) {
+// A tool's stdout can be thousands of lines (whd_gen): sent to the page in batches.
+let pending = [];
+function logLine(text) {
+  pending.push(text);
+  if (pending.length >= 200) flushLog();
+}
+function flushLog() {
+  if (pending.length) say({ type: "log", text: pending.join("\n") });
+  pending = [];
+}
+
+const modules = {};
+async function wasmModule(url) {
+  if (!modules[url]) modules[url] = WebAssembly.compile(await fetchBytes(url));
+  return modules[url];
+}
+
+// A "wad" game (Doom): its steps, as the port's `make convert` runs them.
+async function runSteps(py, m, base, rom, stem) {
+  status("loadingFiles");
+  const root = `/work/${m.id}-${++runs}`;
+  for (const d of m.dirs) py.FS.mkdirTree(`${root}/${d}`);
+  await Promise.all(m.files.map(async (f) => py.FS.writeFile(`${root}/${f}`, await fetchBytes(base + f))));
+  const work = `${root}/${m.cwd}`;
+  py.FS.writeFile(`${work}/${m.input}`, new Uint8Array(rom));
+  status("extracting");
+  let out = null;
+  for (const step of m.steps) {
+    if (step.python) {
+      py.globals.set("_root", root);
+      py.globals.set("_manifest", JSON.stringify(m));
+      py.globals.set("_argv", JSON.stringify(step.python));
+      py.runPython("import json, runner\nrunner.run(_root, json.loads(_manifest), json.loads(_argv), output=False)");
+    } else if (step.wasm) {
+      // its files: those the step names, from the work folder
+      const files = {};
+      for (const a of step.args) {
+        const n = a.replace(/^\//, "");
+        if (!a.startsWith("-") && py.FS.analyzePath(`${work}/${n}`).exists) files[n] = py.FS.readFile(`${work}/${n}`);
+      }
+      let lastErr = "", lastOut = "";
+      const r = runWasi(await wasmModule(base + step.wasm), step.args, files, {
+        stdout: (l) => { lastOut = l.trim() || lastOut; logLine(l); },
+        stderr: (l) => { lastErr = l.trim() || lastErr; logLine(l); },
+      });
+      flushLog();
+      // (whd_gen says why on stderr, or as its last line of output)
+      if (r.code !== 0) throw new Error(`${step.wasm.replace(".wasm", "")}: ${lastErr || lastOut || "exit " + r.code}`);
+      out = r.files[step.out];
+      if (out) py.FS.writeFile(`${work}/${step.out}`, out);
+    }
+  }
+  if (!out) throw new Error("no output");
+  return { name: m.output.replace("{stem}", stem), data: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
+}
+
+async function run(gid, rom, langs, stem) {
   const py = await start();
   const base = `games/${gid}/`;
   const m = await (await fetch(base + "game.json", { cache: "no-cache" })).json();
+  if (m.kind === "wad") return runSteps(py, m, base, rom, stem);
   await packages(py, m.packages);
 
   status("loadingFiles");
@@ -101,7 +161,7 @@ onmessage = async (e) => {
   if (m.type !== "run") return;
   running = true;
   try {
-    const { name, data } = await run(m.gid, m.rom, m.langs || []);
+    const { name, data } = await run(m.gid, m.rom, m.langs || [], m.stem || "out");
     say({ type: "done", name, data }, [data]);
   } catch (err) {
     const detail = String((err && err.message) || err);
@@ -109,6 +169,7 @@ onmessage = async (e) => {
     const lines = detail.trim().split("\n").filter((l) => l.trim());
     say({ type: "error", key: err && err.key, message: lines[lines.length - 1] || detail, detail });
   } finally {
+    flushLog();
     running = false;
   }
 };

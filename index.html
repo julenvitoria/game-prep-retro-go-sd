@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assets Extractor · Retro-Go SD</title>
-<meta name="description" content="Make the asset files the Game &amp; Watch Retro-Go SD ports of Super Mario World and Zelda: A Link to the Past need, from your own ROM, in your browser.">
+<meta name="description" content="Make the files the Game &amp; Watch Retro-Go SD ports of Super Mario World, Zelda: A Link to the Past and Doom need, from your own ROM or WAD, in your browser.">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <style>
   /* The look of gnw-catalog (dark, Game & Watch colours): same tokens, header and cards. */
@@ -77,6 +77,7 @@
   .btn:disabled { opacity: .5; cursor: progress; }
 
   .err { color: var(--danger); overflow-wrap: anywhere; }
+  .note { margin: 10px 0 0; background: #2a2414; border: 1px solid #5c4b1d; color: var(--gw-cream); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
   .muted { color: var(--text-muted); font-size: 14px; overflow-wrap: anywhere; }
   code { background: var(--bg-input); border: 1px solid var(--border); padding: 0 5px; border-radius: 5px;
          font: 12.5px ui-monospace, monospace; word-break: break-all; }
@@ -136,6 +137,7 @@
     <div id="picked" hidden style="margin-top:16px">
       <div class="row"><span class="game" id="gameName"></span><span class="pill" id="romLabel"></span></div>
       <p class="muted" id="romFile" style="margin:6px 0 0"></p>
+      <p id="romWarn" class="note" hidden></p>
       <p id="ignored" class="err" hidden style="margin:8px 0 0"></p>
       <div id="langBox" hidden>
         <h3 data-i18n="langTitle"></h3>

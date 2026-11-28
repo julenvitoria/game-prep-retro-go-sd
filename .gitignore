@@ -3,3 +3,5 @@ __pycache__/
 *.smc
 *_assets.dat
 build/
+*.wad
+*.whd

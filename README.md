@@ -3,13 +3,31 @@
 **[Open the page](https://julenvitoria.github.io/assets-extractor-retro-go-sd/)** · [Español](#español)
 
 Some Game & Watch ports for sylverb's Retro-Go SD firmware need a file made from the
-original game's ROM. This page makes it from **your own** ROM, in your browser: the ROM is
+original game's ROM or WAD. This page makes it from **your own** file, in your browser: it is
 never uploaded, stored or sent anywhere, and no game data is included here.
 
 | Game | Port | ROM it takes | File it makes |
 |---|---|---|---|
 | Super Mario World | [smw-retro-go-sd](https://github.com/sylverb/smw-retro-go-sd) | Super Mario World (USA) | `/homebrews/smw_assets.dat` |
 | The Legend of Zelda: A Link to the Past | [zelda3-retro-go-sd](https://github.com/sylverb/zelda3-retro-go-sd) | A Link to the Past (USA) | `/homebrews/zelda3_assets.dat` |
+| Doom / Doom II | [doom-retro-go-sd](https://github.com/sylverb/doom-retro-go-sd) | a Doom IWAD (`doom1.wad`, `doom.wad`, `doom2.wad`…) | `/roms/doom/<name>.whd` |
+
+### Doom
+
+The Doom core plays `.whd` files, made from a game's IWAD by the port's `make convert`:
+`wadwide.py` (crops the Unity re-release's widescreen art) and then rp2040-doom's `whd_gen`
+(`-no-super-tiny -raw-columns`). The page does both: the first with Pyodide, the second as
+WebAssembly. The output name follows the input (`doom2.wad` → `doom2.whd`). An IWAD the
+port does not list (by SHA-1, as its `wad_plan.py`) is converted by its first map, E1M1 as
+Doom and MAP01 as Doom II, with a warning; a PWAD (a mod) is refused, as `whd_gen` does.
+Checked byte for byte against the native `make convert` with the shareware, Doom 1.9 and
+Doom II; Plutonia and TNT are refused by `whd_gen` itself, natively too.
+
+`whd_gen.wasm` is built by `tools/whd_gen/build.sh` from rp2040-doom's sources, unchanged,
+with `tools/whd_gen/wasm_compat.h` forced in. That header makes the WebAssembly build behave
+as the native one where C++ leaves it open: no exceptions in WASI (a `throw` prints and
+exits as `main` would), `__builtin_clz(0)` as x86 gives it, and `std::priority_queue` with
+libstdc++'s tie order (Huffman codes otherwise come out different, though as short).
 
 ### Zelda 3 in more languages
 
@@ -47,6 +65,10 @@ given commit of the port (the one its release is built from), which `game.json` 
 - Python starts loading as soon as a ROM is recognised, so pressing the button is quick.
 - `runner.py`: runs one tool as its Makefile does; shared with `tools/run_local.py`.
 - `tools/vendor.py`: copies a port's tool into `games/<id>/` and writes its manifest.
+- `wasi.js`: a small WASI for running a command-line tool compiled to WebAssembly in the
+  worker, with its files in memory (`whd_gen`).
+- `tools/whd_gen/`: the WebAssembly build of `whd_gen` (clang 18 + wasi-sdk 22's sysroot,
+  fetched from its GitHub release).
 - `tools/run_local.py ROM [LANGUAGE_ROM...]`: the same run with this machine's Python
   (`pip install -r requirements.txt`), to compare against the port's own `make` output.
 
@@ -58,7 +80,7 @@ copy in `games/`. Then:
 
 ```bash
 git -C /path/to/port pull && git -C /path/to/port submodule update --init
-tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3
+tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, or doom (rebuilds whd_gen.wasm)
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 
@@ -72,8 +94,12 @@ tool, and test with `tools/run_local.py`.
 
 The extractors are by [snesrev](https://github.com/snesrev) and contributors, adapted by
 [sylverb](https://github.com/sylverb) for the Game & Watch, under the MIT licence (each
-`games/<id>/LICENSE.txt`). This page's own code is MIT too (`LICENSE`). [Pyodide](https://github.com/pyodide/pyodide) (MPL 2.0) is included unmodified. Not affiliated
-with Nintendo; use ROMs you own.
+`games/<id>/LICENSE.txt`). `games/doom/whd_gen.wasm` is built from
+[rp2040-doom](https://github.com/sylverb/rp2040-doom) (GPL-2.0, `games/doom/LICENSE.txt`);
+its source is that repository at the commit `games/doom/game.json` records, plus
+`tools/whd_gen/`. This page's own code is MIT (`LICENSE`). [Pyodide](https://github.com/pyodide/pyodide)
+(MPL 2.0) is included unmodified. Not affiliated with Nintendo or id Software; use games you
+own.
 
 ---
 
@@ -82,14 +108,24 @@ with Nintendo; use ROMs you own.
 **[Abrir la página](https://julenvitoria.github.io/assets-extractor-retro-go-sd/)**
 
 Algunos ports de la Game & Watch para el firmware Retro-Go SD de sylverb necesitan un
-archivo sacado de la ROM del juego original. Esta página lo genera a partir de **tu propia**
-ROM, en tu navegador: la ROM no se sube, guarda ni envía a ningún sitio, y aquí no se
+archivo sacado de la ROM o el WAD del juego original. Esta página lo genera a partir de **tu
+propio** archivo, en tu navegador: no se sube, guarda ni envía a ningún sitio, y aquí no se
 incluye ningún dato de los juegos.
 
 | Juego | Port | ROM que admite | Archivo que genera |
 |---|---|---|---|
 | Super Mario World | [smw-retro-go-sd](https://github.com/sylverb/smw-retro-go-sd) | Super Mario World (USA) | `/homebrews/smw_assets.dat` |
 | The Legend of Zelda: A Link to the Past | [zelda3-retro-go-sd](https://github.com/sylverb/zelda3-retro-go-sd) | A Link to the Past (USA) | `/homebrews/zelda3_assets.dat` |
+| Doom / Doom II | [doom-retro-go-sd](https://github.com/sylverb/doom-retro-go-sd) | un IWAD de Doom (`doom1.wad`, `doom.wad`, `doom2.wad`…) | `/roms/doom/<nombre>.whd` |
+
+### Doom
+
+El core de Doom usa archivos `.whd`, que se generan desde el IWAD del juego igual que con el
+`make convert` del port: primero `wadwide.py` y después `whd_gen`, este compilado a
+WebAssembly. El nombre de salida sale del de entrada (`doom2.wad` → `doom2.whd`). Un IWAD
+que el port no tiene en su lista se convierte según su primer mapa, con un aviso; un PWAD
+(un mod) se rechaza. Comprobado byte a byte contra `make convert` con el shareware, Doom 1.9
+y Doom II; Plutonia y TNT los rechaza el propio `whd_gen`, también en nativo.
 
 ### Zelda 3 en más idiomas
 
@@ -123,5 +159,9 @@ que queda anotado en `game.json`. Los detalles técnicos están en la parte en i
 
 Los extractores son de [snesrev](https://github.com/snesrev) y colaboradores, adaptados por
 [sylverb](https://github.com/sylverb) para la Game & Watch, con licencia MIT (cada
-`games/<id>/LICENSE.txt`). El código propio de esta página también es MIT (`LICENSE`). [Pyodide](https://github.com/pyodide/pyodide) (MPL 2.0) se incluye sin modificar. Sin
-relación con Nintendo; usa ROMs de tu propiedad.
+`games/<id>/LICENSE.txt`). `games/doom/whd_gen.wasm` se compila desde
+[rp2040-doom](https://github.com/sylverb/rp2040-doom) (GPL-2.0); su código fuente es ese
+repositorio en el commit que indica `games/doom/game.json`, más `tools/whd_gen/`. El código
+propio de esta página es MIT (`LICENSE`). [Pyodide](https://github.com/pyodide/pyodide)
+(MPL 2.0) se incluye sin modificar. Sin relación con Nintendo ni id Software; usa juegos de
+tu propiedad.
