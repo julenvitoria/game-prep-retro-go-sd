@@ -6,7 +6,6 @@
   "port_commit": "29d1d56602d68ce658059337901fb89c19845545",
   "core_repo": "https://github.com/sylverb/gngeo-retro-go-sd",
   "core_commit": "29d1d56602d68ce658059337901fb89c19845545",
-  "magic": "gnodmpv1",
   "sha1": {},
   "packages": [],
   "cwd": "tools",
@@ -16,6 +15,7 @@
   "files": [
     "tools/make_gno_xip.py"
   ],
+  "magic": "gnodmpv1",
   "input": "in.gno",
   "steps": [
     {

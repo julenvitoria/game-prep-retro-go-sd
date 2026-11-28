@@ -52,7 +52,7 @@ function classifyWad(g, buf, h) {
   return { error: "notDoom" };
 }
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
-const isFileGame = (g) => !!g.magic;
+const isFileGame = (g) => !!(g.magic || g.folder);
 const hasMagic = (g, buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, g.magic.length))) === g.magic;
 const magicOf = (buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, 4)));
 const ui = (g, k, fallback) => (g && g.ui && g.ui[k]) || fallback;
@@ -96,16 +96,38 @@ async function pick(fileList) {
   reset();
   current = null;
   if (!(window.crypto && crypto.subtle)) { $("unknown").textContent = t("noCrypto"); $("unknown").hidden = false; return; }
-  const items = await Promise.all(files.map(async (f) => {
-    const rom = await f.arrayBuffer();
-    return { name: f.name, rom, sha1: await sha1(stripHeader(rom)) };
-  }));
+  // A game made of several files (Another World's DOS folder): chosen together, or in a .zip
+  const loose = await Promise.all(files.map(async (f) => ({ name: f.name, rom: await f.arrayBuffer() })));
+  for (const g of games.filter((x) => x.folder)) {
+    const takes = new RegExp(g.folder.takes, "i");
+    const found = new Map();                         // (upper-case name -> file; one of each)
+    for (const it of loose) {
+      const inside = isZipName(it.name) ? await unzip(it.rom).catch(() => []) : [it];
+      for (const e of inside) {
+        const base = e.name.split("/").pop();
+        if (takes.test(base)) found.set(base.toUpperCase(), { name: base, rom: e.rom || e.data.buffer.slice(e.data.byteOffset, e.data.byteOffset + e.data.byteLength) });
+      }
+    }
+    if (found.size && !found.has(g.folder.needs.toUpperCase())) {
+      current = { error: "awNeeds", items: loose, bases: [], langs: [], ignored: [] };
+      showPicked();
+      return;
+    }
+    if (found.has(g.folder.needs.toUpperCase())) {
+      const parts = [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
+      current = { game: g, parts, name: g.name, label: t("awLabel", parts.length), items: loose, bases: [], langs: [], ignored: [] };
+      showPicked();
+      preload(g);
+      return;
+    }
+  }
+  const items = await Promise.all(loose.map(async (it) => ({ ...it, sha1: await sha1(stripHeader(it.rom)) })));
   // what each file is: a game's base ROM, or one of its languages
   const bases = [], langs = [], ignored = [];
   let wadError = null;
   for (const it of items) {
     const magic = magicOf(it.rom);
-    const wg = games.find((x) => isFileGame(x) && hasMagic(x, it.rom));
+    const wg = games.find((x) => x.magic && hasMagic(x, it.rom));
     const g = games.find((x) => !isFileGame(x) && it.sha1 in x.sha1);
     const lg = games.find((x) => x.languages && it.sha1 in x.languages.sha1);
     if (wg) {
@@ -161,7 +183,7 @@ function showPicked() {
     else if (c.error === "needsBase") {
       const g = c.langs[0].game;
       msg = t("needsBase", g.name, Object.values(g.sha1).join(", "));
-    } else if (c.error === "pwad" || c.error === "notDoom" || c.error === "neoAsIs") {
+    } else if (c.error === "pwad" || c.error === "notDoom" || c.error === "neoAsIs" || c.error === "awNeeds") {
       msg = t(c.error);
     } else if (c.items.length === 1) {
       msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
@@ -174,7 +196,7 @@ function showPicked() {
   $("romLabel").textContent = c.label || c.game.sha1[c.sha1];
   $("romWarn").hidden = !c.warn;
   $("romWarn").textContent = c.warn || "";
-  $("romFile").textContent = `${c.name} · SHA-1 ${c.sha1}`;
+  $("romFile").textContent = c.parts ? c.parts.map((p) => p.name).join(", ") : `${c.name} · SHA-1 ${c.sha1}`;
   renderLangs();
   const extra = [...c.ignored, ...c.bases.slice(1)];
   $("ignored").hidden = !extra.length;
@@ -308,7 +330,7 @@ function showDone(d) {
 
 async function generate() {
   if (!current || !current.game) return;
-  const { game, rom, langs } = current;
+  const { game, rom, langs = [], parts } = current;
   $("goBtn").disabled = true;
   ["done", "failed"].forEach((id) => { $(id).hidden = true; });
   lastError = lastDone = null;
@@ -338,10 +360,11 @@ async function generate() {
     }
   };
   worker.onerror = (e) => { finish(); showError(e.message || "worker error"); worker = null; };
-  const copy = rom.slice(0);                       // (the originals stay for another try)
+  const copy = rom ? rom.slice(0) : null;          // (the originals stay for another try)
   const lcopies = langs.map((l) => ({ code: l.code, rom: l.rom.slice(0) }));
-  worker.postMessage({ type: "run", gid: game.id, rom: copy, langs: lcopies, stem: stemOf(current.name) },
-    [copy, ...lcopies.map((l) => l.rom)]);
+  const pcopies = (parts || []).map((p) => ({ name: p.name, data: p.rom.slice(0) }));
+  worker.postMessage({ type: "run", gid: game.id, rom: copy, langs: lcopies, parts: pcopies, stem: stemOf(current.name) },
+    [...(copy ? [copy] : []), ...lcopies.map((l) => l.rom), ...pcopies.map((p) => p.data)]);
 }
 
 async function main() {

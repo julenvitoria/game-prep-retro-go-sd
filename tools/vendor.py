@@ -10,6 +10,7 @@ version and commit the result.
   tools/vendor.py zelda3 /path/to/zelda3-retro-go-sd
   tools/vendor.py doom   /path/to/doom-retro-go-sd   (also builds whd_gen.wasm; see below)
   tools/vendor.py neogeo /path/to/gngeo-retro-go-sd
+  tools/vendor.py anotherworld /path/to/another-world-gnw
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -171,11 +172,39 @@ def git(path, *args):
 # core takes it from /bios/neogeo. Plain MAME .zip / .neo files need no conversion.
 FILE_GAMES = {
     "neogeo": {
-        "name": "Neo Geo (GnGeo)",
         "port": "https://github.com/sylverb/gngeo-retro-go-sd",
         "script": "tools/make_gno_xip.py",
-        "sd_dir": "/roms/neogeo/",
-        "also": ["/cores/gngeo.bin", "/cores/gngeo.ro"],
+        "readme_has": ["make_gno_xip.py", "/roms/neogeo/"],
+        "manifest": {
+            "kind": "gno",
+            "name": "Neo Geo (GnGeo)",
+            "magic": "gnodmpv1",
+            "input": "in.gno",
+            "steps": [{"python": ["make_gno_xip.py", "in.gno", "-o", "out.gno"], "out": "out.gno"}],
+            "output": "{stem}.gno",
+            "sd_path": "/roms/neogeo/{stem}.gno",
+            "also": ["/cores/gngeo.bin", "/cores/gngeo.ro"],
+            "ui": {"button": "generateGno", "reading": "readingGno", "working": "convertingGno",
+                   "romStep": "stepGno", "coreStep": "stepCoreNeo", "any": "gnoAny", "other": "gnoOther"},
+        },
+    },
+    # Another World: the PC DOS version's files (MEMLIST.BIN, BANK01..BANK0D), chosen together
+    # or in a .zip, packed by the port's aw_pack.py into the AnotherWorld.aw next to its .bin.
+    "anotherworld": {
+        "port": "https://github.com/landsat77/another-world-gnw",
+        "script": "tools/aw_pack.py",
+        "readme_has": ["aw_pack.py AnotherWorld.aw", "/homebrews/AnotherWorld.aw", "MEMLIST.BIN"],
+        "manifest": {
+            "kind": "folder",
+            "name": "Another World",
+            "folder": {"dir": "game", "needs": "MEMLIST.BIN", "takes": "^(MEMLIST\\.BIN|BANK[0-9A-F]{2})$"},
+            "steps": [{"python": ["aw_pack.py", "AnotherWorld.aw", "game"], "out": "AnotherWorld.aw"}],
+            "output": "AnotherWorld.aw",
+            "sd_path": "/homebrews/AnotherWorld.aw",
+            "also": ["/homebrews/AnotherWorld.bin"],
+            "ui": {"button": "generateAw", "reading": "readingAw", "working": "packingAw",
+                   "romStep": "stepAw", "any": "awAny", "other": "awOther"},
+        },
     },
 }
 
@@ -184,35 +213,30 @@ def vendor_file(gid, port):
     g = FILE_GAMES[gid]
     src = os.path.join(port, g["script"])
     readme = open(os.path.join(port, "README.md")).read()
-    if not os.path.exists(src) or "make_gno_xip.py" not in readme or "/roms/neogeo/" not in readme:
-        sys.exit(f"{gid}: the port's .gno preparation changed (README / {g['script']}): check it")
+    if not os.path.exists(src) or any(x not in readme for x in g["readme_has"]):
+        sys.exit(f"{gid}: the port's preparation step changed (README / {g['script']}): check it")
+    folder = os.path.dirname(g["script"])
     dst = os.path.join(ROOT, "games", gid)
     shutil.rmtree(dst, ignore_errors=True)
-    os.makedirs(os.path.join(dst, "tools"))
-    shutil.copy2(src, os.path.join(dst, "tools", os.path.basename(src)))
+    os.makedirs(os.path.join(dst, folder))
+    shutil.copy2(src, os.path.join(dst, g["script"]))
     shutil.copy2(os.path.join(port, "LICENSE"), os.path.join(dst, "LICENSE.txt"))
     commit = git(port, "rev-parse", "HEAD")
+    m = g["manifest"]
     manifest = {
         "id": gid,
-        "kind": "gno",
-        "name": g["name"],
+        "kind": m["kind"],
+        "name": m["name"],
         "port": g["port"],
         "port_commit": commit,
         "core_repo": git(port, "remote", "get-url", "origin"),
         "core_commit": commit,
-        "magic": "gnodmpv1",
         "sha1": {},
         "packages": [],
-        "cwd": "tools",
-        "dirs": ["tools"],
-        "files": ["tools/make_gno_xip.py"],
-        "input": "in.gno",
-        "steps": [{"python": ["make_gno_xip.py", "in.gno", "-o", "out.gno"], "out": "out.gno"}],
-        "output": "{stem}.gno",
-        "sd_path": g["sd_dir"] + "{stem}.gno",
-        "also": g["also"],
-        "ui": {"button": "generateGno", "reading": "readingGno", "working": "convertingGno",
-               "romStep": "stepGno", "coreStep": "stepCoreNeo", "any": "gnoAny", "other": "gnoOther"},
+        "cwd": folder,
+        "dirs": [folder] + ([f"{folder}/{m['folder']['dir']}"] if "folder" in m else []),
+        "files": [g["script"]],
+        **{k: v for k, v in m.items() if k not in ("kind", "name")},
     }
     with open(os.path.join(dst, "game.json"), "w") as f:
         json.dump(manifest, f, indent=2)

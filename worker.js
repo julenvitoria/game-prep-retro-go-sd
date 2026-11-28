@@ -1,7 +1,8 @@
 /* Runs a game's extractor in Pyodide (Python in the browser), off the page's thread.
  *
  * In:  {type: "preload", packages}      start Python (and a game's libraries) ahead of time
- *      {type: "run", gid, rom: ArrayBuffer, langs: [{code, rom: ArrayBuffer}], stem}
+ *      {type: "run", gid, rom: ArrayBuffer, langs: [{code, rom: ArrayBuffer}], stem, parts}
+ *      (parts: [{name, data}], the files of a game made of several, e.g. Another World's)
  *      (stem: the input's name without extension, for a game whose output is "{stem}.whd")
  * Out: {type: "status", key}            loading python / packages / files, extracting
  *      {type: "log", text}              what the tool prints
@@ -88,13 +89,14 @@ async function wasmModule(url) {
 }
 
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno): its steps, as the port runs them.
-async function runSteps(py, m, base, rom, stem) {
+async function runSteps(py, m, base, rom, stem, parts) {
   status("loadingFiles");
   const root = `/work/${m.id}-${++runs}`;
   for (const d of m.dirs) py.FS.mkdirTree(`${root}/${d}`);
   await Promise.all(m.files.map(async (f) => py.FS.writeFile(`${root}/${f}`, await fetchBytes(base + f))));
   const work = `${root}/${m.cwd}`;
-  py.FS.writeFile(`${work}/${m.input}`, new Uint8Array(rom));
+  if (m.folder) for (const p of parts) py.FS.writeFile(`${work}/${m.folder.dir}/${p.name}`, new Uint8Array(p.data));
+  else py.FS.writeFile(`${work}/${m.input}`, new Uint8Array(rom));
   status("extracting");
   let out = null;
   for (const step of m.steps) {
@@ -127,11 +129,11 @@ async function runSteps(py, m, base, rom, stem) {
   return { name: m.output.replace("{stem}", stem), data: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
 }
 
-async function run(gid, rom, langs, stem) {
+async function run(gid, rom, langs, stem, parts) {
   const py = await start();
   const base = `games/${gid}/`;
   const m = await (await fetch(base + "game.json", { cache: "no-cache" })).json();
-  if (m.steps) return runSteps(py, m, base, rom, stem);
+  if (m.steps) return runSteps(py, m, base, rom, stem, parts);
   await packages(py, m.packages);
 
   status("loadingFiles");
@@ -162,7 +164,7 @@ onmessage = async (e) => {
   if (m.type !== "run") return;
   running = true;
   try {
-    const { name, data } = await run(m.gid, m.rom, m.langs || [], m.stem || "out");
+    const { name, data } = await run(m.gid, m.rom, m.langs || [], m.stem || "out", m.parts || []);
     say({ type: "done", name, data }, [data]);
   } catch (err) {
     const detail = String((err && err.message) || err);

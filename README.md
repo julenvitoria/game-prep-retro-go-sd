@@ -12,6 +12,14 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | The Legend of Zelda: A Link to the Past | [zelda3-retro-go-sd](https://github.com/sylverb/zelda3-retro-go-sd) | A Link to the Past (USA) | `/homebrews/zelda3_assets.dat` |
 | Doom / Doom II | [doom-retro-go-sd](https://github.com/sylverb/doom-retro-go-sd) | a Doom IWAD (`doom1.wad`, `doom.wad`, `doom2.wad`…) | `/roms/doom/<name>.whd` |
 | Neo Geo | [gngeo-retro-go-sd](https://github.com/sylverb/gngeo-retro-go-sd) | a GnGeo dump (`.gno`, from `gngeo --dump`) | `/roms/neogeo/<name>.gno` |
+| Another World | [another-world-gnw](https://github.com/landsat77/another-world-gnw) | the PC DOS version's `MEMLIST.BIN` + `BANK01`…`BANK0D` (together, or a `.zip`) | `/homebrews/AnotherWorld.aw` |
+
+### Another World
+
+The port reads the game's data in place from flash, as one pack made by its
+`tools/aw_pack.py` from the PC DOS version's files (`MEMLIST.BIN`, `BANK01`…`BANK0D`). Choose
+the files together, or a `.zip` of the game's folder (the page takes the files it needs
+from it, at any depth); it makes `AnotherWorld.aw`, to go next to `AnotherWorld.bin`.
 
 ### Neo Geo
 
@@ -90,7 +98,7 @@ copy in `games/`. Then:
 
 ```bash
 git -C /path/to/port pull && git -C /path/to/port submodule update --init
-tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, or doom (rebuilds whd_gen.wasm)
+tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, anotherworld, or doom (rebuilds whd_gen.wasm)
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 
@@ -102,7 +110,8 @@ tool, and test with `tools/run_local.py`.
 
 ## Credits and licence
 
-The extractors are by [snesrev](https://github.com/snesrev) and contributors, adapted by
+Another World's `aw_pack.py` is by landsat77 (its port's licence, `games/anotherworld/LICENSE.txt`).
+The SNES extractors are by [snesrev](https://github.com/snesrev) and contributors, adapted by
 [sylverb](https://github.com/sylverb) for the Game & Watch, under the MIT licence (each
 `games/<id>/LICENSE.txt`). `games/doom/whd_gen.wasm` is built from
 [rp2040-doom](https://github.com/sylverb/rp2040-doom) (GPL-2.0, `games/doom/LICENSE.txt`);
@@ -128,6 +137,7 @@ incluye ningún dato de los juegos.
 | The Legend of Zelda: A Link to the Past | [zelda3-retro-go-sd](https://github.com/sylverb/zelda3-retro-go-sd) | A Link to the Past (USA) | `/homebrews/zelda3_assets.dat` |
 | Doom / Doom II | [doom-retro-go-sd](https://github.com/sylverb/doom-retro-go-sd) | un IWAD de Doom (`doom1.wad`, `doom.wad`, `doom2.wad`…) | `/roms/doom/<nombre>.whd` |
 | Neo Geo | [gngeo-retro-go-sd](https://github.com/sylverb/gngeo-retro-go-sd) | un volcado de GnGeo (`.gno`, de `gngeo --dump`) | `/roms/neogeo/<nombre>.gno` |
+| Another World | [another-world-gnw](https://github.com/landsat77/another-world-gnw) | `MEMLIST.BIN` + `BANK01`…`BANK0D` de la versión DOS (a la vez, o en un `.zip`) | `/homebrews/AnotherWorld.aw` |
 
 ### Neo Geo
 

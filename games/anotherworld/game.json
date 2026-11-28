@@ -1,0 +1,47 @@
+{
+  "id": "anotherworld",
+  "kind": "folder",
+  "name": "Another World",
+  "port": "https://github.com/landsat77/another-world-gnw",
+  "port_commit": "547fdfa4995b099e053fbae08120b4b1f9a7f84b",
+  "core_repo": "https://github.com/landsat77/another-world-gnw",
+  "core_commit": "547fdfa4995b099e053fbae08120b4b1f9a7f84b",
+  "sha1": {},
+  "packages": [],
+  "cwd": "tools",
+  "dirs": [
+    "tools",
+    "tools/game"
+  ],
+  "files": [
+    "tools/aw_pack.py"
+  ],
+  "folder": {
+    "dir": "game",
+    "needs": "MEMLIST.BIN",
+    "takes": "^(MEMLIST\\.BIN|BANK[0-9A-F]{2})$"
+  },
+  "steps": [
+    {
+      "python": [
+        "aw_pack.py",
+        "AnotherWorld.aw",
+        "game"
+      ],
+      "out": "AnotherWorld.aw"
+    }
+  ],
+  "output": "AnotherWorld.aw",
+  "sd_path": "/homebrews/AnotherWorld.aw",
+  "also": [
+    "/homebrews/AnotherWorld.bin"
+  ],
+  "ui": {
+    "button": "generateAw",
+    "reading": "readingAw",
+    "working": "packingAw",
+    "romStep": "stepAw",
+    "any": "awAny",
+    "other": "awOther"
+  }
+}
