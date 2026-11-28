@@ -59,4 +59,7 @@ export default {
   "stepWad": "The .wad itself is not needed on the card.",
   "doomUnsupported": "The Doom core's converter cannot handle this WAD ({0}); `make convert` stops the same way.",
   "stepCore": "You also need the Doom core, {0}, from the <a href=\"{1}\">port's release</a>.",
+  "generateWad": "Convert to .whd",
+  "converting": "Converting the WAD…",
+  "readingWad": "Reading the WAD…",
 };

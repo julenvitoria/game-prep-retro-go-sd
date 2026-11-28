@@ -59,4 +59,7 @@ export default {
   "stepWad": "SD 卡上不需要 .wad 本身。",
   "doomUnsupported": "Doom 核心的轉換工具不支援這個 WAD（{0}）；`make convert` 也會同樣停止。",
   "stepCore": "還需要 Doom 核心 {0}，來自<a href=\"{1}\">移植版的發佈頁</a>。",
+  "generateWad": "轉換為 .whd",
+  "converting": "正在轉換 WAD…",
+  "readingWad": "正在讀取 WAD…",
 };

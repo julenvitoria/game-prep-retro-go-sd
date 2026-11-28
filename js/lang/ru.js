@@ -59,4 +59,7 @@ export default {
   "stepWad": "Сам .wad на карте не нужен.",
   "doomUnsupported": "Конвертер ядра Doom не поддерживает этот WAD ({0}); `make convert` останавливается так же.",
   "stepCore": "Также нужно ядро Doom, {0}, из <a href=\"{1}\">релиза порта</a>.",
+  "generateWad": "Преобразовать в .whd",
+  "converting": "Преобразование WAD…",
+  "readingWad": "Чтение WAD…",
 };

@@ -59,4 +59,7 @@ export default {
   "stepWad": ".wad 自体はカードに必要ありません。",
   "doomUnsupported": "Doom コアの変換ツールはこの WAD に対応していません（{0}）。`make convert` でも同じように止まります。",
   "stepCore": "Doom コア {0} も必要です（<a href=\"{1}\">移植版のリリース</a>から）。",
+  "generateWad": ".whd に変換",
+  "converting": "WAD を変換中…",
+  "readingWad": "WAD を読み込み中…",
 };

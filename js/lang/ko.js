@@ -59,4 +59,7 @@ export default {
   "stepWad": ".wad 자체는 카드에 필요하지 않습니다.",
   "doomUnsupported": "Doom 코어의 변환 도구가 이 WAD를 지원하지 않습니다({0}). `make convert`도 똑같이 멈춥니다.",
   "stepCore": "Doom 코어 {0}도 필요합니다 — <a href=\"{1}\">포팅 릴리스</a>에서 받으세요.",
+  "generateWad": ".whd로 변환",
+  "converting": "WAD 변환 중…",
+  "readingWad": "WAD 읽는 중…",
 };

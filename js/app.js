@@ -20,7 +20,7 @@ function useLang(l) {
   $("lang").value = l;
   applyTexts();
   renderGames();
-  if (lastStatus) $("busyText").textContent = t(lastStatus);
+  if (lastStatus) status(lastStatus);
   if (lastError) showError(lastError);
   if (lastDone) showDone(lastDone);
   if (current) showPicked();
@@ -170,6 +170,7 @@ function showPicked() {
   const extra = [...c.ignored, ...c.bases.slice(1)];
   $("ignored").hidden = !extra.length;
   $("ignored").textContent = extra.length ? t("ignored", extra.map((i) => i.name).join(", ")) : "";
+  $("goBtn").textContent = t(c.game.kind === "wad" ? "generateWad" : "generate");
   if (!lastDone) { $("goBtn").hidden = false; $("goBtn").disabled = !!lastStatus; }
   $("picked").hidden = false;
 }
@@ -267,7 +268,9 @@ function addLog(text) {
 
 function status(key) {
   lastStatus = key;
-  $("busyText").textContent = t(key);
+  // (a WAD is converted, not extracted)
+  const wad = current && current.game && current.game.kind === "wad";
+  $("busyText").textContent = t(wad && key === "extracting" ? "converting" : wad && key === "reading" ? "readingWad" : key);
 }
 
 function showError(msg) {
