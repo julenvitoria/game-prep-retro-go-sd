@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assets Extractor · Retro-Go SD</title>
+<meta name="description" content="Make the asset files the Game &amp; Watch Retro-Go SD ports of Super Mario World and Zelda: A Link to the Past need, from your own ROM, in your browser.">
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #ffffff; --ink: #1d1d1b; --muted: #6b675f; --line: #ddd7cb;
+    --accent: #2f7d32; --accent-ink: #ffffff; --warn: #b3261e; --code: #efe9dd;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151513; --card: #1f1f1c; --ink: #ecebe6; --muted: #a29f96; --line: #34332f;
+            --accent: #5fb862; --accent-ink: #0d1a0d; --warn: #ef8a80; --code: #2a2925; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 56px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
+  h1 small { display: block; font-size: 0.95rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .lang button { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 6px;
+                 padding: 2px 10px; cursor: pointer; font: inherit; font-size: 0.85rem; }
+  .lang button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+  p.lead { color: var(--muted); margin: 14px 0 22px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  #drop { border: 2px dashed var(--line); border-radius: 12px; padding: 34px 16px; text-align: center; cursor: pointer;
+          transition: border-color .15s, background .15s; }
+  #drop.over, #drop:hover { border-color: var(--accent); }
+  #drop strong { display: block; font-size: 1.1rem; margin-bottom: 4px; }
+  #drop span { color: var(--muted); font-size: 0.92rem; }
+  #file { display: none; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .game { font-weight: 600; }
+  .pill { font-size: 0.8rem; padding: 2px 8px; border-radius: 99px; background: var(--code); color: var(--muted); }
+  button.go, a.go { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 10px 18px;
+                    font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.go:disabled { opacity: .5; cursor: default; }
+  .err { color: var(--warn); overflow-wrap: anywhere; }
+  .muted { color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
+  code { background: var(--code); padding: 1px 6px; border-radius: 5px; font-size: 0.9em; word-break: break-all; }
+  ol { padding-left: 1.3em; margin: 8px 0 0; }
+  li { margin: 4px 0; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+  pre { background: var(--code); border-radius: 8px; padding: 10px; max-height: 260px; overflow: auto;
+        font-size: 0.8rem; white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent);
+             border-radius: 50%; animation: spin 0.9s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  td, th { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  footer { color: var(--muted); font-size: 0.85rem; margin-top: 28px; }
+  footer a, .card a:not(.go) { color: inherit; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Assets Extractor <small>Game &amp; Watch · Retro-Go SD</small></h1>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-lang="en" aria-pressed="false">EN</button>
+      <button data-lang="es" aria-pressed="false">ES</button>
+    </div>
+  </header>
+  <p class="lead" data-t="lead"></p>
+
+  <section class="card">
+    <div id="drop" tabindex="0" role="button">
+      <strong data-t="dropTitle"></strong>
+      <span data-t="dropHint"></span>
+    </div>
+    <input id="file" type="file" accept=".sfc,.smc,.bin">
+
+    <div id="picked" hidden style="margin-top:16px">
+      <div class="row"><span class="game" id="gameName"></span><span class="pill" id="romLabel"></span></div>
+      <p class="muted" id="romFile" style="margin:6px 0 14px"></p>
+      <button class="go" id="goBtn" data-t="generate"></button>
+    </div>
+    <p id="unknown" class="err" hidden style="margin:16px 0 0"></p>
+
+    <div id="busy" hidden style="margin-top:16px">
+      <div class="row"><div class="spinner"></div><span id="busyText"></span><span class="muted" id="busyTime"></span></div>
+      <p class="muted" data-t="firstTime" style="margin:8px 0 0"></p>
+    </div>
+
+    <div id="done" hidden style="margin-top:16px">
+      <a class="go" id="dlLink" download></a>
+      <ol id="steps"></ol>
+    </div>
+
+    <p id="failed" class="err" hidden style="margin:16px 0 0"></p>
+    <details id="logBox" hidden><summary data-t="log"></summary><pre id="log"></pre></details>
+  </section>
+
+  <section class="card">
+    <h2 style="font-size:1.05rem;margin:0 0 8px" data-t="gamesTitle"></h2>
+    <table>
+      <thead><tr><th data-t="colGame"></th><th data-t="colRom"></th><th data-t="colFile"></th></tr></thead>
+      <tbody id="games"></tbody>
+    </table>
+    <p class="muted" data-t="privacy" style="margin:12px 0 0"></p>
+  </section>
+
+  <footer>
+    <span data-t="footer"></span>
+    · <a href="https://github.com/julenvitoria/assets-extractor-retro-go-sd">GitHub</a>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

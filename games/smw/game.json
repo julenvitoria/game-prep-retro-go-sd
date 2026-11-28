@@ -1,0 +1,32 @@
+{
+  "id": "smw",
+  "name": "Super Mario World",
+  "port": "https://github.com/sylverb/smw-retro-go-sd",
+  "port_commit": "f05fbcbbd4dbf6bcd3e46b43a407014d73e4dab5",
+  "core_repo": "https://github.com/sylverb/smw.git",
+  "core_commit": "b2354f94cba2e7afdb2cb43a7fcf7795671bae6b",
+  "cwd": "assets",
+  "argv": [
+    "restool.py",
+    "-r",
+    "smw.sfc"
+  ],
+  "rom": "smw.sfc",
+  "packages": [],
+  "output": "smw_assets.dat",
+  "sd_path": "/homebrews/smw_assets.dat",
+  "also": [
+    "/homebrews/Super Mario World.bin"
+  ],
+  "sha1": {
+    "6B47BB75D16514B6A476AA0C73A683A2A4C18765": "Super Mario World (USA)"
+  },
+  "dirs": [
+    "assets"
+  ],
+  "files": [
+    "assets/compile_resources.py",
+    "assets/restool.py",
+    "assets/util.py"
+  ]
+}

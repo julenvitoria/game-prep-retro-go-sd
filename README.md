@@ -1,0 +1,93 @@
+# Assets Extractor · Retro-Go SD
+
+**[Open the page](https://julenvitoria.github.io/assets-extractor-retro-go-sd/)** · [Español](#español)
+
+Some Game & Watch ports for sylverb's Retro-Go SD firmware need a file made from the
+original game's ROM. This page makes it from **your own** ROM, in your browser: the ROM is
+never uploaded, stored or sent anywhere, and no game data is included here.
+
+| Game | Port | ROM it takes | File it makes |
+|---|---|---|---|
+| Super Mario World | [smw-retro-go-sd](https://github.com/sylverb/smw-retro-go-sd) | Super Mario World (USA) | `/homebrews/smw_assets.dat` |
+| The Legend of Zelda: A Link to the Past | [zelda3-retro-go-sd](https://github.com/sylverb/zelda3-retro-go-sd) | A Link to the Past (USA) | `/homebrews/zelda3_assets.dat` |
+
+## How to use it
+
+1. Install the port from its release (e.g. `/homebrews/Super Mario World.bin`).
+2. Open the page and drop your ROM on it. It tells the game from the ROM's SHA-1.
+3. Press the button, wait (a minute or two; the first time the browser also downloads
+   Python, about 10 MB) and download the file.
+4. Copy it where the page says on the SD card. The ROM itself is not needed there.
+
+## How it works
+
+The page runs each port's own extractor, the Python tool its `make` runs, unchanged, with
+[Pyodide](https://pyodide.org) (Python compiled for the browser), so the file is the same
+one a build of the port makes. Each game's tool is copied into `games/<id>/` from a
+given commit of the port (the one its release is built from), which `game.json` records.
+
+- `index.html`, `app.js`: the page. `worker.js`: runs Pyodide off the page's thread.
+- `runner.py`: runs one tool as its Makefile does; shared with `tools/run_local.py`.
+- `tools/vendor.py`: copies a port's tool into `games/<id>/` and writes its manifest.
+- `tools/run_local.py ROM`: the same run with this machine's Python
+  (`pip install -r requirements.txt`), to compare against the port's own `make` output.
+
+### When a port changes its extractor
+
+```bash
+git -C /path/to/port pull && git -C /path/to/port submodule update --init
+tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3
+git add games && git commit -m "smw: extractor of port vX.Y"
+```
+
+### Adding a game
+
+Add it to `GAMES` in `tools/vendor.py` (its folder, its Makefile's command line, the
+packages it imports, the SHA-1 it takes and where the file goes on the SD card), run the
+tool, and test with `tools/run_local.py`.
+
+## Credits and licence
+
+The extractors are by [snesrev](https://github.com/snesrev) and contributors, adapted by
+[sylverb](https://github.com/sylverb) for the Game & Watch, under the MIT licence (each
+`games/<id>/LICENSE.txt`). This page's own code is MIT too (`LICENSE`). Not affiliated
+with Nintendo; use ROMs you own.
+
+---
+
+## Español
+
+**[Abrir la página](https://julenvitoria.github.io/assets-extractor-retro-go-sd/)**
+
+Algunos ports de la Game & Watch para el firmware Retro-Go SD de sylverb necesitan un
+archivo sacado de la ROM del juego original. Esta página lo genera a partir de **tu propia**
+ROM, en tu navegador: la ROM no se sube, guarda ni envía a ningún sitio, y aquí no se
+incluye ningún dato de los juegos.
+
+| Juego | Port | ROM que admite | Archivo que genera |
+|---|---|---|---|
+| Super Mario World | [smw-retro-go-sd](https://github.com/sylverb/smw-retro-go-sd) | Super Mario World (USA) | `/homebrews/smw_assets.dat` |
+| The Legend of Zelda: A Link to the Past | [zelda3-retro-go-sd](https://github.com/sylverb/zelda3-retro-go-sd) | A Link to the Past (USA) | `/homebrews/zelda3_assets.dat` |
+
+### Cómo usarla
+
+1. Instala el port desde su release (por ejemplo `/homebrews/Super Mario World.bin`).
+2. Abre la página y arrastra tu ROM. Reconoce el juego por la huella SHA-1 de la ROM.
+3. Pulsa el botón, espera (un minuto o dos; la primera vez el navegador además descarga
+   Python, unos 10 MB) y descarga el archivo.
+4. Cópialo donde indica la página en la tarjeta SD. La ROM no hace falta en la tarjeta.
+
+### Cómo funciona
+
+La página ejecuta el extractor de cada port, la herramienta en Python que lanza su `make`,
+sin modificar, con [Pyodide](https://pyodide.org) (Python compilado para el navegador),
+así que el archivo es el mismo que genera una compilación del port. La herramienta de cada
+juego se copia en `games/<id>/` desde un commit concreto del port (el de su release),
+que queda anotado en `game.json`. Los detalles técnicos están en la parte en inglés.
+
+### Créditos y licencia
+
+Los extractores son de [snesrev](https://github.com/snesrev) y colaboradores, adaptados por
+[sylverb](https://github.com/sylverb) para la Game & Watch, con licencia MIT (cada
+`games/<id>/LICENSE.txt`). El código propio de esta página también es MIT (`LICENSE`). Sin
+relación con Nintendo; usa ROMs de tu propiedad.
