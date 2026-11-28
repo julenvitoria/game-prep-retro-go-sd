@@ -5,87 +5,128 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assets Extractor · Retro-Go SD</title>
 <meta name="description" content="Make the asset files the Game &amp; Watch Retro-Go SD ports of Super Mario World and Zelda: A Link to the Past need, from your own ROM, in your browser.">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <style>
+  /* The look of gnw-catalog (dark, Game & Watch colours): same tokens, header and cards. */
   :root {
-    --bg: #f4f1ea; --card: #ffffff; --ink: #1d1d1b; --muted: #6b675f; --line: #ddd7cb;
-    --accent: #2f7d32; --accent-ink: #ffffff; --warn: #b3261e; --code: #efe9dd;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #151513; --card: #1f1f1c; --ink: #ecebe6; --muted: #a29f96; --line: #34332f;
-            --accent: #5fb862; --accent-ink: #0d1a0d; --warn: #ef8a80; --code: #2a2925; }
+    --bg: #0c1018; --bg-elevated: #141b28; --bg-card: #1a2233; --bg-input: #10161f;
+    --border: #2a3548; --text: #e8ecf4; --text-muted: #8b97ad;
+    --gw-red: #d12f2c; --gw-green: #2d9a4a; --gw-cream: #e7cd78; --accent: #4f8cff; --danger: #ff6b6b;
+    --radius: 14px; --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 56px; }
-  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
-  h1 small { display: block; font-size: 0.95rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }
-  .lang { display: flex; align-items: center; gap: 6px; flex: none; background: var(--card);
-          border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; }
-  .lang svg { width: 16px; height: 16px; fill: var(--muted); }
-  .lang select { background: transparent; border: 0; color: var(--ink); font: inherit; font-size: 0.9rem; padding: 2px; max-width: 13em; }
-  .lang select option { color: #1d1d1b; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100vh; color: var(--text);
+         background: radial-gradient(1200px 500px at 50% -200px, #1b2540 0%, transparent 70%), var(--bg);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  p.lead { color: var(--muted); margin: 14px 0 22px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-  #drop { border: 2px dashed var(--line); border-radius: 12px; padding: 34px 16px; text-align: center; cursor: pointer;
-          transition: border-color .15s, background .15s; }
-  #drop.over, #drop:hover { border-color: var(--accent); }
-  #drop strong { display: block; font-size: 1.1rem; margin-bottom: 4px; }
-  #drop span { color: var(--muted); font-size: 0.92rem; }
-  #langBox { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
-  #langBox h3 { font-size: 0.98rem; margin: 0 0 4px; }
-  #langDrop { border: 2px dashed var(--line); border-radius: 10px; padding: 14px; text-align: center; cursor: pointer;
-              margin-top: 10px; color: var(--muted); font-size: 0.92rem; }
-  #langDrop.over, #langDrop:hover { border-color: var(--accent); color: var(--ink); }
+  [hidden] { display: none !important; }
+
+  .header { max-width: 880px; margin: 0 auto; padding: 24px 16px 8px; display: flex; align-items: center;
+            justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1 1 280px; }
+  .brand h1 { margin: 0; font-size: 22px; letter-spacing: 0.2px; }
+  .brand__tag { margin: 2px 0 0; color: var(--text-muted); font-size: 14px; }
+  .brand__logo { flex: none; width: 84px; height: 47px; filter: drop-shadow(0 6px 16px rgba(231, 205, 120, 0.22)); }
+  @media (max-width: 520px) { .brand__logo { width: 64px; height: 36px; } .brand h1 { font-size: 19px; } }
+  .lang { display: flex; align-items: center; gap: 6px; flex: none; background: var(--bg-elevated);
+          border: 1px solid var(--border); border-radius: 10px; padding: 4px 8px; }
+  .lang svg { width: 16px; height: 16px; fill: var(--text-muted); }
+  .lang select { background: transparent; border: 0; color: var(--text); font: inherit; padding: 2px; max-width: 13em; }
+  .lang select option { background: var(--bg-card); color: var(--text); }
+
+  .main { max-width: 880px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+  .lead { margin: 0; color: var(--text-muted); font-size: 14.5px; }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+          padding: 18px; box-shadow: var(--shadow); min-width: 0; }
+  .card h2 { margin: 0 0 12px; font-size: 17px; }
+
+  .drop { border: 2px dashed #3a4862; border-radius: var(--radius); padding: 28px 16px; text-align: center;
+          background: var(--bg-elevated); cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop svg { width: 44px; height: 44px; fill: var(--gw-cream); opacity: .9; }
+  .drop strong { display: block; margin: 8px 0 4px; font-size: 16px; }
+  .drop span { color: var(--text-muted); font-size: 14px; }
+  .drop.over, .drop:hover { border-color: var(--gw-cream); background: #1c2438; }
+  .drop:focus-visible, .btn:focus-visible, #langDrop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #file { display: none; }
+
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .game { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+  .pill { font-size: 11.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; border-radius: 6px;
+          padding: 3px 7px; background: #2b3550; color: var(--gw-cream); }
+  #langBox { margin-top: 14px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  #langBox h3 { margin: 0 0 6px; font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+  #langDrop { border: 2px dashed #3a4862; border-radius: 10px; padding: 12px; text-align: center; cursor: pointer;
+              margin-top: 10px; color: var(--gw-cream); font-weight: 600; font-size: 14px; }
+  #langDrop.over, #langDrop:hover { border-color: var(--gw-cream); background: #1c2438; }
   #langList { list-style: none; padding: 0; margin: 10px 0 0; }
   #langList li { display: flex; justify-content: space-between; align-items: center; gap: 8px;
-                 padding: 6px 0; border-bottom: 1px solid var(--line); }
+                 padding: 7px 0; border-bottom: 1px solid var(--border); }
   #langList li:last-child { border-bottom: 0; }
-  #langList button { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 6px;
-                     padding: 1px 9px; cursor: pointer; font: inherit; font-size: 0.85rem; flex: none; }
-  #file { display: none; }
-  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .game { font-weight: 600; }
-  .pill { font-size: 0.8rem; padding: 2px 8px; border-radius: 99px; background: var(--code); color: var(--muted); }
-  button.go, a.go { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 10px 18px;
-                    font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
-  button.go:disabled { opacity: .5; cursor: default; }
-  .err { color: var(--warn); overflow-wrap: anywhere; }
-  .muted { color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
-  code { background: var(--code); padding: 1px 6px; border-radius: 5px; font-size: 0.9em; word-break: break-all; }
-  ol { padding-left: 1.3em; margin: 8px 0 0; }
+  #langList button { font: inherit; font-size: 13px; color: var(--text-muted); cursor: pointer; flex: none;
+                     background: transparent; border: 1px solid #34425f; border-radius: 8px; padding: 3px 10px; }
+
+  .btn { font: inherit; font-weight: 600; color: var(--text); cursor: pointer; text-decoration: none; display: inline-block;
+         background: #243049; border: 1px solid #34425f; border-radius: 10px; padding: 9px 14px; transition: background .15s; }
+  .btn--primary { background: var(--gw-red); border-color: #e2504d; color: #fff; padding: 12px 18px; font-size: 16px; }
+  .btn--primary:hover { background: #e0403d; }
+  .btn--go { background: var(--gw-green); border-color: #3cb35c; color: #fff; padding: 12px 18px; font-size: 16px; }
+  .btn--go:hover { background: #34ad55; }
+  .btn:disabled { opacity: .5; cursor: progress; }
+
+  .err { color: var(--danger); overflow-wrap: anywhere; }
+  .muted { color: var(--text-muted); font-size: 14px; overflow-wrap: anywhere; }
+  code { background: var(--bg-input); border: 1px solid var(--border); padding: 0 5px; border-radius: 5px;
+         font: 12.5px ui-monospace, monospace; word-break: break-all; }
+  ol { padding-left: 1.3em; margin: 10px 0 0; }
   li { margin: 4px 0; }
   details { margin-top: 12px; }
-  summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
-  pre { background: var(--code); border-radius: 8px; padding: 10px; max-height: 260px; overflow: auto;
-        font-size: 0.8rem; white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; }
-  .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent);
+  summary { cursor: pointer; color: var(--gw-cream); font-size: 14px; }
+  pre { margin: 8px 0 0; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+        max-height: 260px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--gw-cream);
              border-radius: 50%; animation: spin 0.9s linear infinite; flex: none; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
-  td, th { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 500; }
-  footer { color: var(--muted); font-size: 0.85rem; margin-top: 28px; }
-  footer a, .card a:not(.go) { color: inherit; }
-  [hidden] { display: none !important; }
+  #busyText { color: var(--gw-cream); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  @media (max-width: 560px) {                       /* a phone: one block per game, no columns */
+    thead { display: none; }
+    tr, td { display: block; }
+    td { border: 0; padding: 2px 0; }
+    tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    tr:last-child { border-bottom: 0; }
+    td:first-child { font-weight: 600; }
+  }
+  .footer { max-width: 880px; margin: 0 auto; padding: 8px 16px 40px; color: var(--text-muted); font-size: 13px; }
+  .footer a { color: var(--text-muted); }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Assets Extractor <small>Game &amp; Watch · Retro-Go SD</small></h1>
-    <label class="lang">
-      <span class="sr" data-i18n="lang"></span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.9a15.7 15.7 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.1 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.9 1.9-4ZM4.3 14a8.2 8.2 0 0 1 0-4h3.3a16 16 0 0 0 0 4H4.3Zm.8 2h2.9c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16ZM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.3 6.7 8 8Zm4 12c-.8-1.1-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.9-1.9 4Zm2.3-6H9.7a14 14 0 0 1 0-4h4.6a14 14 0 0 1 0 4Zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6Zm1.8-5.6a16 16 0 0 0 0-4h3.3a8.2 8.2 0 0 1 0 4h-3.3Z"/></svg>
-      <select id="lang"></select>
-    </label>
-  </header>
+<header class="header">
+  <div class="brand">
+    <img class="brand__logo" src="img/logo.svg" width="84" height="47" alt="">
+    <div>
+      <h1>Assets Extractor</h1>
+      <p class="brand__tag">Game &amp; Watch · Retro-Go SD</p>
+    </div>
+  </div>
+  <label class="lang">
+    <span class="sr" data-i18n="lang"></span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.9a15.7 15.7 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.1 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.9 1.9-4ZM4.3 14a8.2 8.2 0 0 1 0-4h3.3a16 16 0 0 0 0 4H4.3Zm.8 2h2.9c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16ZM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.3 6.7 8 8Zm4 12c-.8-1.1-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.9-1.9 4Zm2.3-6H9.7a14 14 0 0 1 0-4h4.6a14 14 0 0 1 0 4Zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6Zm1.8-5.6a16 16 0 0 0 0-4h3.3a8.2 8.2 0 0 1 0 4h-3.3Z"/></svg>
+    <select id="lang"></select>
+  </label>
+</header>
+<main class="main">
   <p class="lead" data-i18n="lead"></p>
 
   <section class="card">
-    <div id="drop" tabindex="0" role="button">
+    <div id="drop" class="drop" tabindex="0" role="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h7l5 5v15H5V2h2Zm6 1.5V8h4.5L13 3.5ZM7 4v16h10V10h-6V4H7Zm5 6.5 3.5 3.5-1.4 1.4-1.1-1.1V18h-2v-3.7l-1.1 1.1-1.4-1.4 3.5-3.5Z"/></svg>
       <strong data-i18n="dropTitle"></strong>
       <span data-i18n="dropHint"></span>
     </div>
@@ -105,7 +146,7 @@
         <p id="langBad" class="err" hidden style="margin:8px 0 0"></p>
       </div>
       <div style="height:14px"></div>
-      <button class="go" id="goBtn" data-i18n="generate"></button>
+      <button class="btn btn--primary" id="goBtn" data-i18n="generate"></button>
     </div>
     <p id="unknown" class="err" hidden style="margin:16px 0 0"></p>
 
@@ -115,7 +156,7 @@
     </div>
 
     <div id="done" hidden style="margin-top:16px">
-      <a class="go" id="dlLink" download></a>
+      <a class="btn btn--go" id="dlLink" download></a>
       <ol id="steps"></ol>
     </div>
 
@@ -124,7 +165,7 @@
   </section>
 
   <section class="card">
-    <h2 style="font-size:1.05rem;margin:0 0 8px" data-i18n="gamesTitle"></h2>
+    <h2 data-i18n="gamesTitle"></h2>
     <table>
       <thead><tr><th data-i18n="colGame"></th><th data-i18n="colRom"></th><th data-i18n="colFile"></th></tr></thead>
       <tbody id="games"></tbody>
@@ -132,11 +173,12 @@
     <p class="muted" data-i18n="privacy" style="margin:12px 0 0"></p>
   </section>
 
-  <footer>
-    <span data-i18n="footer"></span>
-    · <a href="https://github.com/julenvitoria/assets-extractor-retro-go-sd">GitHub</a>
-  </footer>
 </main>
+<footer class="footer">
+  <span data-i18n="footer"></span>
+  · <a href="https://julenvitoria.github.io/gnw-catalog/">G&amp;W Catalog</a>
+  · <a href="https://github.com/julenvitoria/assets-extractor-retro-go-sd">GitHub</a>
+</footer>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
