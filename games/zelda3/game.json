@@ -28,7 +28,8 @@
   },
   "dirs": [
     "tables",
-    "tables/sprites"
+    "tables/sprites",
+    "other"
   ],
   "files": [
     "tables/compile_music.py",
@@ -42,6 +43,7 @@
     "tables/sprite_sheets.py",
     "tables/tables.py",
     "tables/text_compression.py",
-    "tables/util.py"
+    "tables/util.py",
+    "other/3x5_font.png"
   ]
 }

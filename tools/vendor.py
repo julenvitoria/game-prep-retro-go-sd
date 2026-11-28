@@ -21,7 +21,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 # What each game takes from its port. 'dir' is the extractor's folder inside the core
-# submodule; it is copied whole, but for 'skip'. 'argv' is what its Makefile runs, from
+# submodule; it is copied whole, but for 'skip', plus the 'extra' files (paths from the core's
+# root) that it reads from outside it. 'argv' is what its Makefile runs, from
 # inside that folder; 'rom' is the name the ROM is written under there.
 GAMES = {
     "smw": {
@@ -30,6 +31,7 @@ GAMES = {
         "core": "external/smw",
         "dir": "assets",
         "skip": [".h"],
+        "extra": [],
         "argv": ["restool.py", "-r", "smw.sfc"],
         "rom": "smw.sfc",
         "packages": [],
@@ -45,6 +47,8 @@ GAMES = {
         "core": "external/zelda3",
         "dir": "tables",
         "skip": [],
+        # files outside its folder it reads (sprite_sheets.py: '../other/3x5_font.png')
+        "extra": ["other/3x5_font.png"],
         "argv": ["restool.py", "--extract-from-rom", "-r", "zelda3.sfc"],
         "rom": "zelda3.sfc",
         "packages": ["pillow", "pyyaml"],
@@ -85,6 +89,12 @@ def main():
             os.makedirs(os.path.join(dst, g["dir"], os.path.dirname(rel)), exist_ok=True)
             shutil.copy2(os.path.join(base, n), os.path.join(dst, g["dir"], rel))
             files.append(os.path.join(g["dir"], rel).replace(os.sep, "/"))
+    for rel in g["extra"]:
+        os.makedirs(os.path.join(dst, os.path.dirname(rel)), exist_ok=True)
+        shutil.copy2(os.path.join(core, rel), os.path.join(dst, rel))
+        files.append(rel)
+        if os.path.dirname(rel) not in folders:
+            folders.append(os.path.dirname(rel))
     util = open(os.path.join(src, "util.py")).read().upper()
     for h in g["sha1"]:
         if h not in util:
