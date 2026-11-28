@@ -5,7 +5,7 @@ export default {
   "dropTitle": "ROM hier ablegen",
   "dropHint": "oder klicken, um sie auszuwählen (.sfc / .smc)",
   "generate": "Asset-Datei erstellen",
-  "firstTime": "Beim ersten Mal lädt der Browser Python herunter (etwa 10 MB); danach kommt es aus dem Cache.",
+  "firstTime": "Beim ersten Mal lädt der Browser Python herunter (etwa 17 MB); danach kommt es aus dem Cache.",
   "loadingPython": "Python wird geladen…",
   "loadingPackages": "Benötigte Bibliotheken werden geladen…",
   "loadingFiles": "Extraktor wird vorbereitet…",

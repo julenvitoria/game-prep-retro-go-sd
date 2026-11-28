@@ -5,7 +5,7 @@ export default {
   "dropTitle": "ここに ROM をドロップ",
   "dropHint": "またはクリックして選択（.sfc / .smc）",
   "generate": "アセットファイルを作成",
-  "firstTime": "初回はブラウザが Python（約 10 MB）をダウンロードします。2 回目以降はキャッシュから読み込みます。",
+  "firstTime": "初回はブラウザが Python（約 17 MB）をダウンロードします。2 回目以降はキャッシュから読み込みます。",
   "loadingPython": "Python を読み込み中…",
   "loadingPackages": "必要なライブラリを読み込み中…",
   "loadingFiles": "抽出ツールを準備中…",

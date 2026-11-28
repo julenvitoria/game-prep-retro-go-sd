@@ -5,7 +5,7 @@ export default {
   "dropTitle": "Arraste sua ROM aqui",
   "dropHint": "ou clique para escolhê-la (.sfc / .smc)",
   "generate": "Gerar o arquivo de assets",
-  "firstTime": "Na primeira vez, o navegador baixa o Python (cerca de 10 MB); depois ele vem do cache.",
+  "firstTime": "Na primeira vez, o navegador baixa o Python (cerca de 17 MB); depois ele vem do cache.",
   "loadingPython": "Carregando o Python…",
   "loadingPackages": "Carregando as bibliotecas necessárias…",
   "loadingFiles": "Preparando o extrator…",

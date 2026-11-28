@@ -87,6 +87,23 @@ async function pick(fileList) {
     });
   }
   showPicked();
+  if (current.game) preload(current.game);
+}
+
+// Start Python (and the game's libraries) while the user looks at the page or adds
+// languages: by the time the button is pressed, the slow part is usually done.
+// A worker only goes through sw.js (and so gets Pyodide kept for offline use) if the page
+// was already under it when the worker was made: on a first visit, wait for that briefly.
+let swReady = Promise.resolve();
+async function getWorker() {
+  if (!worker) {
+    await swReady;
+    if (!worker) worker = new Worker("worker.js");   // (relative to the page)
+  }
+  return worker;
+}
+async function preload(game) {
+  (await getWorker()).postMessage({ type: "preload", packages: game.packages });
 }
 
 function showPicked() {
@@ -225,7 +242,7 @@ function showDone(d) {
   $("goBtn").hidden = true;                       // (done: the download is the next step)
 }
 
-function generate() {
+async function generate() {
   if (!current || !current.game) return;
   const { game, rom, langs } = current;
   $("goBtn").disabled = true;
@@ -238,7 +255,7 @@ function generate() {
   clearInterval(timer);
   timer = setInterval(() => { $("busyTime").textContent = `${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
 
-  if (!worker) worker = new Worker("worker.js");   // (relative to the page)
+  await getWorker();
   const finish = () => { clearInterval(timer); $("busy").hidden = true; lastStatus = null; $("goBtn").disabled = false; };
   worker.onmessage = (e) => {
     const m = e.data;
@@ -264,6 +281,16 @@ function generate() {
 async function main() {
   const ids = await (await fetch("games/index.json", { cache: "no-cache" })).json();
   games = await Promise.all(ids.map(async (id) => (await fetch(`games/${id}/game.json`, { cache: "no-cache" })).json()));
+  // offline support (sw.js): best effort, the page works without it
+  if ("serviceWorker" in navigator) {
+    swReady = navigator.serviceWorker.register("sw.js").then(() => {
+      if (navigator.serviceWorker.controller) return;
+      return new Promise((ok) => {
+        navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true });
+        setTimeout(ok, 3000);                        // (never wait long for it)
+      });
+    }).catch(() => {});
+  }
   const sel = $("lang");
   for (const [code, label] of Object.entries(LANGS)) sel.add(new Option(label, code));
   sel.addEventListener("change", () => { saveLang(sel.value); useLang(sel.value); });

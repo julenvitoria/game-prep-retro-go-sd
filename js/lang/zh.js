@@ -5,7 +5,7 @@ export default {
   "dropTitle": "把 ROM 拖到这里",
   "dropHint": "或点击选择（.sfc / .smc）",
   "generate": "生成资源文件",
-  "firstTime": "第一次使用时浏览器会下载 Python（约 10 MB），之后会从缓存读取。",
+  "firstTime": "第一次使用时浏览器会下载 Python（约 17 MB），之后会从缓存读取。",
   "loadingPython": "正在加载 Python…",
   "loadingPackages": "正在加载所需的库…",
   "loadingFiles": "正在准备提取工具…",

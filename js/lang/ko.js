@@ -5,7 +5,7 @@ export default {
   "dropTitle": "여기에 ROM을 끌어다 놓으세요",
   "dropHint": "또는 클릭해서 선택 (.sfc / .smc)",
   "generate": "에셋 파일 만들기",
-  "firstTime": "처음에는 브라우저가 Python(약 10MB)을 내려받고, 이후에는 캐시에서 불러옵니다.",
+  "firstTime": "처음에는 브라우저가 Python(약 17MB)을 내려받고, 이후에는 캐시에서 불러옵니다.",
   "loadingPython": "Python 불러오는 중…",
   "loadingPackages": "필요한 라이브러리 불러오는 중…",
   "loadingFiles": "추출 도구 준비 중…",

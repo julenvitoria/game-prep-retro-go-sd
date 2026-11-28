@@ -26,8 +26,8 @@ that list.
 
 1. Install the port from its release (e.g. `/homebrews/Super Mario World.bin`).
 2. Open the page and drop your ROM on it. It tells the game from the ROM's SHA-1.
-3. Press the button, wait (a minute or two; the first time the browser also downloads
-   Python, about 10 MB) and download the file.
+3. Press the button, wait (seconds; the first time the browser also downloads Python,
+   about 17 MB) and download the file. After that first time, it also works offline.
 4. Copy it where the page says on the SD card. The ROM itself is not needed there.
 
 ## How it works
@@ -39,6 +39,12 @@ given commit of the port (the one its release is built from), which `game.json` 
 
 - `index.html`, `js/app.js`: the page. `js/patch.js`: IPS / BPS / UPS and .zip, in the browser.
 - `js/i18n.js`, `js/lang/*.js`: its 12 languages, as in [gnw-catalog](https://github.com/julenvitoria/gnw-catalog) (browser language first, the choice remembered, English for a missing text). A new language is one file in `js/lang/` and a line in `js/i18n.js`. `worker.js`: runs Pyodide off the page's thread.
+- `pyodide/`: Pyodide itself (core + the wheels the games need, about 17 MB), served by this
+  site rather than a CDN; `tools/fetch_pyodide.py` brings it from Pyodide's GitHub release,
+  checking each wheel's SHA-256. jsDelivr, same version, is only a fallback.
+- `sw.js`: offline support. The page and the extractors are kept on the first visit, Pyodide
+  as it is used: after one run, the page works without a connection.
+- Python starts loading as soon as a ROM is recognised, so pressing the button is quick.
 - `runner.py`: runs one tool as its Makefile does; shared with `tools/run_local.py`.
 - `tools/vendor.py`: copies a port's tool into `games/<id>/` and writes its manifest.
 - `tools/run_local.py ROM [LANGUAGE_ROM...]`: the same run with this machine's Python
@@ -62,7 +68,7 @@ tool, and test with `tools/run_local.py`.
 
 The extractors are by [snesrev](https://github.com/snesrev) and contributors, adapted by
 [sylverb](https://github.com/sylverb) for the Game & Watch, under the MIT licence (each
-`games/<id>/LICENSE.txt`). This page's own code is MIT too (`LICENSE`). Not affiliated
+`games/<id>/LICENSE.txt`). This page's own code is MIT too (`LICENSE`). [Pyodide](https://github.com/pyodide/pyodide) (MPL 2.0) is included unmodified. Not affiliated
 with Nintendo; use ROMs you own.
 
 ---
@@ -96,8 +102,9 @@ si su SHA-1 está en esa lista.
 
 1. Instala el port desde su release (por ejemplo `/homebrews/Super Mario World.bin`).
 2. Abre la página y arrastra tu ROM. Reconoce el juego por la huella SHA-1 de la ROM.
-3. Pulsa el botón, espera (un minuto o dos; la primera vez el navegador además descarga
-   Python, unos 10 MB) y descarga el archivo.
+3. Pulsa el botón, espera (unos segundos; la primera vez el navegador además descarga
+   Python, unos 17 MB) y descarga el archivo. Después de esa primera vez, funciona también
+   sin conexión.
 4. Cópialo donde indica la página en la tarjeta SD. La ROM no hace falta en la tarjeta.
 
 ### Cómo funciona
@@ -112,5 +119,5 @@ que queda anotado en `game.json`. Los detalles técnicos están en la parte en i
 
 Los extractores son de [snesrev](https://github.com/snesrev) y colaboradores, adaptados por
 [sylverb](https://github.com/sylverb) para la Game & Watch, con licencia MIT (cada
-`games/<id>/LICENSE.txt`). El código propio de esta página también es MIT (`LICENSE`). Sin
+`games/<id>/LICENSE.txt`). El código propio de esta página también es MIT (`LICENSE`). [Pyodide](https://github.com/pyodide/pyodide) (MPL 2.0) se incluye sin modificar. Sin
 relación con Nintendo; usa ROMs de tu propiedad.
