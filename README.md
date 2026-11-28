@@ -37,7 +37,8 @@ The page runs each port's own extractor, the Python tool its `make` runs, unchan
 one a build of the port makes. Each game's tool is copied into `games/<id>/` from a
 given commit of the port (the one its release is built from), which `game.json` records.
 
-- `index.html`, `app.js`: the page. `patch.js`: IPS / BPS / UPS and .zip, in the browser. `worker.js`: runs Pyodide off the page's thread.
+- `index.html`, `js/app.js`: the page. `js/patch.js`: IPS / BPS / UPS and .zip, in the browser.
+- `js/i18n.js`, `js/lang/*.js`: its 12 languages, as in [gnw-catalog](https://github.com/julenvitoria/gnw-catalog) (browser language first, the choice remembered, English for a missing text). A new language is one file in `js/lang/` and a line in `js/i18n.js`. `worker.js`: runs Pyodide off the page's thread.
 - `runner.py`: runs one tool as its Makefile does; shared with `tools/run_local.py`.
 - `tools/vendor.py`: copies a port's tool into `games/<id>/` and writes its manifest.
 - `tools/run_local.py ROM [LANGUAGE_ROM...]`: the same run with this machine's Python

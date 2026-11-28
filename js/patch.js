@@ -5,7 +5,6 @@
  *   applyPatch(name, patch, base) -> Uint8Array (throws on a bad patch)
  *   unzip(bytes) -> [{name, data}]    (stored and deflated entries)
  */
-"use strict";
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -114,7 +113,7 @@ function applyUPS(p, src) {
   return out;
 }
 
-function applyPatch(name, patch, base) {
+export function applyPatch(name, patch, base) {
   const p = new Uint8Array(patch), b = new Uint8Array(base);
   if (magic(p, "PATCH")) return applyIPS(p, b);
   if (magic(p, "BPS1")) return applyBPS(p, b);
@@ -122,8 +121,8 @@ function applyPatch(name, patch, base) {
   throw new Error(`${name}: not an IPS, BPS or UPS patch`);
 }
 
-const isPatchName = (n) => /\.(ips|bps|ups)$/i.test(n);
-const isZipName = (n) => /\.zip$/i.test(n);
+export const isPatchName = (n) => /\.(ips|bps|ups)$/i.test(n);
+export const isZipName = (n) => /\.zip$/i.test(n);
 
 async function inflateRaw(data) {
   const s = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
@@ -131,7 +130,7 @@ async function inflateRaw(data) {
 }
 
 /* The entries of a .zip, from its central directory (enough for patch downloads). */
-async function unzip(buf) {
+export async function unzip(buf) {
   const b = new Uint8Array(buf);
   let e = b.length - 22;
   while (e >= 0 && u32le(b, e) !== 0x06054b50) e--;

@@ -18,12 +18,15 @@
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width: 760px; margin: 0 auto; padding: 32px 16px 56px; }
-  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
   h1 small { display: block; font-size: 0.95rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }
-  .lang button { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 6px;
-                 padding: 2px 10px; cursor: pointer; font: inherit; font-size: 0.85rem; }
-  .lang button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+  .lang { display: flex; align-items: center; gap: 6px; flex: none; background: var(--card);
+          border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; }
+  .lang svg { width: 16px; height: 16px; fill: var(--muted); }
+  .lang select { background: transparent; border: 0; color: var(--ink); font: inherit; font-size: 0.9rem; padding: 2px; max-width: 13em; }
+  .lang select option { color: #1d1d1b; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   p.lead { color: var(--muted); margin: 14px 0 22px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
   #drop { border: 2px dashed var(--line); border-radius: 12px; padding: 34px 16px; text-align: center; cursor: pointer;
@@ -73,17 +76,18 @@
 <main>
   <header>
     <h1>Assets Extractor <small>Game &amp; Watch · Retro-Go SD</small></h1>
-    <div class="lang" role="group" aria-label="Language">
-      <button data-lang="en" aria-pressed="false">EN</button>
-      <button data-lang="es" aria-pressed="false">ES</button>
-    </div>
+    <label class="lang">
+      <span class="sr" data-i18n="lang"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.9a15.7 15.7 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.1 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.9 1.9-4ZM4.3 14a8.2 8.2 0 0 1 0-4h3.3a16 16 0 0 0 0 4H4.3Zm.8 2h2.9c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16ZM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.3 6.7 8 8Zm4 12c-.8-1.1-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.9-1.9 4Zm2.3-6H9.7a14 14 0 0 1 0-4h4.6a14 14 0 0 1 0 4Zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6Zm1.8-5.6a16 16 0 0 0 0-4h3.3a8.2 8.2 0 0 1 0 4h-3.3Z"/></svg>
+      <select id="lang"></select>
+    </label>
   </header>
-  <p class="lead" data-t="lead"></p>
+  <p class="lead" data-i18n="lead"></p>
 
   <section class="card">
     <div id="drop" tabindex="0" role="button">
-      <strong data-t="dropTitle"></strong>
-      <span data-t="dropHint"></span>
+      <strong data-i18n="dropTitle"></strong>
+      <span data-i18n="dropHint"></span>
     </div>
     <!-- (no accept=: iOS knows no type for .sfc/.smc and greys those files out; the SHA-1 tells the game anyway) -->
     <input id="file" type="file" multiple>
@@ -93,21 +97,21 @@
       <p class="muted" id="romFile" style="margin:6px 0 0"></p>
       <p id="ignored" class="err" hidden style="margin:8px 0 0"></p>
       <div id="langBox" hidden>
-        <h3 data-t="langTitle"></h3>
-        <p class="muted" data-t="langHelp" style="margin:0"></p>
+        <h3 data-i18n="langTitle"></h3>
+        <p class="muted" data-i18n="langHelp" style="margin:0"></p>
         <ul id="langList"></ul>
-        <div id="langDrop" tabindex="0" role="button" data-t="langAdd"></div>
+        <div id="langDrop" tabindex="0" role="button" data-i18n="langAdd"></div>
         <input id="langFile" type="file" multiple style="display:none">
         <p id="langBad" class="err" hidden style="margin:8px 0 0"></p>
       </div>
       <div style="height:14px"></div>
-      <button class="go" id="goBtn" data-t="generate"></button>
+      <button class="go" id="goBtn" data-i18n="generate"></button>
     </div>
     <p id="unknown" class="err" hidden style="margin:16px 0 0"></p>
 
     <div id="busy" hidden style="margin-top:16px">
       <div class="row"><div class="spinner"></div><span id="busyText"></span><span class="muted" id="busyTime"></span></div>
-      <p class="muted" data-t="firstTime" style="margin:8px 0 0"></p>
+      <p class="muted" data-i18n="firstTime" style="margin:8px 0 0"></p>
     </div>
 
     <div id="done" hidden style="margin-top:16px">
@@ -116,24 +120,23 @@
     </div>
 
     <p id="failed" class="err" hidden style="margin:16px 0 0"></p>
-    <details id="logBox" hidden><summary data-t="log"></summary><pre id="log"></pre></details>
+    <details id="logBox" hidden><summary data-i18n="log"></summary><pre id="log"></pre></details>
   </section>
 
   <section class="card">
-    <h2 style="font-size:1.05rem;margin:0 0 8px" data-t="gamesTitle"></h2>
+    <h2 style="font-size:1.05rem;margin:0 0 8px" data-i18n="gamesTitle"></h2>
     <table>
-      <thead><tr><th data-t="colGame"></th><th data-t="colRom"></th><th data-t="colFile"></th></tr></thead>
+      <thead><tr><th data-i18n="colGame"></th><th data-i18n="colRom"></th><th data-i18n="colFile"></th></tr></thead>
       <tbody id="games"></tbody>
     </table>
-    <p class="muted" data-t="privacy" style="margin:12px 0 0"></p>
+    <p class="muted" data-i18n="privacy" style="margin:12px 0 0"></p>
   </section>
 
   <footer>
-    <span data-t="footer"></span>
+    <span data-i18n="footer"></span>
     · <a href="https://github.com/julenvitoria/assets-extractor-retro-go-sd">GitHub</a>
   </footer>
 </main>
-<script src="patch.js"></script>
-<script src="app.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
