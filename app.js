@@ -226,7 +226,7 @@ async function addLangs(fileList) {
     const rom = await f.arrayBuffer();
     const h = await sha1(stripHeader(rom));
     const hit = c.game.languages.sha1[h];
-    if (!hit) { c.langBad.push(f.name); continue; }
+    if (!hit) { c.langBad.push(`${f.name} (SHA-1 ${h})`); continue; }
     const at = c.langs.findIndex((l) => l.code === hit[0]);
     const item = { name: f.name, rom, sha1: h, code: hit[0] };
     if (at >= 0) c.langs[at] = item; else c.langs.push(item);   // (one ROM per language)
