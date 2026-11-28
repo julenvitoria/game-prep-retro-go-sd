@@ -74,7 +74,8 @@
       <strong data-t="dropTitle"></strong>
       <span data-t="dropHint"></span>
     </div>
-    <input id="file" type="file" accept=".sfc,.smc,.bin">
+    <!-- (no accept=: iOS knows no type for .sfc/.smc and greys those files out; the SHA-1 tells the game anyway) -->
+    <input id="file" type="file">
 
     <div id="picked" hidden style="margin-top:16px">
       <div class="row"><span class="game" id="gameName"></span><span class="pill" id="romLabel"></span></div>
