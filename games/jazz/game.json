@@ -1,0 +1,94 @@
+{
+  "id": "jazz",
+  "kind": "folder",
+  "name": "Jazz Jackrabbit",
+  "port": "https://github.com/landsat77/jazz-jackrabbit-gnw",
+  "port_commit": "38d80d602f73b58ea7292bb02292f972db888830",
+  "core_repo": "https://github.com/landsat77/jazz-jackrabbit-gnw",
+  "core_commit": "38d80d602f73b58ea7292bb02292f972db888830",
+  "sha1": {},
+  "packages": [],
+  "cwd": "tools",
+  "dirs": [
+    "tools",
+    "tools/game"
+  ],
+  "files": [
+    "tools/jj_pack.py",
+    "tools/jj_render.wasm"
+  ],
+  "folder": {
+    "dir": "game",
+    "needs": "PANEL.000",
+    "quiet": true,
+    "takes": "^[^/]+$"
+  },
+  "steps": [
+    {
+      "python": [
+        "jj_pack.py",
+        "Jazz.jj",
+        "game",
+        "--renderer",
+        "jj_render.wasm"
+      ],
+      "tools": [
+        "jj_render.wasm"
+      ],
+      "out": "Jazz.jj"
+    }
+  ],
+  "options": [
+    {
+      "id": "music",
+      "label": "wfMusic",
+      "default": "adpcm11",
+      "choices": [
+        {
+          "id": "adpcm11",
+          "args": [],
+          "text": "jjMusic_adpcm11"
+        },
+        {
+          "id": "adpcm22",
+          "args": [
+            "--music-rate",
+            "22050"
+          ],
+          "text": "jjMusic_adpcm22"
+        },
+        {
+          "id": "pcm22",
+          "args": [
+            "--music-rate",
+            "22050",
+            "--music-codec",
+            "pcm"
+          ],
+          "text": "jjMusic_pcm22"
+        },
+        {
+          "id": "none",
+          "args": [
+            "--no-music"
+          ],
+          "text": "jjMusic_none"
+        }
+      ]
+    }
+  ],
+  "output": "Jazz.jj",
+  "sd_path": "/homebrews/Jazz.jj",
+  "also": [
+    "/homebrews/Jazz.bin"
+  ],
+  "ui": {
+    "button": "generateJj",
+    "reading": "readingWf",
+    "working": "packingJj",
+    "romStep": "stepJj",
+    "any": "jjAny",
+    "label": "jjLabel"
+  },
+  "renderer_sources_sha256": "a8e99488be2777970269866a12b928793723a8e96eadbd595795db2fc2cf2b1a"
+}

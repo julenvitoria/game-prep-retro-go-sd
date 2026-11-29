@@ -4,7 +4,10 @@ browser, as wasm32-wasi.
 
   tools/c_tool/build.py <port checkout> <out.wasm> '<spec as JSON>'
 
-spec: {"groups": [{"flags": [...], "sources": [...]}, ...], "link": [...], "cxx": bool}: each group's
+spec: {"groups": [{"flags": [...], "sources": [...]}, ...], "link": [...], "cxx": bool, "eh": bool}
+("eh": C++ exceptions, which the tool throws and catches: Jazz Jackrabbit's OpenJazz. Built
+then with wasi-sdk 33, whose sysroot has libc++ with exceptions, and the standard WebAssembly
+exception handling; fetched into build/wasi33 if not there.): each group's
 sources compiled with its flags (paths from the port's root), as the port's own
 tools/build_renderers.sh does, then linked together. Built by clang 18 with the WASI sysroot of
 wasi-sdk 22, fetched from its GitHub release into build/wasi if not there (as for whd_gen);
@@ -38,18 +41,41 @@ def toolchain():
             "-I" + os.path.join(HERE, "compat")]
 
 
+SDK33 = "wasi-sdk-33.0-x86_64-linux"
+
+
+def toolchain_eh():
+    root = os.path.join(ROOT, "build", "wasi33", SDK33)
+    if not os.path.isdir(root):
+        os.makedirs(os.path.dirname(root), exist_ok=True)
+        rel = "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-33"
+        subprocess.check_call(f"curl -fsSL {rel}/{SDK33}.tar.gz | tar xz -C {os.path.dirname(root)}", shell=True)
+    return os.path.join(root, "bin"), ["--target=wasm32-wasi", "-I" + os.path.join(HERE, "compat")]
+
+
+EH = ["-fwasm-exceptions", "-mllvm", "-wasm-use-legacy-eh=false"]
+
+
 def main():
     port, out, spec = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), json.loads(sys.argv[3])
-    t = toolchain()
+    eh = spec.get("eh")
+    if eh:
+        bin_dir, t = toolchain_eh()
+        cc, cxx = os.path.join(bin_dir, "clang"), os.path.join(bin_dir, "clang++")
+    else:
+        t, cc, cxx = toolchain(), "clang", "clang++"
     with tempfile.TemporaryDirectory() as tmp:
         objs = []
         for g in spec["groups"]:
             for src in g["sources"]:
                 o = os.path.join(tmp, f"{len(objs)}.o")
-                subprocess.check_call(["clang"] + t + g["flags"] + ["-c", src, "-o", o], cwd=port)
+                cpp = src.endswith((".cpp", ".cc"))
+                subprocess.check_call([cxx if cpp else cc] + t + g["flags"] + (EH if eh and cpp else [])
+                                      + ["-c", src, "-o", o], cwd=port)
                 objs.append(o)
-        # (a C++ tool links with clang++, for libc++)
-        subprocess.check_call(["clang++" if spec.get("cxx") else "clang"] + t + ["-O2"] + objs + ["-lm"] + spec.get("link", [])
+        # (a C++ tool links with clang++, for libc++; with exceptions, its EH build and libunwind)
+        subprocess.check_call([cxx if spec.get("cxx") else cc] + t + ["-O2"] + (EH[:1] if eh else []) + objs + ["-lm"]
+                              + spec.get("link", []) + (["-lunwind"] if eh else [])
                               + ["-Wl,-z,stack-size=8388608", "-o", out], cwd=port)
     os.chmod(out, 0o644)
     print(f"{out}: {os.path.getsize(out)} bytes")

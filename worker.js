@@ -88,7 +88,15 @@ function flushLog() {
 
 const modules = {};
 async function wasmModule(url) {
-  if (!modules[url]) modules[url] = WebAssembly.compile(await fetchBytes(url));
+  if (!modules[url]) {
+    // (a tool built with WebAssembly's exception handling, Jazz Jackrabbit's, needs a browser
+    // from 2025 on: Chrome 137, Firefox 131, Safari 18.4)
+    modules[url] = WebAssembly.compile(await fetchBytes(url)).catch((err) => {
+      delete modules[url];
+      if (err instanceof WebAssembly.CompileError) err.key = "oldBrowser";
+      throw err;
+    });
+  }
   return modules[url];
 }
 

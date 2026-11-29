@@ -17,6 +17,7 @@ version and commit the result.
   tools/vendor.py tyrian /path/to/tyrian-gnw              (builds ty_render.wasm)
   tools/vendor.py prince /path/to/prince-of-persia-gnw    (builds pop_render.wasm)
   tools/vendor.py flashback /path/to/flashback-gnw        (builds fb_render.wasm)
+  tools/vendor.py jazz /path/to/jazz-jackrabbit-gnw       (builds jj_render.wasm, with wasi-sdk 33)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -351,6 +352,60 @@ FILE_GAMES = {
                    "romStep": "stepFb", "any": "fbAny", "label": "fbLabel"},
         },
     },
+    # Jazz Jackrabbit: the DOS game's files (full game, shareware or Holiday Hare), packed by the
+    # port's jj_pack.py into the Jazz.jj next to its .bin. jj_render is the port's headless harness
+    # (OpenJazz, C++, with libxmp): it bakes the pictures and renders the music. OpenJazz throws and
+    # catches C++ exceptions (a level that does not load is skipped), so it is built with them
+    # (wasi-sdk 33, standard WebAssembly exception handling).
+    "jazz": {
+        "port": "https://github.com/landsat77/jazz-jackrabbit-gnw",
+        "script": "tools/jj_pack.py",
+        "readme_has": ["jj_pack.py Jazz.jj", "/homebrews/Jazz.jj", "PANEL.000"],
+        "renderer": {"name": "jj_render.wasm", "build": "tools/build_renderers.sh", "cxx": True, "eh": True,
+                     "groups": [
+                         {"flags": ["-O2", "-std=gnu++14", "-DGNW", "-DNDEBUG", "-DPORTABLE", "-DOJ_SDL1=1", "-DOJ_SDL2=0",
+                                    "-DOJ_SDL3=0", "-DMINIZ_NO_ARCHIVE_APIS", "-w", "-fno-rtti", "-Isrc/port", "-Isrc/port/sdl", "-Isrc/oj", "-Isrc/ext/xmp", "-Isrc/ext/miniz", "-Isrc/ext/stb",
+                                    "-include", "src/port/gnw_jj_glue.h"],
+                          "mk": {"file": "src/oj/sources.mk", "vars": ["OJ_FILES"], "prefix": "src/oj/"},
+                          "sources": ["src/port/jj_core.cpp", "src/port/jj_sdl.cpp", "src/port/jj_cxx.cpp",
+                                      "src/port/jj_sound.cpp", "src/port/jj_render.cpp", "src/port/jj_state.cpp"]},
+                         {"flags": ["-O2", "-std=gnu11", "-DGNW", "-DLIBXMP_CORE_PLAYER", "-DLIBXMP_CORE_DISABLE_IT",
+                                    "-DLIBXMP_STATIC", "-DHAVE_POWF", "-DMINIZ_NO_ARCHIVE_APIS", "-w", "-Isrc/port", "-Isrc/port/sdl", "-Isrc/oj", "-Isrc/ext/xmp", "-Isrc/ext/miniz", "-Isrc/ext/stb"],
+                          "mk": {"file": "src/oj/sources.mk", "vars": ["XMP_FILES", "EXT_FILES"], "prefix": "src/ext/"},
+                          "sources": []},
+                         {"flags": ["-O2", "-std=gnu11", "-DGNW", "-w", "-Isrc/port", "-Isrc/port/sdl", "-Isrc/oj", "-Isrc/ext/xmp", "-Isrc/ext/miniz", "-Isrc/ext/stb", "-D_WASI_EMULATED_MMAN"],
+                          "sources": ["src/port/jj_alloc.c", "src/port/jj_pack.c", "src/port/jj_file.c",
+                                      "src/port/jj_bake.c", "src/port/jj_music.c", "harness/jj_host.c"]}],
+                     "link": ["-lwasi-emulated-mman"],
+                     "check": ['INC="-Isrc/port -Isrc/port/sdl -Isrc/oj -Isrc/ext/xmp -Isrc/ext/miniz -Isrc/ext/stb"',
+                               "-O2 -std=gnu++14 -DGNW $OJ_DEFS $EXT_DEFS -w -fno-rtti \\",
+                               "$INC -include src/port/gnw_jj_glue.h -c",
+                               "for f in jj_core.cpp jj_sdl.cpp jj_cxx.cpp jj_sound.cpp jj_render.cpp jj_state.cpp; do",
+                               "for f in $XMP_FILES $EXT_FILES; do",
+                               '-O2 -std=gnu11 -DGNW $XMP_DEFS $EXT_DEFS -w $INC -c "src/ext/$f"',
+                               "for f in src/port/jj_alloc.c src/port/jj_pack.c src/port/jj_file.c src/port/jj_bake.c src/port/jj_music.c harness/jj_host.c; do",
+                               '-O2 -std=gnu11 -DGNW -w $INC -c "$f"'],
+                     "check_files": {"src/oj/sources.mk": ["OJ_DEFS = -DNDEBUG -DPORTABLE -DOJ_SDL1=1 -DOJ_SDL2=0 -DOJ_SDL3=0\n",
+                                                           "XMP_DEFS = -DLIBXMP_CORE_PLAYER -DLIBXMP_CORE_DISABLE_IT -DLIBXMP_STATIC -DHAVE_POWF\n",
+                                                           "EXT_DEFS = -DMINIZ_NO_ARCHIVE_APIS\n"]}},
+        "manifest": {
+            "kind": "folder",
+            "name": "Jazz Jackrabbit",
+            "folder": {"dir": "game", "needs": "PANEL.000", "quiet": True, "takes": "^[^/]+$"},
+            "steps": [{"python": ["jj_pack.py", "Jazz.jj", "game", "--renderer", "jj_render.wasm"],
+                       "tools": ["jj_render.wasm"], "out": "Jazz.jj"}],
+            "options": [{"id": "music", "label": "wfMusic", "default": "adpcm11", "choices": [
+                {"id": "adpcm11", "args": [], "text": "jjMusic_adpcm11"},
+                {"id": "adpcm22", "args": ["--music-rate", "22050"], "text": "jjMusic_adpcm22"},
+                {"id": "pcm22", "args": ["--music-rate", "22050", "--music-codec", "pcm"], "text": "jjMusic_pcm22"},
+                {"id": "none", "args": ["--no-music"], "text": "jjMusic_none"}]}],
+            "output": "Jazz.jj",
+            "sd_path": "/homebrews/Jazz.jj",
+            "also": ["/homebrews/Jazz.bin"],
+            "ui": {"button": "generateJj", "reading": "readingWf", "working": "packingJj",
+                   "romStep": "stepJj", "any": "jjAny", "label": "jjLabel"},
+        },
+    },
     # Prince of Persia: the DOS game's folder (PRINCE.DAT, KID.DAT, ...), packed by the port's
     # pop_pack.py into the PrinceOfPersia.pop next to its .bin. pop_render is the port's headless
     # harness (SDLPoP's MIDI player and OPL3 emulator) as WebAssembly, without setjmp (only a
@@ -504,6 +559,8 @@ def vendor_file(gid, port):
             return listed + gr["sources"]
         groups = [{"flags": gr["flags"], "sources": sources(gr)} for gr in rz["groups"]]
         spec = {"groups": groups, "link": rz.get("link", []), "cxx": rz.get("cxx", False)}
+        if rz.get("eh"):
+            spec["eh"] = True
         if keep_rend is not None:
             open(old_rend, "wb").write(keep_rend)
         else:
