@@ -61,8 +61,10 @@ const sdPath = (g, stem) => g.sd_path.replace("{stem}", stem);
 
 function renderGames() {
   $("games").innerHTML = games.map((g) => {
-    let roms = Object.values(g.sha1).join("<br>");
-    if (isFileGame(g)) roms = [roms, t(ui(g, "any"))].filter(Boolean).join("<br>") + `<br><span class="muted">${t(ui(g, "other"))}</span>`;
+    // what to upload, in words (up_<id>), then the details: the exact ROMs / IWADs it knows
+    let roms = t("up_" + g.id);
+    const known = Object.values(g.sha1);
+    if (known.length && g.id !== "smw" && g.id !== "zelda3") roms += `<br><span class="muted">${known.join(", ")}</span>`;
     if (g.languages) {
       const codes = [...new Set(Object.values(g.languages.sha1).map((v) => v[0]))];
       roms += `<br><span class="muted">${t("plusLangs", codes.map(langName).join(", "))}</span>`;
