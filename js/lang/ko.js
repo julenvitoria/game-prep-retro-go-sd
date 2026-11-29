@@ -37,7 +37,7 @@ export default {
   "gamesTitle": "지원 게임",
   "colGame": "게임",
   "colRom": "필요한 파일",
-  "colFile": "만드는 파일",
+  "colFile": "SD 카드 내 위치",
   "privacy": "모든 작업은 Pyodide(웹용 Python)로 브라우저 안에서 실행되며, 각 포팅을 빌드할 때 쓰는 것과 같은 추출 도구를 사용합니다. ROM은 포함되거나 저장되거나 전송되지 않습니다.",
   "footer": "닌텐도와 관련이 없습니다. 추출 도구: snesrev, sylverb (MIT). whd_gen: rp2040-doom (GPL-2.0). 나머지 도구는 각 포트의 것으로, 해당 라이선스를 따릅니다.",
   "via": "생성 도구: {0} @ {1}",
@@ -166,4 +166,5 @@ export default {
   "jjMusic_none": "음악 없음(약 5.5 MB)",
   "up_jazz": "DOS 게임 파일: 정식판, 셰어웨어판 또는 Holiday Hare(PANEL.000, BLOCKS.000, SPRITES.000, *.PSM…), 한꺼번에 또는 .zip으로",
   "oldBrowser": "이 게임에는 브라우저가 너무 오래되었습니다. 업데이트하세요(Chrome 137, Firefox 131, Safari 18.4 이상).",
+  "putAt": "SD 카드에서 파일을 둘 위치:",
 };

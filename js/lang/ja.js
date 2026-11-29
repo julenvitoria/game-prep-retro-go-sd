@@ -37,7 +37,7 @@ export default {
   "gamesTitle": "対応ゲーム",
   "colGame": "ゲーム",
   "colRom": "必要なファイル",
-  "colFile": "作成されるファイル",
+  "colFile": "SD カード上の置き場所",
   "privacy": "すべて Pyodide（Web 用 Python）によりブラウザ内で動作し、各移植版のビルドに使われるものと同じ抽出ツールを使います。ROM は同梱・保存・送信されません。",
   "footer": "任天堂とは無関係です。抽出ツール：snesrev、sylverb（MIT）。 whd_gen: rp2040-doom (GPL-2.0). その他のツールは各移植版のもので、それぞれのライセンスに従います。",
   "via": "生成ツール：{0} @ {1}",
@@ -166,4 +166,5 @@ export default {
   "jjMusic_none": "音楽なし（約 5.5 MB）",
   "up_jazz": "DOS 版ゲームのファイル：製品版、シェアウェア版、Holiday Hare（PANEL.000、BLOCKS.000、SPRITES.000、*.PSM…）、まとめて、または .zip で",
   "oldBrowser": "このゲームにはブラウザが古すぎます。更新してください（Chrome 137、Firefox 131、Safari 18.4 以降）。",
+  "putAt": "SD カード上のファイルの置き場所：",
 };

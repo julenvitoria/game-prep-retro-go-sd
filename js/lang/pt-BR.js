@@ -37,7 +37,7 @@ export default {
   "gamesTitle": "Jogos suportados",
   "colGame": "Jogo",
   "colRom": "Arquivos necessários",
-  "colFile": "Arquivo gerado",
+  "colFile": "Onde vai no cartão SD",
   "privacy": "Tudo roda no seu navegador com o Pyodide (Python para a web), usando o mesmo extrator com que cada port é compilado. Nenhuma ROM é incluída, armazenada ou enviada.",
   "footer": "Sem vínculo com a Nintendo. Extratores de snesrev e sylverb (MIT). whd_gen: rp2040-doom (GPL-2.0). As demais ferramentas vêm de cada port, com sua licença.",
   "via": "Gerador de {0} @ {1}",
@@ -166,4 +166,5 @@ export default {
   "jjMusic_none": "Sem música (~5,5 MB)",
   "up_jazz": "Os arquivos do jogo DOS: completo, shareware ou Holiday Hare (PANEL.000, BLOCKS.000, SPRITES.000, *.PSM…), de uma vez ou em um .zip",
   "oldBrowser": "Seu navegador é antigo demais para este jogo: atualize-o (Chrome 137, Firefox 131 ou Safari 18.4 em diante).",
+  "putAt": "Onde colocar o arquivo no cartão SD:",
 };

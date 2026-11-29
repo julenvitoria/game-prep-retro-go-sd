@@ -37,7 +37,7 @@ export default {
   "gamesTitle": "支持的游戏",
   "colGame": "游戏",
   "colRom": "所需文件",
-  "colFile": "生成的文件",
+  "colFile": "在 SD 卡上的路径",
   "privacy": "一切都通过 Pyodide（网页版 Python）在你的浏览器中运行，使用的正是各移植版编译时所用的提取工具。不包含、不保存、也不发送任何 ROM。",
   "footer": "与任天堂无关。提取工具由 snesrev 和 sylverb 编写（MIT）。 whd_gen: rp2040-doom (GPL-2.0). 其他工具来自各个移植，遵循其许可证。",
   "via": "生成工具来自 {0} @ {1}",
@@ -166,4 +166,5 @@ export default {
   "jjMusic_none": "无音乐（约 5.5 MB）",
   "up_jazz": "DOS 游戏的文件：完整版、共享版或 Holiday Hare（PANEL.000、BLOCKS.000、SPRITES.000、*.PSM…），一起选择或放在 .zip 中",
   "oldBrowser": "你的浏览器对这个游戏来说太旧了：请更新（Chrome 137、Firefox 131 或 Safari 18.4 及以上）。",
+  "putAt": "文件在 SD 卡上的存放路径：",
 };

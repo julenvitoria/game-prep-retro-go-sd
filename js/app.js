@@ -72,7 +72,7 @@ function renderGames() {
     }
     const port = g.port.replace("https://github.com/", "");
     return `<tr><td>${g.name}<br><span class="muted">${t("via", `<a href="${g.port}">${port}</a>`, g.core_commit.slice(0, 7))}</span></td>` +
-           `<td>${roms}</td><td><code>${sdPath(g, "*")}</code></td></tr>`;
+           `<td>${roms}</td><td><span class="muted put-at">${t("putAt")}</span><code class="path">${sdPath(g, "*").replace(/\//g, "/<wbr>")}</code></td></tr>`;
   }).join("");
 }
 
