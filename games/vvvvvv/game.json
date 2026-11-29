@@ -1,0 +1,108 @@
+{
+  "id": "vvvvvv",
+  "kind": "zip",
+  "name": "VVVVVV",
+  "port": "https://github.com/landsat77/vvvvvv-gnw",
+  "port_commit": "5ab840a137116a7109759c9b57f909d9deefe345",
+  "core_repo": "https://github.com/landsat77/vvvvvv-gnw",
+  "core_commit": "5ab840a137116a7109759c9b57f909d9deefe345",
+  "sha1": {},
+  "packages": [],
+  "cwd": "tools",
+  "dirs": [
+    "tools",
+    "tools/assets",
+    "tools/game"
+  ],
+  "files": [
+    "tools/vv_pack.py",
+    "tools/vv_render.wasm",
+    "tools/assets/font.png",
+    "tools/assets/font.fontmeta",
+    "tools/vv_levels.bin"
+  ],
+  "zip": {
+    "dir": "game",
+    "as": "data.zip",
+    "needs": [
+      "graphics/tiles.png",
+      "graphics/sprites.png",
+      "sounds/jump.wav",
+      "vvvvvvmusic.vvv"
+    ]
+  },
+  "steps": [
+    {
+      "python": [
+        "vv_pack.py",
+        "VVVVVV.vvv",
+        "game/data.zip",
+        "--renderer",
+        "vv_render.wasm"
+      ],
+      "tools": [
+        "vv_render.wasm"
+      ],
+      "out": "VVVVVV.vvv"
+    }
+  ],
+  "options": [
+    {
+      "id": "music",
+      "label": "vvMusic",
+      "default": "32000",
+      "choices": [
+        {
+          "id": "32000",
+          "args": [
+            "--music",
+            "32000"
+          ]
+        },
+        {
+          "id": "22050",
+          "args": [
+            "--music",
+            "22050"
+          ]
+        },
+        {
+          "id": "11025",
+          "args": [
+            "--music",
+            "11025"
+          ]
+        },
+        {
+          "id": "ogg",
+          "args": [
+            "--music",
+            "ogg"
+          ]
+        },
+        {
+          "id": "none",
+          "args": [
+            "--music",
+            "none"
+          ]
+        }
+      ]
+    }
+  ],
+  "output": "VVVVVV.vvv",
+  "sd_path": "/homebrews/VVVVVV.vvv",
+  "also": [
+    "/homebrews/VVVVVV.bin"
+  ],
+  "ui": {
+    "button": "generateVv",
+    "reading": "readingVv",
+    "working": "packingVv",
+    "romStep": "stepVv",
+    "any": "vvAny",
+    "label": "vvLabel",
+    "needs": "vvNeeds"
+  },
+  "renderer_sources_sha256": "2dfd0a82dd21c921676f8383db0fa363b72998ab175f610a80a61ba39de99269"
+}

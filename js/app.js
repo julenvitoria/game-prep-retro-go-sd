@@ -101,6 +101,26 @@ async function pick(fileList) {
   if (!(window.crypto && crypto.subtle)) { $("unknown").textContent = t("noCrypto"); $("unknown").hidden = false; return; }
   // A game made of several files (Another World's DOS folder): chosen together, or in a .zip
   const loose = await Promise.all(files.map(async (f) => ({ name: f.name, rom: await f.arrayBuffer() })));
+  // A game whose packer takes a .zip as it is (VVVVVV's data.zip): told by the names in it
+  for (const g of games.filter((x) => x.zip)) {
+    for (const it of loose.filter((x) => isZipName(x.name))) {
+      const names = new Set();
+      await unzip(it.rom, (n) => { names.add(n.toLowerCase()); return false; }).catch(() => {});
+      const has = g.zip.needs.filter((n) => names.has(n));
+      if (has.length === g.zip.needs.length) {
+        current = { game: g, parts: [{ name: g.zip.as, rom: it.rom }], name: it.name, label: t(ui(g, "label")),
+                    shown: it.name, items: loose, bases: [], langs: [], ignored: loose.filter((x) => x !== it) };
+        showPicked();
+        preload(g);
+        return;
+      }
+      if (has.length) {
+        current = { error: ui(g, "needs"), items: loose, bases: [], langs: [], ignored: [] };
+        showPicked();
+        return;
+      }
+    }
+  }
   for (const g of games.filter((x) => x.folder)) {
     const takes = new RegExp(g.folder.takes, "i");
     const found = new Map();                         // (upper-case name -> file; one of each)
@@ -178,8 +198,10 @@ async function getWorker() {
 }
 async function preload(game) {
   const wasmOnly = game.steps && game.steps.every((s) => s.wasm);
-  (await getWorker()).postMessage({ type: "preload", packages: game.packages,
-    wasm: wasmOnly ? game.steps.map((s) => `games/${game.id}/${s.wasm}`) : null });
+  // (a packer's own programs, as WebAssembly: compiled while Python starts)
+  const tools = (game.steps || []).flatMap((s) => (s.tools || []).map((x) => `games/${game.id}/${game.cwd ? game.cwd + "/" : ""}${x}`));
+  (await getWorker()).postMessage({ type: "preload", packages: game.packages, python: !wasmOnly,
+    wasm: wasmOnly ? game.steps.map((s) => `games/${game.id}/${s.wasm}`) : tools });
 }
 
 function showPicked() {
@@ -191,7 +213,7 @@ function showPicked() {
     else if (c.error === "needsBase") {
       const g = c.langs[0].game;
       msg = t("needsBase", g.name, Object.values(g.sha1).join(", "));
-    } else if (["pwad", "notDoom", "neoAsIs", "awNeeds", "trNeeds"].includes(c.error)) {
+    } else if (["pwad", "notDoom", "neoAsIs"].includes(c.error) || /Needs$/.test(c.error)) {
       msg = t(c.error);
     } else if (c.items.length === 1) {
       msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
@@ -204,8 +226,9 @@ function showPicked() {
   $("romLabel").textContent = c.label || c.game.sha1[c.sha1];
   $("romWarn").hidden = !c.warn;
   $("romWarn").textContent = c.warn || "";
-  $("romFile").textContent = c.parts ? c.parts.map((p) => p.name).join(", ") : `${c.name} · SHA-1 ${c.sha1}`;
+  $("romFile").textContent = c.shown || (c.parts ? c.parts.map((p) => p.name).join(", ") : `${c.name} · SHA-1 ${c.sha1}`);
   renderLangs();
+  renderOptions();
   const extra = [...c.ignored, ...c.bases.slice(1)];
   $("ignored").hidden = !extra.length;
   $("ignored").textContent = extra.length ? t("ignored", extra.map((i) => i.name).join(", ")) : "";
@@ -213,6 +236,24 @@ function showPicked() {
   if (!lastDone) { $("goBtn").hidden = false; $("goBtn").disabled = !!lastStatus; }
   $("picked").hidden = false;
 }
+
+// A game's options (the music of Wolf3D's and VVVVVV's packs): one menu each, its choices
+// being the arguments the packer is given.
+function renderOptions() {
+  const c = current, opts = (c && c.game && c.game.options) || [];
+  $("optBox").hidden = !opts.length;
+  c.opts = c.opts || Object.fromEntries(opts.map((o) => [o.id, o.default]));
+  $("optBox").innerHTML = opts.map((o) =>
+    `<label><span>${t(o.label)}</span> <select data-o="${o.id}">` +
+    o.choices.map((ch) => `<option value="${ch.id}"${c.opts[o.id] === ch.id ? " selected" : ""}>${t(o.label + "_" + ch.id)}</option>`).join("") +
+    "</select></label>").join("");
+  $("optBox").querySelectorAll("select").forEach((sel) => sel.addEventListener("change", () => {
+    c.opts[sel.dataset.o] = sel.value;
+    langsChanged();                                // (another choice: another file)
+  }));
+}
+const optionArgs = (c) => ((c.game && c.game.options) || []).flatMap((o) =>
+  (o.choices.find((ch) => ch.id === c.opts[o.id]) || o.choices.find((ch) => ch.id === o.default)).args);
 
 // The second box: only for a game with languages (Zelda 3), once its base ROM is in.
 function renderLangs() {
@@ -340,6 +381,8 @@ function showDone(d) {
 async function generate() {
   if (!current || !current.game) return;
   const { game, rom, langs = [], parts } = current;
+  // (the options are part of the page's state while it runs)
+  $("optBox").querySelectorAll("select").forEach((x) => { x.disabled = true; });
   $("goBtn").disabled = true;
   ["done", "failed"].forEach((id) => { $(id).hidden = true; });
   lastError = lastDone = null;
@@ -351,7 +394,10 @@ async function generate() {
   timer = setInterval(() => { $("busyTime").textContent = `${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
 
   await getWorker();
-  const finish = () => { clearInterval(timer); $("busy").hidden = true; lastStatus = null; $("goBtn").disabled = false; };
+  const finish = () => {
+    clearInterval(timer); $("busy").hidden = true; lastStatus = null; $("goBtn").disabled = false;
+    $("optBox").querySelectorAll("select").forEach((x) => { x.disabled = false; });
+  };
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "status") status(m.key);
@@ -372,7 +418,8 @@ async function generate() {
   const copy = rom ? rom.slice(0) : null;          // (the originals stay for another try)
   const lcopies = langs.map((l) => ({ code: l.code, rom: l.rom.slice(0) }));
   const pcopies = (parts || []).map((p) => ({ name: p.name, data: p.rom.slice(0) }));
-  worker.postMessage({ type: "run", gid: game.id, rom: copy, langs: lcopies, parts: pcopies, stem: stemOf(current.name) },
+  worker.postMessage({ type: "run", gid: game.id, rom: copy, langs: lcopies, parts: pcopies, stem: stemOf(current.name),
+    args: optionArgs(current) },
     [...(copy ? [copy] : []), ...lcopies.map((l) => l.rom), ...pcopies.map((p) => p.data)]);
 }
 

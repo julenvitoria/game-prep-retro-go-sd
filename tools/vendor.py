@@ -12,6 +12,8 @@ version and commit the result.
   tools/vendor.py neogeo /path/to/gngeo-retro-go-sd
   tools/vendor.py anotherworld /path/to/another-world-gnw
   tools/vendor.py openlara /path/to/openlara-retro-go-sd   (builds phd_packer.wasm; OPENLARA_SRC=checkout)
+  tools/vendor.py wolf3d /path/to/wolf3d-gnw              (builds wf_render.wasm)
+  tools/vendor.py vvvvvv /path/to/vvvvvv-gnw              (builds vv_render.wasm and vv_levels.bin)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -235,6 +237,70 @@ FILE_GAMES = {
                    "needs": "trNeeds"},
         },
     },
+    # Wolfenstein 3D: the full version's *.WL6 (Steam, GOG, CD), packed by the port's wf_pack.py
+    # into the Wolf3D.wf next to its .bin. wf_pack.py runs wf_render (the AdLib music and sounds
+    # to samples); here that program is built for WebAssembly and the page runs it instead.
+    "wolf3d": {
+        "port": "https://github.com/landsat77/wolf3d-gnw",
+        "script": "tools/wf_pack.py",
+        "readme_has": ["wf_pack.py Wolf3D.wf", "/homebrews/Wolf3D.wf", "*.WL6"],
+        "renderer": {"name": "wf_render.wasm", "build": "tools/build_renderers.sh",
+                     "flags": ["-O2", "-std=gnu11", "-DGNW", "-w"],
+                     "sources": ["tools/render/wf_render.c", "tools/render/opl.c"]},
+        "manifest": {
+            "kind": "folder",
+            "name": "Wolfenstein 3D",
+            "folder": {"dir": "game", "needs": "VSWAP.WL6",
+                       "takes": "^(AUDIOHED|AUDIOT|GAMEMAPS|MAPHEAD|VGADICT|VGAHEAD|VGAGRAPH|VSWAP)\\.WL[16]$"},
+            "steps": [{"python": ["wf_pack.py", "Wolf3D.wf", "game", "--renderer", "wf_render.wasm"],
+                       "tools": ["wf_render.wasm"], "out": "Wolf3D.wf"}],
+            "options": [{"id": "music", "label": "wfMusic", "default": "adpcm11", "choices": [
+                {"id": "adpcm11", "args": []},
+                {"id": "adpcm22", "args": ["--music-rate", "22050"]},
+                {"id": "pcm22", "args": ["--music-rate", "22050", "--music-codec", "pcm"]},
+                {"id": "none", "args": ["--no-music"]}]}],
+            "output": "Wolf3D.wf",
+            "sd_path": "/homebrews/Wolf3D.wf",
+            "also": ["/homebrews/Wolf3D.bin"],
+            "ui": {"button": "generateWf", "reading": "readingWf", "working": "packingWf",
+                   "romStep": "stepWf", "any": "wfAny", "label": "wfLabel", "needs": "wfNeeds"},
+        },
+    },
+    # VVVVVV: the data.zip of VVVVVV 2.x, as it comes (Steam, GOG, itch.io, Make and Play),
+    # packed by the port's vv_pack.py into the VVVVVV.vvv next to its .bin, with the level
+    # tables of the port's release (vv_levels.bin, made by its tools/gen_levels.py from the game's
+    # source) and its font. vv_render (pictures, sounds, music) runs as WebAssembly.
+    "vvvvvv": {
+        "port": "https://github.com/landsat77/vvvvvv-gnw",
+        "script": "tools/vv_pack.py",
+        "readme_has": ["vv_pack.py VVVVVV.vvv", "/homebrews/VVVVVV.vvv", "data.zip"],
+        "license": "LICENSE.md",
+        "renderer": {"name": "vv_render.wasm", "build": "tools/build_renderers.sh",
+                     "flags": ["-O2", "-ffp-contract=off", "-w"],
+                     "sources": ["tools/render/vv_render.c"]},
+        "copy": ["tools/assets/font.png", "tools/assets/font.fontmeta"],
+        "levels": {"tool": "tools/gen_levels.py", "list": "src/vvvvvv/sources.mk", "var": "VV_GEN_FILES",
+                   "dir": "src/vvvvvv", "out": "tools/vv_levels.bin"},
+        "manifest": {
+            "kind": "zip",
+            "name": "VVVVVV",
+            "zip": {"dir": "game", "as": "data.zip",
+                    "needs": ["graphics/tiles.png", "graphics/sprites.png", "sounds/jump.wav", "vvvvvvmusic.vvv"]},
+            "steps": [{"python": ["vv_pack.py", "VVVVVV.vvv", "game/data.zip", "--renderer", "vv_render.wasm"],
+                       "tools": ["vv_render.wasm"], "out": "VVVVVV.vvv"}],
+            "options": [{"id": "music", "label": "vvMusic", "default": "32000", "choices": [
+                {"id": "32000", "args": ["--music", "32000"]},
+                {"id": "22050", "args": ["--music", "22050"]},
+                {"id": "11025", "args": ["--music", "11025"]},
+                {"id": "ogg", "args": ["--music", "ogg"]},
+                {"id": "none", "args": ["--music", "none"]}]}],
+            "output": "VVVVVV.vvv",
+            "sd_path": "/homebrews/VVVVVV.vvv",
+            "also": ["/homebrews/VVVVVV.bin"],
+            "ui": {"button": "generateVv", "reading": "readingVv", "working": "packingVv",
+                   "romStep": "stepVv", "any": "vvAny", "label": "vvLabel", "needs": "vvNeeds"},
+        },
+    },
 }
 
 
@@ -247,6 +313,10 @@ def vendor_file(gid, port):
     folder = os.path.dirname(g["script"])
     dst = os.path.join(ROOT, "games", gid)
     wz = g.get("wasm")
+    rz = g.get("renderer")
+    old_rend = os.path.join(dst, folder, rz["name"]) if rz else None
+    keep_rend = (open(old_rend, "rb").read() if rz and os.environ.get("VENDOR_NO_WASM") and os.path.exists(old_rend)
+                 else None)
     old_wasm = os.path.join(dst, wz["name"]) if wz else None
     keep = open(old_wasm, "rb").read() if wz and os.environ.get("VENDOR_NO_WASM") and os.path.exists(old_wasm) else None
     old_lic = os.path.join(dst, "LICENSE-" + wz["repo"].rstrip("/").split("/")[-1] + ".txt") if wz else None
@@ -256,9 +326,42 @@ def vendor_file(gid, port):
     os.makedirs(os.path.join(dst, folder) if copy_script else dst)
     if copy_script:
         shutil.copy2(src, os.path.join(dst, g["script"]))
-    shutil.copy2(os.path.join(port, "LICENSE"), os.path.join(dst, "LICENSE.txt"))
+    shutil.copy2(os.path.join(port, g.get("license", "LICENSE")), os.path.join(dst, "LICENSE.txt"))
     commit = git(port, "rev-parse", "HEAD")
     m = g["manifest"]
+    extra = []
+    if rz:
+        # the port's native program, built for WebAssembly with its flags (renderer_sources_sha256:
+        # what it was built from, so the monthly check sees a change without rebuilding it)
+        if keep_rend is not None:
+            open(old_rend, "wb").write(keep_rend)
+        else:
+            subprocess.check_call([os.path.join(HERE, "c_tool", "build.sh"), port, old_rend] + rz["flags"] + rz["sources"])
+        build = open(os.path.join(port, rz["build"])).read()
+        if any(f not in build for f in rz["flags"] + rz["sources"]):
+            sys.exit(f"{gid}: {rz['build']} builds {rz['name'][:-5]} another way now: check its flags")
+        import hashlib
+        h = hashlib.sha256(" ".join(rz["flags"]).encode())
+        for f in rz["sources"]:
+            h.update(open(os.path.join(port, f), "rb").read())
+        m = {**m, "renderer_sources_sha256": h.hexdigest()}
+        extra.append(f"{folder}/{rz['name']}")
+    for f in g.get("copy", []):
+        os.makedirs(os.path.dirname(os.path.join(dst, f)), exist_ok=True)
+        shutil.copy2(os.path.join(port, f), os.path.join(dst, f))
+        extra.append(f)
+    lv = g.get("levels")
+    if lv:
+        # as the port's Makefile makes it (deterministic: the same bytes for the same sources)
+        import re
+        mk = open(os.path.join(port, lv["list"])).read()
+        names = re.search(lv["var"] + r"\s*=\s*((?:[^\n]*\\\n)*[^\n]*)", mk).group(1).replace("\\", " ").split()
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.check_call([sys.executable, os.path.join(port, lv["tool"]), "--out-dir", tmp,
+                                   "--blob", os.path.join(dst, lv["out"]), "--header", os.path.join(tmp, "h.h")]
+                                  + [os.path.join(port, lv["dir"], n) for n in names], stdout=subprocess.DEVNULL)
+        extra.append(lv["out"])
     if wz:
         if keep is not None:
             open(old_wasm, "wb").write(keep)
@@ -290,8 +393,9 @@ def vendor_file(gid, port):
         "sha1": {},
         "packages": [],
         "cwd": folder if copy_script else "",
-        "dirs": ([folder] if copy_script else []) + ([f"{folder}/{m['folder']['dir']}"] if "folder" in m and copy_script else []),
-        "files": [g["script"]] if copy_script else [],
+        "dirs": ([folder] if copy_script else []) + sorted({os.path.dirname(f) for f in extra} - {folder, ""})
+                + ([f"{folder}/{(m.get('folder') or m.get('zip'))['dir']}"] if ("folder" in m or "zip" in m) and copy_script else []),
+        "files": ([g["script"]] if copy_script else []) + extra,
         **{k: v for k, v in m.items() if k not in ("kind", "name")},
     }
     with open(os.path.join(dst, "game.json"), "w") as f:

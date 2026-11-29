@@ -1,8 +1,11 @@
 /* Runs a game's extractor in Pyodide (Python in the browser), off the page's thread.
  *
- * In:  {type: "preload", packages}      start Python (and a game's libraries) ahead of time
- *      {type: "run", gid, rom: ArrayBuffer, langs: [{code, rom: ArrayBuffer}], stem, parts}
+ * In:  {type: "preload", packages, wasm, python}   start Python (and a game's libraries) and
+ *                                       compile its WebAssembly ahead of time (python: false,
+ *                                       a game without Python: Tomb Raider)
+ *      {type: "run", gid, rom: ArrayBuffer, langs: [{code, rom: ArrayBuffer}], stem, parts, args}
  *      (parts: [{name, data}], the files of a game made of several, e.g. Another World's)
+ *      (args: the chosen options' arguments, added to the game's Python step, e.g. --music 22050)
  *      (stem: the input's name without extension, for a game whose output is "{stem}.whd")
  * Out: {type: "status", key}            loading python / packages / files, extracting
  *      {type: "log", text}              what the tool prints
@@ -55,6 +58,7 @@ async function boot() {
   py.setStderr({ batched: log });
   py.FS.mkdirTree("/lib");
   py.FS.writeFile("/lib/runner.py", await fetchBytes("runner.py"));
+  py.registerJsModule("gwx_wasi", { run: (path, args) => runTool(py, path, JSON.parse(args)) });
   py.runPython("import sys; sys.path.insert(0, '/lib')");
   return py;
 }
@@ -88,22 +92,46 @@ async function wasmModule(url) {
   return modules[url];
 }
 
+// A packer's native program (Wolf3D's wf_render, VVVVVV's vv_render), as WebAssembly: run by
+// runner.py's subprocess bridge, on the Pyodide files its arguments name (absolute paths);
+// what it writes goes back there. -> JSON {code, out} (out: its stdout and stderr)
+const tools = {};           // file name -> compiled module, for the step that is running
+function runTool(py, path, args) {
+  const mod = tools[path.split("/").pop()];
+  if (!mod) return JSON.stringify({ code: 127, out: `${path}: not loaded\n` });
+  const files = {}, lines = [];
+  for (const a of args) {
+    if (!a.startsWith("/")) continue;
+    const p = py.FS.analyzePath(a);
+    if (p.exists && !py.FS.isDir(p.object.mode)) files[a.slice(1)] = py.FS.readFile(a);
+  }
+  const r = runWasi(mod, args, files, { stdout: (l) => lines.push(l), stderr: (l) => lines.push(l) });
+  for (const [n, d] of Object.entries(r.files)) {
+    const full = "/" + n, dir = full.slice(0, full.lastIndexOf("/"));
+    if (dir) py.FS.mkdirTree(dir);
+    py.FS.writeFile(full, d);
+  }
+  return JSON.stringify({ code: r.code, out: lines.map((l) => l + "\n").join("") });
+}
+
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno): its steps, as the port runs them.
-async function runSteps(py, m, base, rom, stem, parts) {
+async function runSteps(py, m, base, rom, stem, parts, args) {
   status("loadingFiles");
   const root = `/work/${m.id}-${++runs}`;
   for (const d of m.dirs) py.FS.mkdirTree(`${root}/${d}`);
   await Promise.all(m.files.map(async (f) => py.FS.writeFile(`${root}/${f}`, await fetchBytes(base + f))));
   const work = `${root}/${m.cwd}`;
-  if (m.folder) for (const p of parts) py.FS.writeFile(`${work}/${m.folder.dir}/${p.name}`, new Uint8Array(p.data));
+  const dir = (m.folder || m.zip || {}).dir;       // (a zip game: its .zip, as it is, in there)
+  if (dir) for (const p of parts) py.FS.writeFile(`${work}/${dir}/${p.name}`, new Uint8Array(p.data));
   else py.FS.writeFile(`${work}/${m.input}`, new Uint8Array(rom));
   status("extracting");
   let out = null;
   for (const step of m.steps) {
     if (step.python) {
+      for (const t of step.tools || []) tools[t] = await wasmModule(`${base}${m.cwd ? m.cwd + "/" : ""}${t}`);
       py.globals.set("_root", root);
       py.globals.set("_manifest", JSON.stringify(m));
-      py.globals.set("_argv", JSON.stringify(step.python));
+      py.globals.set("_argv", JSON.stringify([...step.python, ...args]));
       py.runPython("import json, runner\nrunner.run(_root, json.loads(_manifest), json.loads(_argv), output=False)");
       if (step.out) out = py.FS.readFile(`${work}/${step.out}`);
     } else if (step.wasm) {
@@ -160,12 +188,12 @@ async function runWasmOnly(m, base, parts) {
   return { name: m.output, data: result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength) };
 }
 
-async function run(gid, rom, langs, stem, parts) {
+async function run(gid, rom, langs, stem, parts, args) {
   const base = `games/${gid}/`;
   const m = await (await fetch(base + "game.json", { cache: "no-cache" })).json();
   if (m.steps && m.steps.every((s) => s.wasm)) return runWasmOnly(m, base, parts);
   const py = await start();
-  if (m.steps) return runSteps(py, m, base, rom, stem, parts);
+  if (m.steps) return runSteps(py, m, base, rom, stem, parts, args);
   await packages(py, m.packages);
 
   status("loadingFiles");
@@ -190,14 +218,14 @@ onmessage = async (e) => {
   const m = e.data;
   if (m.type === "preload") {
     // quietly: a failure here shows up, with its message, when the user presses the button
-    if (m.wasm) for (const w of m.wasm) wasmModule(w).catch(() => {});   // (a wasm-only game: no Python)
-    else start().then((py) => packages(py, m.packages || [])).catch(() => {});
+    for (const w of m.wasm || []) wasmModule(w).catch(() => {});
+    if (m.python !== false) start().then((py) => packages(py, m.packages || [])).catch(() => {});
     return;
   }
   if (m.type !== "run") return;
   running = true;
   try {
-    const { name, data } = await run(m.gid, m.rom, m.langs || [], m.stem || "out", m.parts || []);
+    const { name, data } = await run(m.gid, m.rom, m.langs || [], m.stem || "out", m.parts || [], m.args || []);
     say({ type: "done", name, data }, [data]);
   } catch (err) {
     const detail = String((err && err.message) || err);

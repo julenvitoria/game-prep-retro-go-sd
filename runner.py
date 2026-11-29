@@ -4,9 +4,35 @@ Shared by the page (worker.js loads it into Pyodide) and by tools/run_local.py, 
 run exercises exactly what the browser does. The game's files and the ROM are already in
 place under `root` (a folder in Pyodide's in-memory file system, or a temporary one).
 """
+import json
 import os
 import runpy
+import subprocess
 import sys
+
+
+def _wasm_bridge():
+    """A packer that runs a native program of its port (Wolf3D's wf_render, VVVVVV's
+    vv_render) is given that program built for WebAssembly (`--renderer x.wasm`): its
+    subprocess.run of a .wasm goes to the page's runner (worker.js registers it as the module
+    gwx_wasi), which runs it on the files its arguments name and writes back what it wrote.
+    Anything else is the real subprocess.run (none in Pyodide)."""
+    try:
+        import gwx_wasi
+    except ImportError:
+        return None
+    real = subprocess.run
+
+    def run(args, *a, **kw):
+        if not (isinstance(args, (list, tuple)) and str(args[0]).endswith(".wasm")):
+            return real(args, *a, **kw)
+        # paths as absolute ones: the tool sees the same file system, from "/"
+        argv = [os.path.abspath(x) if (os.path.exists(x) or os.sep in x) and not x.startswith("-") else x
+                for x in map(str, args)]
+        r = json.loads(gwx_wasi.run(argv[0], json.dumps(argv[1:])))
+        out = r["out"] if kw.get("universal_newlines") or kw.get("text") else r["out"].encode()
+        return subprocess.CompletedProcess(list(args), r["code"], stdout=out if kw.get("stdout") else None)
+    return run
 
 
 def lang_steps(manifest, codes):
@@ -30,6 +56,9 @@ def run(root, manifest, argv=None, output=True):
     os.chdir(work)
     sys.path.insert(0, work)
     sys.argv = argv
+    bridge, old_run = _wasm_bridge(), subprocess.run
+    if bridge:
+        subprocess.run = bridge
     try:
         try:
             runpy.run_path(argv[0], run_name="__main__")
@@ -44,6 +73,7 @@ def run(root, manifest, argv=None, output=True):
         return out
     finally:
         os.chdir(old_cwd)
+        subprocess.run = old_run
         sys.argv = old_argv
         sys.path[:] = old_path
         for name in set(sys.modules) - before:
