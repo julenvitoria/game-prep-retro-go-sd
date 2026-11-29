@@ -74,7 +74,7 @@ export default {
   "generateAw": "AnotherWorld.aw 만들기",
   "readingAw": "게임 파일 읽는 중…",
   "packingAw": "게임 데이터 묶는 중…",
-  "awAny": "PC DOS 버전의 파일(MEMLIST.BIN과 BANK01…BANK0D)",
+  "awAny": "PC DOS 버전의 파일(MEMLIST.BIN과 BANK01부터 BANK0D까지의 파일)",
   "awOther": "+ 한꺼번에 모두 선택하거나 게임 폴더의 .zip 선택",
   "stepAw": "게임 원본 파일은 카드에 필요하지 않습니다.",
   "awLabel": "PC DOS 버전: 파일 {0}개",
@@ -93,6 +93,6 @@ export default {
   "up_zelda3": "Zelda: A Link to the Past ROM, USA 버전(.sfc / .smc). 선택: 다른 언어용 번역 ROM이나 번역 패치",
   "up_doom": "게임의 IWAD: doom1.wad(셰어웨어), doom.wad, doom2.wad 등",
   "up_neogeo": "게임의 GnGeo 덤프(.gno, gngeo --dump로 생성)",
-  "up_anotherworld": "PC DOS 버전의 MEMLIST.BIN과 BANK01…BANK0D, 한꺼번에 또는 .zip으로",
+  "up_anotherworld": "PC DOS 버전의 MEMLIST.BIN과 BANK01부터 BANK0D까지의 파일, 한꺼번에 또는 .zip으로",
   "up_openlara": "Tomb Raider 1 PC 버전 DATA 폴더의 .PHD 레벨, 한꺼번에 또는 .zip으로(게임 zip 그대로도 가능)",
 };
