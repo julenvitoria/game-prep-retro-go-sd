@@ -137,9 +137,14 @@ async function pick(fileList) {
       const names = [];
       await unzip(it.rom, (n) => { const b = n.split("/").pop(); if (takes.test(b)) names.push(b.toUpperCase()); return false; }).catch(() => {});
       if (!needs.some((n) => names.includes(n))) { inZips += names.length; continue; }
+      // (a name twice: the one nearest the top, the game's own, not a copy in a subfolder such as
+      // Prince of Persia's CRACK/PRINCE.EXE)
+      const depth = new Map();
       for (const e of await unzip(it.rom, (n) => takes.test(n.split("/").pop())).catch(() => [])) {
-        const base = e.name.split("/").pop();
-        found.set(base.toUpperCase(), { name: base, rom: e.data.buffer.slice(e.data.byteOffset, e.data.byteOffset + e.data.byteLength) });
+        const base = e.name.split("/").pop(), key = base.toUpperCase(), d = e.name.split("/").length;
+        if (depth.has(key) && depth.get(key) <= d) continue;
+        depth.set(key, d);
+        found.set(key, { name: base, rom: e.data.buffer.slice(e.data.byteOffset, e.data.byteOffset + e.data.byteLength) });
       }
     }
     if (needs.some((n) => found.has(n))) {
