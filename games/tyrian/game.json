@@ -1,0 +1,94 @@
+{
+  "id": "tyrian",
+  "kind": "folder",
+  "name": "Tyrian 2.1",
+  "port": "https://github.com/landsat77/tyrian-gnw",
+  "port_commit": "a72a7adffd91e339e854b0f03e6e8ee967a5a6e3",
+  "core_repo": "https://github.com/landsat77/tyrian-gnw",
+  "core_commit": "a72a7adffd91e339e854b0f03e6e8ee967a5a6e3",
+  "sha1": {},
+  "packages": [],
+  "cwd": "tools",
+  "dirs": [
+    "tools",
+    "tools/game"
+  ],
+  "files": [
+    "tools/ty_pack.py",
+    "tools/ty_render.wasm"
+  ],
+  "folder": {
+    "dir": "game",
+    "needs": "TYRIAN1.LVL",
+    "quiet": true,
+    "takes": "^[^./]+\\.(SHP|DAT|LVL|SND|PIC|MUS|HDT|CDT|ANM|[0-9])$"
+  },
+  "steps": [
+    {
+      "python": [
+        "ty_pack.py",
+        "Tyrian.ty",
+        "game",
+        "--renderer",
+        "ty_render.wasm"
+      ],
+      "tools": [
+        "ty_render.wasm"
+      ],
+      "out": "Tyrian.ty"
+    }
+  ],
+  "options": [
+    {
+      "id": "music",
+      "label": "wfMusic",
+      "default": "adpcm11",
+      "choices": [
+        {
+          "id": "adpcm11",
+          "args": [],
+          "text": "tyMusic_adpcm11"
+        },
+        {
+          "id": "adpcm22",
+          "args": [
+            "--music-rate",
+            "22050"
+          ],
+          "text": "tyMusic_adpcm22"
+        },
+        {
+          "id": "pcm22",
+          "args": [
+            "--music-rate",
+            "22050",
+            "--music-codec",
+            "pcm"
+          ],
+          "text": "tyMusic_pcm22"
+        },
+        {
+          "id": "none",
+          "args": [
+            "--no-music"
+          ],
+          "text": "tyMusic_none"
+        }
+      ]
+    }
+  ],
+  "output": "Tyrian.ty",
+  "sd_path": "/homebrews/Tyrian.ty",
+  "also": [
+    "/homebrews/Tyrian.bin"
+  ],
+  "ui": {
+    "button": "generateTy",
+    "reading": "readingWf",
+    "working": "packingTy",
+    "romStep": "stepTy",
+    "any": "tyAny",
+    "label": "tyLabel"
+  },
+  "renderer_sources_sha256": "67bb2c358357f185d4ee17b346b40235d1dc7162fd05a50af26cfa2145f7a246"
+}

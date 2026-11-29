@@ -7,8 +7,8 @@
  *     files   {"name": Uint8Array} the tool can open; files it writes come back in .files
  *     opts    {stdout(text), stderr(text)}: line callbacks (optional)
  *
- * Only what such a tool needs: args, a flat in-memory folder, read / write / seek / close,
- * stdout and stderr. Anything else answers ENOSYS.
+ * Only what such a tool needs: args, a flat in-memory folder, read / pread / write / seek /
+ * stat (of an open file) / close, stdout and stderr. Anything else answers ENOSYS.
  */
 (function (root) {
   "use strict";
@@ -112,6 +112,30 @@
           if (k < len) break;
         }
         view().setUint32(nread, total, true);
+        return E.SUCCESS;
+      },
+      fd_pread(fd, iov, n, offset, nread) {           // (wasi-libc's emulated mmap reads this way)
+        const o = fds.get(fd);
+        if (!o || !o.file) return E.BADF;
+        let pos = Number(offset), total = 0;
+        for (const [p, len] of iovs(iov, n)) {
+          const k = Math.max(0, Math.min(len, o.file.size - pos));
+          bytes().set(o.file.data.subarray(pos, pos + k), p);
+          pos += k; total += k;
+          if (k < len) break;
+        }
+        view().setUint32(nread, total, true);
+        return E.SUCCESS;
+      },
+      fd_filestat_get(fd, ptr) {
+        const o = fds.get(fd);
+        const type = fd <= 2 ? FT.CHAR : o?.dir ? FT.DIR : o?.file ? FT.FILE : 0;
+        if (!type) return E.BADF;
+        bytes().fill(0, ptr, ptr + 64);
+        const v = view();
+        v.setUint8(ptr + 16, type);
+        v.setBigUint64(ptr + 24, 1n, true);
+        v.setBigUint64(ptr + 32, BigInt(o?.file ? o.file.size : 0), true);
         return E.SUCCESS;
       },
       fd_write(fd, iov, n, nwritten) {

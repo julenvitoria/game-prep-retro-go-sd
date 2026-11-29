@@ -14,6 +14,8 @@ version and commit the result.
   tools/vendor.py openlara /path/to/openlara-retro-go-sd   (builds phd_packer.wasm; OPENLARA_SRC=checkout)
   tools/vendor.py wolf3d /path/to/wolf3d-gnw              (builds wf_render.wasm)
   tools/vendor.py vvvvvv /path/to/vvvvvv-gnw              (builds vv_render.wasm and vv_levels.bin)
+  tools/vendor.py tyrian /path/to/tyrian-gnw              (builds ty_render.wasm)
+  tools/vendor.py prince /path/to/prince-of-persia-gnw    (builds pop_render.wasm)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -245,8 +247,9 @@ FILE_GAMES = {
         "script": "tools/wf_pack.py",
         "readme_has": ["wf_pack.py Wolf3D.wf", "/homebrews/Wolf3D.wf", "*.WL6"],
         "renderer": {"name": "wf_render.wasm", "build": "tools/build_renderers.sh",
-                     "flags": ["-O2", "-std=gnu11", "-DGNW", "-w"],
-                     "sources": ["tools/render/wf_render.c", "tools/render/opl.c"]},
+                     "groups": [{"flags": ["-O2", "-std=gnu11", "-DGNW", "-w"],
+                                 "sources": ["tools/render/wf_render.c", "tools/render/opl.c"]}],
+                     "check": ["-O2 -std=gnu11 -DGNW -w", "tools/render/wf_render.c tools/render/opl.c -lm"]},
         "manifest": {
             "kind": "folder",
             "name": "Wolfenstein 3D",
@@ -276,8 +279,8 @@ FILE_GAMES = {
         "readme_has": ["vv_pack.py VVVVVV.vvv", "/homebrews/VVVVVV.vvv", "data.zip"],
         "license": "LICENSE.md",
         "renderer": {"name": "vv_render.wasm", "build": "tools/build_renderers.sh",
-                     "flags": ["-O2", "-ffp-contract=off", "-w"],
-                     "sources": ["tools/render/vv_render.c"]},
+                     "groups": [{"flags": ["-O2", "-ffp-contract=off", "-w"], "sources": ["tools/render/vv_render.c"]}],
+                     "check": ["-O2 -ffp-contract=off -w -s tools/render/vv_render.c -lm"]},
         "copy": ["tools/assets/font.png", "tools/assets/font.fontmeta"],
         "levels": {"tool": "tools/gen_levels.py", "list": "src/vvvvvv/sources.mk", "var": "VV_GEN_FILES",
                    "dir": "src/vvvvvv", "out": "tools/vv_levels.bin"},
@@ -301,7 +304,118 @@ FILE_GAMES = {
                    "romStep": "stepVv", "any": "vvAny", "label": "vvLabel", "needs": "vvNeeds"},
         },
     },
+    # Prince of Persia: the DOS game's folder (PRINCE.DAT, KID.DAT, ...), packed by the port's
+    # pop_pack.py into the PrinceOfPersia.pop next to its .bin. pop_render is the port's headless
+    # harness (SDLPoP's MIDI player and OPL3 emulator) as WebAssembly, without setjmp (only a
+    # game restart jumps, which rendering the music does not do). SDLPoP data folders and mods
+    # (several folders) are not taken here: the DOS game's own files only.
+    "prince": {
+        "port": "https://github.com/landsat77/prince-of-persia-gnw",
+        "script": "tools/pop_pack.py",
+        "readme_has": ["pop_pack.py PrinceOfPersia.pop", "/homebrews/PrinceOfPersia.pop", "PRINCE.DAT"],
+        "renderer": {"name": "pop_render.wasm", "build": "tools/build_renderers.sh",
+                     "groups": [
+                         {"flags": ["-O2", "-std=gnu11", "-DGNW", "-w", "-Isrc/port/sdl", "-Isrc/port", "-Isrc/sdlpop",
+                                    "-include", "src/port/gnw_pop_glue.h"],
+                          "sources": ["src/sdlpop/data.c", "src/sdlpop/seg000.c", "src/sdlpop/seg001.c",
+                                      "src/sdlpop/seg002.c", "src/sdlpop/seg003.c", "src/sdlpop/seg004.c",
+                                      "src/sdlpop/seg005.c", "src/sdlpop/seg006.c", "src/sdlpop/seg007.c",
+                                      "src/sdlpop/seg008.c", "src/sdlpop/seg009.c", "src/sdlpop/seqtbl.c",
+                                      "src/sdlpop/options.c", "src/sdlpop/midi.c", "src/sdlpop/opl3.c",
+                                      "src/port/pop_core.c"]},
+                         {"flags": ["-O2", "-std=gnu11", "-DGNW", "-w", "-Isrc/port/sdl", "-Isrc/port", "-Isrc/sdlpop"],
+                          "sources": ["src/port/pop_sdl.c", "src/port/pop_alloc.c", "src/port/pop_pack.c",
+                                      "src/port/gnw_music.c", "src/port/pop_file.c", "harness/pop_host.c"]}],
+                     "check": ['SRC="src/sdlpop/data.c src/sdlpop/seg000.c src/sdlpop/seg001.c src/sdlpop/seg002.c \\',
+                               'src/sdlpop/seg003.c src/sdlpop/seg004.c src/sdlpop/seg005.c src/sdlpop/seg006.c \\',
+                               'src/sdlpop/seg007.c src/sdlpop/seg008.c src/sdlpop/seg009.c src/sdlpop/seqtbl.c \\',
+                               'src/sdlpop/options.c src/sdlpop/midi.c src/sdlpop/opl3.c src/port/pop_core.c"',
+                               'PORT="src/port/pop_sdl.c src/port/pop_alloc.c src/port/pop_pack.c src/port/gnw_music.c \\',
+                               'src/port/pop_file.c harness/pop_host.c"',
+                               "-O2 -std=gnu11 -DGNW -w -Isrc/port/sdl -Isrc/port -Isrc/sdlpop \\",
+                               "-include src/port/gnw_pop_glue.h -c",
+                               '-O2 -std=gnu11 -DGNW -w -Isrc/port/sdl -Isrc/port -Isrc/sdlpop -c "$f"']},
+        "manifest": {
+            "kind": "folder",
+            "name": "Prince of Persia",
+            "folder": {"dir": "game", "needs": "PRINCE.DAT", "quiet": True,
+                       "takes": "^([A-Z0-9_]+\\.DAT|PRINCE\\.EXE|SDLPOP\\.INI|MOD\\.INI)$"},
+            "steps": [{"python": ["pop_pack.py", "PrinceOfPersia.pop", "game", "--renderer", "pop_render.wasm"],
+                       "tools": ["pop_render.wasm"], "out": "PrinceOfPersia.pop"}],
+            "options": [{"id": "music", "label": "wfMusic", "default": "pcm11", "choices": [
+                {"id": "pcm11", "args": [], "text": "popMusic_pcm11"},
+                {"id": "pcm22", "args": ["--music-rate", "22050"], "text": "popMusic_pcm22"},
+                {"id": "adpcm11", "args": ["--music-codec", "adpcm"], "text": "popMusic_adpcm11"},
+                {"id": "adpcm22", "args": ["--music-rate", "22050", "--music-codec", "adpcm"], "text": "popMusic_adpcm22"},
+                {"id": "live", "args": ["--no-music"], "text": "popMusic_live"}]}],
+            "output": "PrinceOfPersia.pop",
+            "sd_path": "/homebrews/PrinceOfPersia.pop",
+            "also": ["/homebrews/PrinceOfPersia.bin"],
+            "ui": {"button": "generatePop", "reading": "readingWf", "working": "packingPop",
+                   "romStep": "stepPop", "any": "popAny", "label": "popLabel"},
+        },
+    },
+    # Tyrian: the freeware Tyrian 2.1 (tyrian21.zip, or its folder), packed by the port's
+    # ty_pack.py into the Tyrian.ty next to its .bin. ty_render is the port's headless harness
+    # (OpenTyrian's music player): as WebAssembly, with wasi-libc's emulated mmap for its pack,
+    # and no setjmp (only the game loop, which the renderer does not run, jumps).
+    "tyrian": {
+        "port": "https://github.com/landsat77/tyrian-gnw",
+        "script": "tools/ty_pack.py",
+        "readme_has": ["ty_pack.py Tyrian.ty", "/homebrews/Tyrian.ty", "tyrian21"],
+        "renderer": {"name": "ty_render.wasm", "build": "tools/build_renderers.sh",
+                     "groups": [
+                         {"flags": ["-O2", "-std=gnu11", "-DGNW", "-DNDEBUG", "-w", "-Isrc/port", "-Isrc/port/sdl",
+                                    "-Isrc/ot", "-include", "src/port/gnw_ty_glue.h"],
+                          "mk": {"file": "src/ot/sources.mk", "vars": ["OT_FILES", "OT_RENDER_FILES"], "prefix": "src/ot/"},
+                          "sources": ["src/port/ty_file.c", "src/port/ty_video.c", "src/port/ty_sdl.c",
+                                      "src/port/ty_core.c", "src/port/ty_loudness.c", "src/port/ty_state.c"]},
+                         {"flags": ["-O2", "-std=gnu11", "-DGNW", "-DNDEBUG", "-w", "-Isrc/port", "-Isrc/port/sdl",
+                                    "-Isrc/ot", "-D_WASI_EMULATED_MMAN"],
+                          "sources": ["src/port/ty_alloc.c", "src/port/ty_pack.c", "src/port/ty_music.c",
+                                      "src/port/ty_render.c", "harness/ty_host.c"]}],
+                     "link": ["-lwasi-emulated-mman"],
+                     "check": ['INC="-Isrc/port -Isrc/port/sdl -Isrc/ot"', 'DEFS="-DGNW -DNDEBUG"',
+                               "for f in $OT_FILES $OT_RENDER_FILES; do",
+                               "-O2 -std=gnu11 $DEFS -w $INC -include src/port/gnw_ty_glue.h",
+                               "for f in ty_file.c ty_video.c ty_sdl.c ty_core.c ty_loudness.c ty_state.c; do",
+                               "for f in src/port/ty_alloc.c src/port/ty_pack.c src/port/ty_music.c src/port/ty_render.c harness/ty_host.c; do",
+                               '-O2 -std=gnu11 $DEFS -w $INC -c "$f"']},
+        "manifest": {
+            "kind": "folder",
+            "name": "Tyrian 2.1",
+            # (its file types are common ones: a folder that is not Tyrian's is just not Tyrian)
+            "folder": {"dir": "game", "needs": "TYRIAN1.LVL", "quiet": True,
+                       "takes": "^[^./]+\\.(SHP|DAT|LVL|SND|PIC|MUS|HDT|CDT|ANM|[0-9])$"},
+            "steps": [{"python": ["ty_pack.py", "Tyrian.ty", "game", "--renderer", "ty_render.wasm"],
+                       "tools": ["ty_render.wasm"], "out": "Tyrian.ty"}],
+            "options": [{"id": "music", "label": "wfMusic", "default": "adpcm11", "choices": [
+                {"id": "adpcm11", "args": [], "text": "tyMusic_adpcm11"},
+                {"id": "adpcm22", "args": ["--music-rate", "22050"], "text": "tyMusic_adpcm22"},
+                {"id": "pcm22", "args": ["--music-rate", "22050", "--music-codec", "pcm"], "text": "tyMusic_pcm22"},
+                {"id": "none", "args": ["--no-music"], "text": "tyMusic_none"}]}],
+            "output": "Tyrian.ty",
+            "sd_path": "/homebrews/Tyrian.ty",
+            "also": ["/homebrews/Tyrian.bin"],
+            "ui": {"button": "generateTy", "reading": "readingWf", "working": "packingTy",
+                   "romStep": "stepTy", "any": "tyAny", "label": "tyLabel"},
+        },
+    },
 }
+
+
+def mk_list(port, mk, var):
+    """A variable of a sources.mk, as the port's build_renderers.sh reads it: from 'VAR =' to
+    the next empty line, without the backslashes."""
+    lines, on = [], False
+    for line in open(os.path.join(port, mk)).read().split("\n"):
+        if line.startswith(var + " ="):
+            on, line = True, line[len(var) + 2:]
+        elif on and not line.strip():
+            break
+        if on:
+            lines.append(line.replace("\\", " "))
+    return " ".join(lines).split()
 
 
 def vendor_file(gid, port):
@@ -333,17 +447,24 @@ def vendor_file(gid, port):
     if rz:
         # the port's native program, built for WebAssembly with its flags (renderer_sources_sha256:
         # what it was built from, so the monthly check sees a change without rebuilding it)
+        build = open(os.path.join(port, rz["build"])).read()
+        if any(f not in build for f in rz["check"]):
+            sys.exit(f"{gid}: {rz['build']} builds {rz['name'][:-5]} another way now: check its flags")
+        def sources(gr):                            # (a sources.mk's lists first, as the port's script)
+            mk = gr.get("mk")
+            listed = [mk["prefix"] + f for v in mk["vars"] for f in mk_list(port, mk["file"], v)] if mk else []
+            return listed + gr["sources"]
+        groups = [{"flags": gr["flags"], "sources": sources(gr)} for gr in rz["groups"]]
+        spec = {"groups": groups, "link": rz.get("link", [])}
         if keep_rend is not None:
             open(old_rend, "wb").write(keep_rend)
         else:
-            subprocess.check_call([os.path.join(HERE, "c_tool", "build.sh"), port, old_rend] + rz["flags"] + rz["sources"])
-        build = open(os.path.join(port, rz["build"])).read()
-        if any(f not in build for f in rz["flags"] + rz["sources"]):
-            sys.exit(f"{gid}: {rz['build']} builds {rz['name'][:-5]} another way now: check its flags")
+            subprocess.check_call([sys.executable, os.path.join(HERE, "c_tool", "build.py"), port, old_rend, json.dumps(spec)])
         import hashlib
-        h = hashlib.sha256(" ".join(rz["flags"]).encode())
-        for f in rz["sources"]:
-            h.update(open(os.path.join(port, f), "rb").read())
+        h = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
+        for gr in groups:
+            for f in gr["sources"]:
+                h.update(open(os.path.join(port, f), "rb").read())
         m = {**m, "renderer_sources_sha256": h.hexdigest()}
         extra.append(f"{folder}/{rz['name']}")
     for f in g.get("copy", []):

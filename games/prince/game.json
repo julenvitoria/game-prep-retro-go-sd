@@ -1,0 +1,102 @@
+{
+  "id": "prince",
+  "kind": "folder",
+  "name": "Prince of Persia",
+  "port": "https://github.com/landsat77/prince-of-persia-gnw",
+  "port_commit": "a9e2bd1e95731d3937a172ce5a1f487ed215bc0d",
+  "core_repo": "https://github.com/landsat77/prince-of-persia-gnw",
+  "core_commit": "a9e2bd1e95731d3937a172ce5a1f487ed215bc0d",
+  "sha1": {},
+  "packages": [],
+  "cwd": "tools",
+  "dirs": [
+    "tools",
+    "tools/game"
+  ],
+  "files": [
+    "tools/pop_pack.py",
+    "tools/pop_render.wasm"
+  ],
+  "folder": {
+    "dir": "game",
+    "needs": "PRINCE.DAT",
+    "quiet": true,
+    "takes": "^([A-Z0-9_]+\\.DAT|PRINCE\\.EXE|SDLPOP\\.INI|MOD\\.INI)$"
+  },
+  "steps": [
+    {
+      "python": [
+        "pop_pack.py",
+        "PrinceOfPersia.pop",
+        "game",
+        "--renderer",
+        "pop_render.wasm"
+      ],
+      "tools": [
+        "pop_render.wasm"
+      ],
+      "out": "PrinceOfPersia.pop"
+    }
+  ],
+  "options": [
+    {
+      "id": "music",
+      "label": "wfMusic",
+      "default": "pcm11",
+      "choices": [
+        {
+          "id": "pcm11",
+          "args": [],
+          "text": "popMusic_pcm11"
+        },
+        {
+          "id": "pcm22",
+          "args": [
+            "--music-rate",
+            "22050"
+          ],
+          "text": "popMusic_pcm22"
+        },
+        {
+          "id": "adpcm11",
+          "args": [
+            "--music-codec",
+            "adpcm"
+          ],
+          "text": "popMusic_adpcm11"
+        },
+        {
+          "id": "adpcm22",
+          "args": [
+            "--music-rate",
+            "22050",
+            "--music-codec",
+            "adpcm"
+          ],
+          "text": "popMusic_adpcm22"
+        },
+        {
+          "id": "live",
+          "args": [
+            "--no-music"
+          ],
+          "text": "popMusic_live"
+        }
+      ]
+    }
+  ],
+  "output": "PrinceOfPersia.pop",
+  "sd_path": "/homebrews/PrinceOfPersia.pop",
+  "also": [
+    "/homebrews/PrinceOfPersia.bin"
+  ],
+  "ui": {
+    "button": "generatePop",
+    "reading": "readingWf",
+    "working": "packingPop",
+    "romStep": "stepPop",
+    "any": "popAny",
+    "label": "popLabel"
+  },
+  "renderer_sources_sha256": "b5bb498c0ee8febadb29ce1544efb80a2a0e5ebf0169ce8f2cee991b0bba3bcb"
+}

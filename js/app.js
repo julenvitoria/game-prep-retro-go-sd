@@ -52,7 +52,7 @@ function classifyWad(g, buf, h) {
   return { error: "notDoom" };
 }
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
-const isFileGame = (g) => !!(g.magic || g.folder);
+const isFileGame = (g) => !!(g.magic || g.folder || g.zip);
 const hasMagic = (g, buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, g.magic.length))) === g.magic;
 const magicOf = (buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, 4)));
 const ui = (g, k, fallback) => (g && g.ui && g.ui[k]) || fallback;
@@ -121,31 +121,42 @@ async function pick(fileList) {
       }
     }
   }
+  let folderError = null;
   for (const g of games.filter((x) => x.folder)) {
     const takes = new RegExp(g.folder.takes, "i");
+    const needs = (g.folder.needsAny || [g.folder.needs]).map((n) => n.toUpperCase());
     const found = new Map();                         // (upper-case name -> file; one of each)
+    let inZips = 0;                                  // (files of this game seen in a .zip without what it needs)
     for (const it of loose) {
-      // (from a .zip, only what this game takes is inflated: a whole game's zip can be big)
-      const inside = isZipName(it.name) ? await unzip(it.rom, (n) => takes.test(n.split("/").pop())).catch(() => []) : [it];
-      for (const e of inside) {
+      if (!isZipName(it.name)) {
+        if (takes.test(it.name)) found.set(it.name.toUpperCase(), { name: it.name, rom: it.rom });
+        continue;
+      }
+      // a .zip: its names first; only if it has what the game needs is it inflated, and only
+      // what this game takes (a whole game's zip can be big)
+      const names = [];
+      await unzip(it.rom, (n) => { const b = n.split("/").pop(); if (takes.test(b)) names.push(b.toUpperCase()); return false; }).catch(() => {});
+      if (!needs.some((n) => names.includes(n))) { inZips += names.length; continue; }
+      for (const e of await unzip(it.rom, (n) => takes.test(n.split("/").pop())).catch(() => [])) {
         const base = e.name.split("/").pop();
-        if (takes.test(base)) found.set(base.toUpperCase(), { name: base, rom: e.rom || e.data.buffer.slice(e.data.byteOffset, e.data.byteOffset + e.data.byteLength) });
+        found.set(base.toUpperCase(), { name: base, rom: e.data.buffer.slice(e.data.byteOffset, e.data.byteOffset + e.data.byteLength) });
       }
     }
-    const needs = g.folder.needsAny || [g.folder.needs];
-    const ok = needs.some((n) => found.has(n.toUpperCase()));
-    if (found.size && !ok) {
-      current = { error: ui(g, "needs", "awNeeds"), items: loose, bases: [], langs: [], ignored: [] };
-      showPicked();
-      return;
-    }
-    if (ok) {
+    if (needs.some((n) => found.has(n))) {
       const parts = [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
       current = { game: g, parts, name: g.name, label: t(ui(g, "label", "awLabel"), parts.length), items: loose, bases: [], langs: [], ignored: [] };
       showPicked();
       preload(g);
       return;
     }
+    // some of a game's files, without the one it needs: said, unless another game takes them
+    // (a "quiet" game's file types are common ones: Tyrian's .DAT, .SHP...)
+    if ((found.size || inZips) && !g.folder.quiet) folderError = folderError || ui(g, "needs", "awNeeds");
+  }
+  if (folderError) {
+    current = { error: folderError, items: loose, bases: [], langs: [], ignored: [] };
+    showPicked();
+    return;
   }
   const items = await Promise.all(loose.map(async (it) => ({ ...it, sha1: await sha1(stripHeader(it.rom)) })));
   // what each file is: a game's base ROM, or one of its languages
@@ -245,7 +256,7 @@ function renderOptions() {
   c.opts = c.opts || Object.fromEntries(opts.map((o) => [o.id, o.default]));
   $("optBox").innerHTML = opts.map((o) =>
     `<label><span>${t(o.label)}</span> <select data-o="${o.id}">` +
-    o.choices.map((ch) => `<option value="${ch.id}"${c.opts[o.id] === ch.id ? " selected" : ""}>${t(o.label + "_" + ch.id)}</option>`).join("") +
+    o.choices.map((ch) => `<option value="${ch.id}"${c.opts[o.id] === ch.id ? " selected" : ""}>${t(ch.text || o.label + "_" + ch.id)}</option>`).join("") +
     "</select></label>").join("");
   $("optBox").querySelectorAll("select").forEach((sel) => sel.addEventListener("change", () => {
     c.opts[sel.dataset.o] = sel.value;
