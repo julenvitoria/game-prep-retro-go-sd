@@ -36,7 +36,7 @@ export default {
   "noCrypto": "このブラウザではここで ROM の SHA-1 を計算できません（https でページを開いてください）。",
   "gamesTitle": "対応ゲーム",
   "colGame": "ゲーム",
-  "colRom": "アップロードするもの",
+  "colRom": "必要なファイル",
   "colFile": "作成されるファイル",
   "privacy": "すべて Pyodide（Web 用 Python）によりブラウザ内で動作し、各移植版のビルドに使われるものと同じ抽出ツールを使います。ROM は同梱・保存・送信されません。",
   "footer": "任天堂とは無関係です。抽出ツール：snesrev、sylverb（MIT）。 whd_gen: rp2040-doom (GPL-2.0).",

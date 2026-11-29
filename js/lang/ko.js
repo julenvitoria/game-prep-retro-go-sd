@@ -36,7 +36,7 @@ export default {
   "noCrypto": "이 브라우저에서는 여기서 ROM의 SHA-1을 계산할 수 없습니다 (https로 페이지를 여세요).",
   "gamesTitle": "지원 게임",
   "colGame": "게임",
-  "colRom": "업로드할 것",
+  "colRom": "필요한 파일",
   "colFile": "만드는 파일",
   "privacy": "모든 작업은 Pyodide(웹용 Python)로 브라우저 안에서 실행되며, 각 포팅을 빌드할 때 쓰는 것과 같은 추출 도구를 사용합니다. ROM은 포함되거나 저장되거나 전송되지 않습니다.",
   "footer": "닌텐도와 관련이 없습니다. 추출 도구: snesrev, sylverb (MIT). whd_gen: rp2040-doom (GPL-2.0).",

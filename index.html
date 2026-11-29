@@ -95,6 +95,7 @@
   td, th { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
   tr:last-child td { border-bottom: 0; }
   th { color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .cell-label { display: none; }
   @media (max-width: 560px) {                       /* a phone: one block per game, no columns */
     thead { display: none; }
     tr, td { display: block; }
@@ -102,6 +103,7 @@
     tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
     tr:last-child { border-bottom: 0; }
     td:first-child { font-weight: 600; }
+    .cell-label { display: inline; font-weight: 600; }
   }
   .footer { max-width: 880px; margin: 0 auto; padding: 8px 16px 40px; color: var(--text-muted); font-size: 13px; }
   .footer a { color: var(--text-muted); }

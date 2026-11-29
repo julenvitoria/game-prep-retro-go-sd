@@ -36,7 +36,7 @@ export default {
   "noCrypto": "此浏览器无法在这里计算 ROM 的 SHA-1（请通过 https 打开页面）。",
   "gamesTitle": "支持的游戏",
   "colGame": "游戏",
-  "colRom": "需要上传什么",
+  "colRom": "所需文件",
   "colFile": "生成的文件",
   "privacy": "一切都通过 Pyodide（网页版 Python）在你的浏览器中运行，使用的正是各移植版编译时所用的提取工具。不包含、不保存、也不发送任何 ROM。",
   "footer": "与任天堂无关。提取工具由 snesrev 和 sylverb 编写（MIT）。 whd_gen: rp2040-doom (GPL-2.0).",

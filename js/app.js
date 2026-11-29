@@ -62,7 +62,8 @@ const sdPath = (g, stem) => g.sd_path.replace("{stem}", stem);
 function renderGames() {
   $("games").innerHTML = games.map((g) => {
     // what to upload, in words (up_<id>), then the details: the exact ROMs / IWADs it knows
-    let roms = t("up_" + g.id);
+    // (on a phone the table has no header row: the cell says what it is)
+    let roms = `<span class="cell-label">${t("colRom")}${/^(zh|ja)/.test(document.documentElement.lang) ? "：" : ": "}</span>` + t("up_" + g.id);
     const known = Object.values(g.sha1);
     if (known.length && g.id !== "smw" && g.id !== "zelda3") roms += `<br><span class="muted">${known.join(", ")}</span>`;
     if (g.languages) {

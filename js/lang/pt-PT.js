@@ -36,7 +36,7 @@ export default {
   "noCrypto": "Este browser não consegue calcular aqui o SHA-1 da ROM (abre a página por https).",
   "gamesTitle": "Jogos suportados",
   "colGame": "Jogo",
-  "colRom": "O que carregar",
+  "colRom": "Ficheiros necessários",
   "colFile": "Ficheiro criado",
   "privacy": "Tudo corre no teu browser com o Pyodide (Python para a web), usando o mesmo extrator com que cada port é compilado. Nenhuma ROM é incluída, guardada ou enviada.",
   "footer": "Sem ligação à Nintendo. Extratores de snesrev e sylverb (MIT). whd_gen: rp2040-doom (GPL-2.0).",
