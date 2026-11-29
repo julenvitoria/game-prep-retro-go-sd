@@ -57,7 +57,9 @@ export function lang() { return current; }
 
 // t("download", name): {0}, {1}... are the arguments, in order.
 export function t(key, ...args) {
-  let s = T[current][key] ?? T.en[key] ?? key;
+  // (a text missing for a few minutes after an update, while GitHub Pages still serves an older
+  // language file next to a newer page: shown as nothing, never as its key)
+  let s = T[current][key] ?? T.en[key] ?? "";
   args.forEach((v, i) => { s = s.replaceAll(`{${i}}`, v); });
   return s;
 }
