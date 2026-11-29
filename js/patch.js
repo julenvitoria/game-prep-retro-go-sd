@@ -3,7 +3,7 @@
  * translated ROM the extractor wants, told by its SHA-1 like any other.
  *
  *   applyPatch(name, patch, base) -> Uint8Array (throws on a bad patch)
- *   unzip(bytes) -> [{name, data}]    (stored and deflated entries)
+ *   unzip(bytes, keep?) -> [{name, data}]    (stored and deflated entries; keep(name): only those)
  */
 
 const CRC_TABLE = (() => {
@@ -130,7 +130,7 @@ async function inflateRaw(data) {
 }
 
 /* The entries of a .zip, from its central directory (enough for patch downloads). */
-export async function unzip(buf) {
+export async function unzip(buf, keep = () => true) {
   const b = new Uint8Array(buf);
   let e = b.length - 22;
   while (e >= 0 && u32le(b, e) !== 0x06054b50) e--;
@@ -140,12 +140,29 @@ export async function unzip(buf) {
   const out = [];
   for (let k = 0; k < count; k++) {
     if (u32le(b, c) !== 0x02014b50) throw new Error("zip: damaged directory");
-    const method = b[c + 10] | b[c + 11] << 8, csize = u32le(b, c + 20);
+    const method = b[c + 10] | b[c + 11] << 8;
+    let csize = u32le(b, c + 20), usize = u32le(b, c + 24);
     const nlen = b[c + 28] | b[c + 29] << 8, xlen = b[c + 30] | b[c + 31] << 8, clen = b[c + 32] | b[c + 33] << 8;
-    const local = u32le(b, c + 42);
+    let local = u32le(b, c + 42);
+    // ZIP64: a field at 0xFFFFFFFF is in the extra block 0x0001, in the order
+    // uncompressed size, compressed size, local header offset (only those that overflowed)
+    if (csize === 0xffffffff || usize === 0xffffffff || local === 0xffffffff) {
+      for (let x = c + 46 + nlen; x + 4 <= c + 46 + nlen + xlen;) {
+        const id = b[x] | b[x + 1] << 8, len = b[x + 2] | b[x + 3] << 8;
+        if (id === 1) {
+          let q = x + 4;
+          const u64 = () => { const v = u32le(b, q) + u32le(b, q + 4) * 2 ** 32; q += 8; return v; };
+          if (usize === 0xffffffff) usize = u64();
+          if (csize === 0xffffffff) csize = u64();
+          if (local === 0xffffffff) local = u64();
+          break;
+        }
+        x += 4 + len;
+      }
+    }
     const name = new TextDecoder().decode(b.subarray(c + 46, c + 46 + nlen));
     c += 46 + nlen + xlen + clen;
-    if (name.endsWith("/")) continue;
+    if (name.endsWith("/") || !keep(name)) continue;
     const lnlen = b[local + 26] | b[local + 27] << 8, lxlen = b[local + 28] | b[local + 29] << 8;
     const raw = b.subarray(local + 30 + lnlen + lxlen, local + 30 + lnlen + lxlen + csize);
     if (method === 0) out.push({ name, data: raw.slice() });

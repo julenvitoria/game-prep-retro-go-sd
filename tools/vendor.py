@@ -11,6 +11,7 @@ version and commit the result.
   tools/vendor.py doom   /path/to/doom-retro-go-sd   (also builds whd_gen.wasm; see below)
   tools/vendor.py neogeo /path/to/gngeo-retro-go-sd
   tools/vendor.py anotherworld /path/to/another-world-gnw
+  tools/vendor.py openlara /path/to/openlara-retro-go-sd   (builds phd_packer.wasm; OPENLARA_SRC=checkout)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -206,6 +207,34 @@ FILE_GAMES = {
                    "romStep": "stepAw", "any": "awAny", "other": "awOther"},
         },
     },
+    # Tomb Raider (OpenLara): TR1 PC levels (*.PHD) -> GBA packs (*.PKD), by OpenLara's own
+    # packer (C++), which the port's phd_to_pkd.py downloads from OpenLara's master, patches for
+    # Unix and builds. Here tools/phd_packer/ does the same at one pinned OpenLara commit, for
+    # WebAssembly (set OPENLARA_SRC to a checkout of it to build without downloading).
+    "openlara": {
+        "port": "https://github.com/sylverb/openlara-retro-go-sd",
+        "script": "scripts/phd_to_pkd.py",
+        "readme_has": ["phd_to_pkd.py", "/homebrews/openlara/", ".PKD"],
+        "copy_script": False,
+        "wasm": {"name": "phd_packer.wasm", "build": "phd_packer/build.sh",
+                 "repo": "https://github.com/XProger/OpenLara", "commit": "3b268ca4bf986c380f44a26ffd9218bf6d376249",
+                 "env": "OPENLARA_SRC"},
+        "manifest": {
+            "kind": "folder",
+            "name": "Tomb Raider (OpenLara)",
+            "folder": {"dir": "TR1_PC/DATA", "needsAny": ["TITLE.PHD", "LEVEL1.PHD"], "takes": "^[A-Z0-9]+\\.PHD$",
+                       "upper": True},
+            "steps": [{"wasm": "phd_packer.wasm", "args": ["gba", "out"], "inputs": "all",
+                       "outs": "^out/[A-Z0-9]+\\.PKD$", "zipDir": "openlara"}],
+            "output": "openlara-pkd.zip",
+            "sd_path": "/homebrews/openlara/",
+            "also": ["/homebrews/OpenLara.bin"],
+            "extra_files": {"TITLE.SCR / TRACKS.AD4": "https://github.com/XProger/OpenLara/tree/master/src/platform/gba/data"},
+            "ui": {"button": "generateTr", "reading": "readingTr", "working": "packingTr", "copyStep": "stepUnzip",
+                   "romStep": "stepTr", "coreStep": "stepCoreTr", "any": "trAny", "other": "trOther", "label": "trLabel",
+                   "needs": "trNeeds"},
+        },
+    },
 }
 
 
@@ -217,25 +246,52 @@ def vendor_file(gid, port):
         sys.exit(f"{gid}: the port's preparation step changed (README / {g['script']}): check it")
     folder = os.path.dirname(g["script"])
     dst = os.path.join(ROOT, "games", gid)
+    wz = g.get("wasm")
+    old_wasm = os.path.join(dst, wz["name"]) if wz else None
+    keep = open(old_wasm, "rb").read() if wz and os.environ.get("VENDOR_NO_WASM") and os.path.exists(old_wasm) else None
+    old_lic = os.path.join(dst, "LICENSE-" + wz["repo"].rstrip("/").split("/")[-1] + ".txt") if wz else None
+    keep_lic = open(old_lic, "rb").read() if keep is not None and os.path.exists(old_lic) else None
     shutil.rmtree(dst, ignore_errors=True)
-    os.makedirs(os.path.join(dst, folder))
-    shutil.copy2(src, os.path.join(dst, g["script"]))
+    copy_script = g.get("copy_script", True)
+    os.makedirs(os.path.join(dst, folder) if copy_script else dst)
+    if copy_script:
+        shutil.copy2(src, os.path.join(dst, g["script"]))
     shutil.copy2(os.path.join(port, "LICENSE"), os.path.join(dst, "LICENSE.txt"))
     commit = git(port, "rev-parse", "HEAD")
     m = g["manifest"]
+    if wz:
+        if keep is not None:
+            open(old_wasm, "wb").write(keep)
+        elif not os.environ.get("VENDOR_NO_WASM"):
+            subprocess.check_call([os.path.join(HERE, wz["build"]), port,
+                                   os.environ.get(wz["env"]) or wz["commit"], old_wasm])
+        # the upstream tool's own licence, next to the port's
+        lic_src = os.environ.get(wz["env"])
+        lic_dst = os.path.join(dst, "LICENSE-" + wz["repo"].rstrip("/").split("/")[-1] + ".txt")
+        if keep_lic is not None:                    # (VENDOR_NO_WASM: the copy already here)
+            open(lic_dst, "wb").write(keep_lic)
+        elif lic_src:
+            shutil.copy2(os.path.join(lic_src, "LICENSE"), lic_dst)
+        else:
+            import urllib.request
+            raw = wz["repo"].replace("github.com", "raw.githubusercontent.com") + f"/{wz['commit']}/LICENSE"
+            urllib.request.urlretrieve(raw, lic_dst)
+        # the port's patch step, by its digest: a change there is a change of the packer
+        import hashlib
+        m = {**m, "packer_script_sha256": hashlib.sha256(open(src, "rb").read()).hexdigest()}
     manifest = {
         "id": gid,
         "kind": m["kind"],
         "name": m["name"],
         "port": g["port"],
         "port_commit": commit,
-        "core_repo": git(port, "remote", "get-url", "origin"),
-        "core_commit": commit,
+        "core_repo": wz["repo"] if wz else git(port, "remote", "get-url", "origin"),
+        "core_commit": wz["commit"] if wz else commit,
         "sha1": {},
         "packages": [],
-        "cwd": folder,
-        "dirs": [folder] + ([f"{folder}/{m['folder']['dir']}"] if "folder" in m else []),
-        "files": [g["script"]],
+        "cwd": folder if copy_script else "",
+        "dirs": ([folder] if copy_script else []) + ([f"{folder}/{m['folder']['dir']}"] if "folder" in m and copy_script else []),
+        "files": [g["script"]] if copy_script else [],
         **{k: v for k, v in m.items() if k not in ("kind", "name")},
     }
     with open(os.path.join(dst, "game.json"), "w") as f:
@@ -261,7 +317,7 @@ def main():
     if gid in FILE_GAMES:
         m = vendor_file(gid, port)
         add_to_index(gid)
-        print(f"{gid}: {m['files'][0]} from {m['port']} @ {m['port_commit'][:10]}")
+        print(f"{gid}: {(m["files"] or [m.get("steps", [{}])[0].get("wasm", "")])[0]} from {m["port"]} @ {m["port_commit"][:10]}")
         return
     if gid in WAD_GAMES:
         m = vendor_wad(gid, port)

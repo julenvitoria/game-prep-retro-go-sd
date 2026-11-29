@@ -19,7 +19,7 @@ const PYODIDE_URLS = [
   `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
 ];
 
-importScripts("wasi.js");
+importScripts("wasi.js", "zipw.js");
 
 let ready = null;           // the Python being started (a promise), shared by preload and run
 let running = false;        // status messages only while a run is on
@@ -129,10 +129,42 @@ async function runSteps(py, m, base, rom, stem, parts) {
   return { name: m.output.replace("{stem}", stem), data: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
 }
 
+// A game whose steps are all WebAssembly (Tomb Raider): no Python, files in memory. Its tool
+// sees the chosen files under folder.dir, and what it writes matching `outs` is the result:
+// one file, or a .zip of them (under zipDir) when there are several.
+async function runWasmOnly(m, base, parts) {
+  status("loadingFiles");
+  let files = {};
+  for (const p of parts) {
+    const n = m.folder.upper ? p.name.toUpperCase() : p.name;
+    files[`${m.folder.dir}/${n}`] = new Uint8Array(p.data);
+  }
+  status("extracting");
+  let result = null;
+  for (const step of m.steps) {
+    let lastErr = "", lastOut = "";
+    const r = runWasi(await wasmModule(base + step.wasm), step.args, files, {
+      stdout: (l) => { lastOut = l.trim() || lastOut; logLine(l); },
+      stderr: (l) => { lastErr = l.trim() || lastErr; logLine(l); },
+    });
+    flushLog();
+    if (r.code !== 0) throw new Error(`${step.wasm.replace(".wasm", "")}: ${lastErr || lastOut || "exit " + r.code}`);
+    const outs = new RegExp(step.outs);
+    const made = Object.keys(r.files).filter((n) => outs.test(n)).sort();
+    if (!made.length) throw new Error(`${step.wasm.replace(".wasm", "")}: ${lastErr || lastOut || "no output"}`);
+    result = step.zipDir
+      ? makeZip(made.map((n) => ({ name: `${step.zipDir}/${n.split("/").pop()}`, data: r.files[n] })))
+      : r.files[made[0]];
+    files = { ...files, ...r.files };
+  }
+  return { name: m.output, data: result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength) };
+}
+
 async function run(gid, rom, langs, stem, parts) {
-  const py = await start();
   const base = `games/${gid}/`;
   const m = await (await fetch(base + "game.json", { cache: "no-cache" })).json();
+  if (m.steps && m.steps.every((s) => s.wasm)) return runWasmOnly(m, base, parts);
+  const py = await start();
   if (m.steps) return runSteps(py, m, base, rom, stem, parts);
   await packages(py, m.packages);
 
@@ -158,7 +190,8 @@ onmessage = async (e) => {
   const m = e.data;
   if (m.type === "preload") {
     // quietly: a failure here shows up, with its message, when the user presses the button
-    start().then((py) => packages(py, m.packages || [])).catch(() => {});
+    if (m.wasm) for (const w of m.wasm) wasmModule(w).catch(() => {});   // (a wasm-only game: no Python)
+    else start().then((py) => packages(py, m.packages || [])).catch(() => {});
     return;
   }
   if (m.type !== "run") return;

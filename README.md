@@ -13,6 +13,20 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | Doom / Doom II | [doom-retro-go-sd](https://github.com/sylverb/doom-retro-go-sd) | a Doom IWAD (`doom1.wad`, `doom.wad`, `doom2.wad`…) | `/roms/doom/<name>.whd` |
 | Neo Geo | [gngeo-retro-go-sd](https://github.com/sylverb/gngeo-retro-go-sd) | a GnGeo dump (`.gno`, from `gngeo --dump`) | `/roms/neogeo/<name>.gno` |
 | Another World | [another-world-gnw](https://github.com/landsat77/another-world-gnw) | the PC DOS version's `MEMLIST.BIN` + `BANK01`…`BANK0D` (together, or a `.zip`) | `/homebrews/AnotherWorld.aw` |
+| Tomb Raider (OpenLara) | [openlara-retro-go-sd](https://github.com/sylverb/openlara-retro-go-sd) | Tomb Raider 1 PC levels, `*.PHD` (the `DATA` folder, or a `.zip`) | `/homebrews/openlara/*.PKD` |
+
+### Tomb Raider
+
+The OpenLara port plays GBA-packed levels (`.PKD`). Its `scripts/phd_to_pkd.py` downloads
+OpenLara's own packer (C++) from OpenLara's `master`, patches it for Unix and runs it on the
+game's `DATA/*.PHD`. Here `tools/phd_packer/prepare.py` runs that very script's
+`fetch_sources()` and `write_port_files()`, pinned to one OpenLara commit, and
+`tools/phd_packer/build.sh` builds the result as WebAssembly (no Python needed in the page).
+The page returns a `.zip` with an `openlara/` folder of `.PKD` files. Not made here: cutscenes
+(FMV, which need ffmpeg; the game skips missing ones), `TITLE.SCR` and `TRACKS.AD4` (taken
+from OpenLara's GBA data, as the port's README says). Checked byte for byte against the
+native packer with the 21 levels of the PC DOS version; it takes about a second. The monthly
+check also says when OpenLara's `master` has moved past the pinned commit.
 
 ### Another World
 
@@ -98,7 +112,7 @@ copy in `games/`. Then:
 
 ```bash
 git -C /path/to/port pull && git -C /path/to/port submodule update --init
-tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, anotherworld, or doom (rebuilds whd_gen.wasm)
+tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, anotherworld; doom / openlara rebuild their .wasm
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 
@@ -110,6 +124,9 @@ tool, and test with `tools/run_local.py`.
 
 ## Credits and licence
 
+`games/openlara/phd_packer.wasm` is OpenLara's packer by Timur "XProger" Gagiev (BSD-2-Clause,
+`games/openlara/LICENSE-OpenLara.txt`) with the port's patches; its source is OpenLara at
+the commit `game.json` records plus `tools/phd_packer/`.
 Another World's `aw_pack.py` is by landsat77 (its port's licence, `games/anotherworld/LICENSE.txt`).
 The SNES extractors are by [snesrev](https://github.com/snesrev) and contributors, adapted by
 [sylverb](https://github.com/sylverb) for the Game & Watch, under the MIT licence (each
@@ -138,6 +155,7 @@ incluye ningún dato de los juegos.
 | Doom / Doom II | [doom-retro-go-sd](https://github.com/sylverb/doom-retro-go-sd) | un IWAD de Doom (`doom1.wad`, `doom.wad`, `doom2.wad`…) | `/roms/doom/<nombre>.whd` |
 | Neo Geo | [gngeo-retro-go-sd](https://github.com/sylverb/gngeo-retro-go-sd) | un volcado de GnGeo (`.gno`, de `gngeo --dump`) | `/roms/neogeo/<nombre>.gno` |
 | Another World | [another-world-gnw](https://github.com/landsat77/another-world-gnw) | `MEMLIST.BIN` + `BANK01`…`BANK0D` de la versión DOS (a la vez, o en un `.zip`) | `/homebrews/AnotherWorld.aw` |
+| Tomb Raider (OpenLara) | [openlara-retro-go-sd](https://github.com/sylverb/openlara-retro-go-sd) | los niveles de Tomb Raider 1 para PC, `*.PHD` (la carpeta `DATA`, o un `.zip`) | `/homebrews/openlara/*.PKD` |
 
 ### Neo Geo
 

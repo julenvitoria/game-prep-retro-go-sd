@@ -51,6 +51,13 @@ def main():
             files = [f for f in same_tree(os.path.join(ROOT, "games", gid), os.path.join(copy, "games", gid))
                      if not f.endswith("game.json")]
             meta = [k for k in set(old) | set(new) if k not in COMMIT_KEYS and old.get(k) != new.get(k)]
+            # a port that takes a tool from another project's default branch at build time
+            # (Tomb Raider: OpenLara's packer from master): has that branch moved on?
+            if "packer_script_sha256" in old:
+                head = subprocess.check_output(["git", "ls-remote", old["core_repo"], "HEAD"], text=True).split()[0]
+                if head != old["core_commit"]:
+                    meta.append(f"core_commit (the port builds {old['core_repo']} at master, now {head[:10]}; "
+                                f"pinned here: {old['core_commit'][:10]})")
             if files or meta:
                 changed.append(gid)
                 print(f"## {old['name']} ({gid})")

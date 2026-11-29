@@ -102,20 +102,23 @@ async function pick(fileList) {
     const takes = new RegExp(g.folder.takes, "i");
     const found = new Map();                         // (upper-case name -> file; one of each)
     for (const it of loose) {
-      const inside = isZipName(it.name) ? await unzip(it.rom).catch(() => []) : [it];
+      // (from a .zip, only what this game takes is inflated: a whole game's zip can be big)
+      const inside = isZipName(it.name) ? await unzip(it.rom, (n) => takes.test(n.split("/").pop())).catch(() => []) : [it];
       for (const e of inside) {
         const base = e.name.split("/").pop();
         if (takes.test(base)) found.set(base.toUpperCase(), { name: base, rom: e.rom || e.data.buffer.slice(e.data.byteOffset, e.data.byteOffset + e.data.byteLength) });
       }
     }
-    if (found.size && !found.has(g.folder.needs.toUpperCase())) {
-      current = { error: "awNeeds", items: loose, bases: [], langs: [], ignored: [] };
+    const needs = g.folder.needsAny || [g.folder.needs];
+    const ok = needs.some((n) => found.has(n.toUpperCase()));
+    if (found.size && !ok) {
+      current = { error: ui(g, "needs", "awNeeds"), items: loose, bases: [], langs: [], ignored: [] };
       showPicked();
       return;
     }
-    if (found.has(g.folder.needs.toUpperCase())) {
+    if (ok) {
       const parts = [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
-      current = { game: g, parts, name: g.name, label: t("awLabel", parts.length), items: loose, bases: [], langs: [], ignored: [] };
+      current = { game: g, parts, name: g.name, label: t(ui(g, "label", "awLabel"), parts.length), items: loose, bases: [], langs: [], ignored: [] };
       showPicked();
       preload(g);
       return;
@@ -171,7 +174,9 @@ async function getWorker() {
   return worker;
 }
 async function preload(game) {
-  (await getWorker()).postMessage({ type: "preload", packages: game.packages });
+  const wasmOnly = game.steps && game.steps.every((s) => s.wasm);
+  (await getWorker()).postMessage({ type: "preload", packages: game.packages,
+    wasm: wasmOnly ? game.steps.map((s) => `games/${game.id}/${s.wasm}`) : null });
 }
 
 function showPicked() {
@@ -183,7 +188,7 @@ function showPicked() {
     else if (c.error === "needsBase") {
       const g = c.langs[0].game;
       msg = t("needsBase", g.name, Object.values(g.sha1).join(", "));
-    } else if (c.error === "pwad" || c.error === "notDoom" || c.error === "neoAsIs" || c.error === "awNeeds") {
+    } else if (["pwad", "notDoom", "neoAsIs", "awNeeds", "trNeeds"].includes(c.error)) {
       msg = t(c.error);
     } else if (c.items.length === 1) {
       msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
@@ -319,8 +324,9 @@ function showDone(d) {
   a.download = d.name;
   a.textContent = t("download", d.name);
   const also = g.also.map((p) => `<code>${p}</code>`).join(", ");
-  const steps = [t("stepCopy", d.name, sdPath(g, stemOf(d.name))),
-    t(ui(g, "coreStep", "stepAlso"), also, g.port + "/releases")];
+  const extra = g.extra_files ? Object.values(g.extra_files)[0] : "";
+  const steps = [t(ui(g, "copyStep", "stepCopy"), d.name, sdPath(g, stemOf(d.name))),
+    t(ui(g, "coreStep", "stepAlso"), also, g.port + "/releases", extra)];
   if (d.langs) steps.push(t("stepLang"));
   steps.push(t(ui(g, "romStep", "stepRom")));
   $("steps").innerHTML = steps.map((s) => `<li>${s}</li>`).join("");

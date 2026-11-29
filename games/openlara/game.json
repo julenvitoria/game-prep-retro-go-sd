@@ -1,0 +1,56 @@
+{
+  "id": "openlara",
+  "kind": "folder",
+  "name": "Tomb Raider (OpenLara)",
+  "port": "https://github.com/sylverb/openlara-retro-go-sd",
+  "port_commit": "8084091d0ff2ee372e6445b1d9c5fdabf93053bb",
+  "core_repo": "https://github.com/XProger/OpenLara",
+  "core_commit": "3b268ca4bf986c380f44a26ffd9218bf6d376249",
+  "sha1": {},
+  "packages": [],
+  "cwd": "",
+  "dirs": [],
+  "files": [],
+  "folder": {
+    "dir": "TR1_PC/DATA",
+    "needsAny": [
+      "TITLE.PHD",
+      "LEVEL1.PHD"
+    ],
+    "takes": "^[A-Z0-9]+\\.PHD$",
+    "upper": true
+  },
+  "steps": [
+    {
+      "wasm": "phd_packer.wasm",
+      "args": [
+        "gba",
+        "out"
+      ],
+      "inputs": "all",
+      "outs": "^out/[A-Z0-9]+\\.PKD$",
+      "zipDir": "openlara"
+    }
+  ],
+  "output": "openlara-pkd.zip",
+  "sd_path": "/homebrews/openlara/",
+  "also": [
+    "/homebrews/OpenLara.bin"
+  ],
+  "extra_files": {
+    "TITLE.SCR / TRACKS.AD4": "https://github.com/XProger/OpenLara/tree/master/src/platform/gba/data"
+  },
+  "ui": {
+    "button": "generateTr",
+    "reading": "readingTr",
+    "working": "packingTr",
+    "copyStep": "stepUnzip",
+    "romStep": "stepTr",
+    "coreStep": "stepCoreTr",
+    "any": "trAny",
+    "other": "trOther",
+    "label": "trLabel",
+    "needs": "trNeeds"
+  },
+  "packer_script_sha256": "6d1b54b2430da0721121489edbda692194f41d7e27a6d14092f56b538e5b60b8"
+}
