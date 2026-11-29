@@ -40,7 +40,7 @@ export default {
   "colFile": "만드는 파일",
   "privacy": "모든 작업은 Pyodide(웹용 Python)로 브라우저 안에서 실행되며, 각 포팅을 빌드할 때 쓰는 것과 같은 추출 도구를 사용합니다. ROM은 포함되거나 저장되거나 전송되지 않습니다.",
   "footer": "닌텐도와 관련이 없습니다. 추출 도구: snesrev, sylverb (MIT). whd_gen: rp2040-doom (GPL-2.0).",
-  "via": "추출 도구: {0} @ {1}",
+  "via": "생성 도구: {0} @ {1}",
   "zl_de": "독일어",
   "zl_fr": "프랑스어",
   "zl_frc": "프랑스어(캐나다)",

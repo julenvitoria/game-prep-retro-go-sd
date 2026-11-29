@@ -40,7 +40,7 @@ export default {
   "colFile": "Ficheiro criado",
   "privacy": "Tudo corre no teu browser com o Pyodide (Python para a web), usando o mesmo extrator com que cada port é compilado. Nenhuma ROM é incluída, guardada ou enviada.",
   "footer": "Sem ligação à Nintendo. Extratores de snesrev e sylverb (MIT). whd_gen: rp2040-doom (GPL-2.0).",
-  "via": "extrator de {0} @ {1}",
+  "via": "gerador de {0} @ {1}",
   "zl_de": "Alemão",
   "zl_fr": "Francês",
   "zl_frc": "Francês (Canadá)",

@@ -40,7 +40,7 @@ export default {
   "colFile": "產生的檔案",
   "privacy": "一切都透過 Pyodide（網頁版 Python）在你的瀏覽器中執行，使用的正是各移植版編譯時所用的擷取工具。不包含、不儲存、也不傳送任何 ROM。",
   "footer": "與任天堂無關。擷取工具由 snesrev 和 sylverb 撰寫（MIT）。 whd_gen: rp2040-doom (GPL-2.0).",
-  "via": "擷取工具來自 {0} @ {1}",
+  "via": "產生工具來自 {0} @ {1}",
   "zl_de": "德文",
   "zl_fr": "法文",
   "zl_frc": "法文（加拿大）",

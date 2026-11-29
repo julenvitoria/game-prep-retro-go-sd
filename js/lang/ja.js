@@ -40,7 +40,7 @@ export default {
   "colFile": "作成されるファイル",
   "privacy": "すべて Pyodide（Web 用 Python）によりブラウザ内で動作し、各移植版のビルドに使われるものと同じ抽出ツールを使います。ROM は同梱・保存・送信されません。",
   "footer": "任天堂とは無関係です。抽出ツール：snesrev、sylverb（MIT）。 whd_gen: rp2040-doom (GPL-2.0).",
-  "via": "抽出ツール：{0} @ {1}",
+  "via": "生成ツール：{0} @ {1}",
   "zl_de": "ドイツ語",
   "zl_fr": "フランス語",
   "zl_frc": "フランス語（カナダ）",
