@@ -122,4 +122,5 @@ export default {
   "vvMusic_ogg": "Original-Ogg (~66 MB, passt evtl. nicht in den Flash)",
   "vvMusic_none": "Ohne Musik (~3,5 MB)",
   "up_vvvvvv": "Die data.zip von VVVVVV 2.x, so wie sie ist (Steam, GOG, itch.io oder die kostenlose Make and Play Edition)",
+  "tagline": "Bereite die Daten deiner Spiele für die Game-&-Watch-Ports vor",
 };

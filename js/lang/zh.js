@@ -122,4 +122,5 @@ export default {
   "vvMusic_ogg": "原始 Ogg（约 66 MB，可能放不进闪存）",
   "vvMusic_none": "无音乐（约 3.5 MB）",
   "up_vvvvvv": "原样的 VVVVVV 2.x data.zip（Steam、GOG、itch.io 或免费的 Make and Play Edition）",
+  "tagline": "为 Game & Watch 移植准备你的游戏数据",
 };

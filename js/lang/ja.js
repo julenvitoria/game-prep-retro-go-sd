@@ -122,4 +122,5 @@ export default {
   "vvMusic_ogg": "元の Ogg（約 66 MB、フラッシュに入らない場合あり）",
   "vvMusic_none": "音楽なし（約 3.5 MB）",
   "up_vvvvvv": "VVVVVV 2.x の data.zip をそのまま（Steam、GOG、itch.io、または無料の Make and Play Edition）",
+  "tagline": "Game & Watch 移植版のためにゲームのデータを準備",
 };
