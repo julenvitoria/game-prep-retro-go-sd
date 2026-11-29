@@ -123,7 +123,11 @@ async function pick(fileList) {
   }
   let folderError = null;
   for (const g of games.filter((x) => x.folder)) {
-    const takes = new RegExp(g.folder.takes, "i");
+    const re = new RegExp(g.folder.takes, "i");
+    // (inside: in a .zip, only the files of a folder of that name, e.g. Flashback's DATA)
+    const inside = g.folder.inside && g.folder.inside.toUpperCase();
+    const takesPath = (n) => { const p = n.split("/"); return re.test(p[p.length - 1]) && (!inside || (p[p.length - 2] || "").toUpperCase() === inside); };
+    const takes = { test: (n) => re.test(n) };
     const needs = (g.folder.needsAny || [g.folder.needs]).map((n) => n.toUpperCase());
     const found = new Map();                         // (upper-case name -> file; one of each)
     let inZips = 0;                                  // (files of this game seen in a .zip without what it needs)
@@ -135,12 +139,12 @@ async function pick(fileList) {
       // a .zip: its names first; only if it has what the game needs is it inflated, and only
       // what this game takes (a whole game's zip can be big)
       const names = [];
-      await unzip(it.rom, (n) => { const b = n.split("/").pop(); if (takes.test(b)) names.push(b.toUpperCase()); return false; }).catch(() => {});
+      await unzip(it.rom, (n) => { if (takesPath(n)) names.push(n.split("/").pop().toUpperCase()); return false; }).catch(() => {});
       if (!needs.some((n) => names.includes(n))) { inZips += names.length; continue; }
       // (a name twice: the one nearest the top, the game's own, not a copy in a subfolder such as
       // Prince of Persia's CRACK/PRINCE.EXE)
       const depth = new Map();
-      for (const e of await unzip(it.rom, (n) => takes.test(n.split("/").pop())).catch(() => [])) {
+      for (const e of await unzip(it.rom, takesPath).catch(() => [])) {
         const base = e.name.split("/").pop(), key = base.toUpperCase(), d = e.name.split("/").length;
         if (depth.has(key) && depth.get(key) <= d) continue;
         depth.set(key, d);

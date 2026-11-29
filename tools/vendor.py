@@ -16,6 +16,7 @@ version and commit the result.
   tools/vendor.py vvvvvv /path/to/vvvvvv-gnw              (builds vv_render.wasm and vv_levels.bin)
   tools/vendor.py tyrian /path/to/tyrian-gnw              (builds ty_render.wasm)
   tools/vendor.py prince /path/to/prince-of-persia-gnw    (builds pop_render.wasm)
+  tools/vendor.py flashback /path/to/flashback-gnw        (builds fb_render.wasm)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -304,6 +305,52 @@ FILE_GAMES = {
                    "romStep": "stepVv", "any": "vvAny", "label": "vvLabel", "needs": "vvNeeds"},
         },
     },
+    # Flashback: the DOS game's DATA folder, packed by the port's fb_pack.py into the
+    # Flashback.fb next to its .bin. fb_render is the port's headless harness (REminiscence, C++,
+    # with its AdLib MIDI driver) as WebAssembly, with wasi-libc's emulated mmap for its pack.
+    "flashback": {
+        "port": "https://github.com/landsat77/flashback-gnw",
+        "script": "tools/fb_pack.py",
+        "readme_has": ["fb_pack.py Flashback.fb", "/homebrews/Flashback.fb", "DATA"],
+        "renderer": {"name": "fb_render.wasm", "build": "tools/build_renderers.sh", "cxx": True,
+                     "groups": [
+                         {"flags": ["-O2", "-std=gnu++11", "-DGNW", "-DNDEBUG", "-DUSE_MIDI_DRIVER", "-w",
+                                    "-fno-exceptions", "-fno-rtti", "-Isrc/port", "-Isrc/rs",
+                                    "-include", "src/port/gnw_fb_glue.h"],
+                          "mk": {"file": "src/rs/sources.mk", "vars": ["RS_FILES"], "prefix": "src/rs/"},
+                          "sources": ["src/port/fb_core.cpp", "src/port/fb_cxx.cpp"]},
+                         {"flags": ["-O2", "-std=gnu11", "-DGNW", "-w", "-Isrc/port", "-Isrc/rs", "-D_WASI_EMULATED_MMAN"],
+                          "sources": ["src/port/fb_alloc.c", "src/port/fb_pack.c", "src/port/fb_libc.c",
+                                      "src/port/fb_music.c", "harness/fb_host.c"]}],
+                     "link": ["-lwasi-emulated-mman"],
+                     "check": ["RS_DEFS=$(sed -n 's/^RS_DEFS = //p' src/rs/sources.mk)",
+                               "-O2 -std=gnu++11 -DGNW $RS_DEFS -w -fno-exceptions -fno-rtti \\",
+                               "-Isrc/port -Isrc/rs -include src/port/gnw_fb_glue.h -c",
+                               "for f in src/port/fb_core.cpp src/port/fb_cxx.cpp; do",
+                               "for f in src/port/fb_alloc.c src/port/fb_pack.c src/port/fb_libc.c src/port/fb_music.c harness/fb_host.c; do",
+                               '-O2 -std=gnu11 -DGNW $EXTRA_CFLAGS -w -Isrc/port -Isrc/rs -c "$f"'],
+                     "check_files": {"src/rs/sources.mk": ["RS_DEFS = -DNDEBUG -DUSE_MIDI_DRIVER\n"]}},
+        "manifest": {
+            "kind": "folder",
+            "name": "Flashback",
+            # every file of the DATA folder (in a .zip, of the folder named DATA only)
+            "folder": {"dir": "game", "needs": "LEVEL1.MAP", "quiet": True, "inside": "DATA",
+                       "takes": "^[^/]+$"},
+            "steps": [{"python": ["fb_pack.py", "Flashback.fb", "game", "--renderer", "fb_render.wasm"],
+                       "tools": ["fb_render.wasm"], "out": "Flashback.fb"}],
+            "options": [{"id": "music", "label": "wfMusic", "default": "pcm11", "choices": [
+                {"id": "pcm11", "args": [], "text": "fbMusic_pcm11"},
+                {"id": "pcm22", "args": ["--music-rate", "22050"], "text": "fbMusic_pcm22"},
+                {"id": "adpcm11", "args": ["--music-codec", "adpcm"], "text": "fbMusic_adpcm11"},
+                {"id": "adpcm22", "args": ["--music-rate", "22050", "--music-codec", "adpcm"], "text": "fbMusic_adpcm22"},
+                {"id": "none", "args": ["--no-music"], "text": "fbMusic_none"}]}],
+            "output": "Flashback.fb",
+            "sd_path": "/homebrews/Flashback.fb",
+            "also": ["/homebrews/Flashback.bin"],
+            "ui": {"button": "generateFb", "reading": "readingWf", "working": "packingFb",
+                   "romStep": "stepFb", "any": "fbAny", "label": "fbLabel"},
+        },
+    },
     # Prince of Persia: the DOS game's folder (PRINCE.DAT, KID.DAT, ...), packed by the port's
     # pop_pack.py into the PrinceOfPersia.pop next to its .bin. pop_render is the port's headless
     # harness (SDLPoP's MIDI player and OPL3 emulator) as WebAssembly, without setjmp (only a
@@ -448,14 +495,15 @@ def vendor_file(gid, port):
         # the port's native program, built for WebAssembly with its flags (renderer_sources_sha256:
         # what it was built from, so the monthly check sees a change without rebuilding it)
         build = open(os.path.join(port, rz["build"])).read()
-        if any(f not in build for f in rz["check"]):
+        if any(f not in build for f in rz["check"]) or any(
+                x not in open(os.path.join(port, f)).read() for f, xs in rz.get("check_files", {}).items() for x in xs):
             sys.exit(f"{gid}: {rz['build']} builds {rz['name'][:-5]} another way now: check its flags")
         def sources(gr):                            # (a sources.mk's lists first, as the port's script)
             mk = gr.get("mk")
             listed = [mk["prefix"] + f for v in mk["vars"] for f in mk_list(port, mk["file"], v)] if mk else []
             return listed + gr["sources"]
         groups = [{"flags": gr["flags"], "sources": sources(gr)} for gr in rz["groups"]]
-        spec = {"groups": groups, "link": rz.get("link", [])}
+        spec = {"groups": groups, "link": rz.get("link", []), "cxx": rz.get("cxx", False)}
         if keep_rend is not None:
             open(old_rend, "wb").write(keep_rend)
         else:

@@ -4,7 +4,7 @@ browser, as wasm32-wasi.
 
   tools/c_tool/build.py <port checkout> <out.wasm> '<spec as JSON>'
 
-spec: {"groups": [{"flags": [...], "sources": [...]}, ...], "link": [...]}: each group's
+spec: {"groups": [{"flags": [...], "sources": [...]}, ...], "link": [...], "cxx": bool}: each group's
 sources compiled with its flags (paths from the port's root), as the port's own
 tools/build_renderers.sh does, then linked together. Built by clang 18 with the WASI sysroot of
 wasi-sdk 22, fetched from its GitHub release into build/wasi if not there (as for whd_gen);
@@ -48,7 +48,8 @@ def main():
                 o = os.path.join(tmp, f"{len(objs)}.o")
                 subprocess.check_call(["clang"] + t + g["flags"] + ["-c", src, "-o", o], cwd=port)
                 objs.append(o)
-        subprocess.check_call(["clang"] + t + ["-O2"] + objs + ["-lm"] + spec.get("link", [])
+        # (a C++ tool links with clang++, for libc++)
+        subprocess.check_call(["clang++" if spec.get("cxx") else "clang"] + t + ["-O2"] + objs + ["-lm"] + spec.get("link", [])
                               + ["-Wl,-z,stack-size=8388608", "-o", out], cwd=port)
     os.chmod(out, 0o644)
     print(f"{out}: {os.path.getsize(out)} bytes")

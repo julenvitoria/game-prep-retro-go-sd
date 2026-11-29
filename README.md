@@ -18,14 +18,15 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | VVVVVV | [vvvvvv-gnw](https://github.com/landsat77/vvvvvv-gnw) | the `data.zip` of VVVVVV 2.x, as it is | `/homebrews/VVVVVV.vvv` |
 | Tyrian 2.1 | [tyrian-gnw](https://github.com/landsat77/tyrian-gnw) | the freeware `tyrian21.zip`, as it is (or its files) | `/homebrews/Tyrian.ty` |
 | Prince of Persia | [prince-of-persia-gnw](https://github.com/landsat77/prince-of-persia-gnw) | the DOS game's files (`PRINCE.DAT`, `KID.DAT`, `LEVELS.DAT`…; together, or a `.zip`) | `/homebrews/PrinceOfPersia.pop` |
+| Flashback | [flashback-gnw](https://github.com/landsat77/flashback-gnw) | the DOS game's `DATA` folder (its files, or the game's `.zip`: only its `DATA` folder is taken) | `/homebrews/Flashback.fb` |
 
-### Wolfenstein 3D, VVVVVV, Tyrian and Prince of Persia
+### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia and Flashback
 
 These ports pack the game's data with a Python script (`wf_pack.py`, `vv_pack.py`) that runs a
 small native program of the port for the heavy part: `wf_render` (the AdLib music and sounds,
 through an OPL emulator, to samples), `vv_render` (pictures, sounds, Ogg music to ADPCM) and
-`ty_render` / `pop_render` (the ports' headless harnesses: OpenTyrian's music player, SDLPoP's
-MIDI player and OPL3 emulator).
+`ty_render` / `pop_render` / `fb_render` (the ports' headless harnesses: OpenTyrian's music
+player, SDLPoP's MIDI player and OPL3 emulator, REminiscence's AdLib MIDI driver, in C++).
 Here those programs are built from the port's sources as WebAssembly (`tools/c_tool/build.py`,
 with the flags of the port's `tools/build_renderers.sh`; `ty_render` with wasi-libc's emulated
 `mmap`, and both harnesses with `tools/c_tool/compat/setjmp.h`, as only the game loop or a
@@ -35,7 +36,7 @@ scripts' music options. VVVVVV's pack also holds the port's level tables (`vv_le
 by its `tools/gen_levels.py` from the game's source, as its `make` does) and its font: they must
 match the `VVVVVV.bin` in use, so the pack is for the port's release at the commit
 `game.json` records. All checked byte for byte against the scripts with the native programs, with
-every music option (Tyrian and Prince of Persia with real game files; Wolfenstein 3D and VVVVVV with synthetic
+every music option (Tyrian, Prince of Persia and Flashback with real game files; Wolfenstein 3D and VVVVVV with synthetic
 data).
 
 ### Tomb Raider
@@ -135,7 +136,7 @@ copy in `games/`. Then:
 
 ```bash
 git -C /path/to/port pull && git -C /path/to/port submodule update --init
-tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince rebuild their .wasm
+tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback rebuild their .wasm
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 
@@ -158,6 +159,8 @@ Cavanagh, under the VVVVVV Source Code License v1.0 (non-commercial; `games/vvvv
 Tyrian's `ty_pack.py` and `ty_render` are landsat77's port of OpenTyrian (GPL-2.0,
 `games/tyrian/LICENSE.txt`); Tyrian's data is freeware and not included. Prince of Persia's
 `pop_pack.py` and `pop_render` are landsat77's port of SDLPoP (GPL-3.0, `games/prince/LICENSE.txt`).
+Flashback's `fb_pack.py` and `fb_render` are landsat77's port of REminiscence (its licence,
+`games/flashback/LICENSE.txt`).
 The SNES extractors are by [snesrev](https://github.com/snesrev) and contributors, adapted by
 [sylverb](https://github.com/sylverb) for the Game & Watch, under the MIT licence (each
 `games/<id>/LICENSE.txt`). `games/doom/whd_gen.wasm` is built from
@@ -190,13 +193,14 @@ incluye ningún dato de los juegos.
 | VVVVVV | [vvvvvv-gnw](https://github.com/landsat77/vvvvvv-gnw) | el `data.zip` de VVVVVV 2.x, tal cual | `/homebrews/VVVVVV.vvv` |
 | Tyrian 2.1 | [tyrian-gnw](https://github.com/landsat77/tyrian-gnw) | el `tyrian21.zip` gratuito, tal cual (o sus archivos) | `/homebrews/Tyrian.ty` |
 | Prince of Persia | [prince-of-persia-gnw](https://github.com/landsat77/prince-of-persia-gnw) | los archivos del juego DOS (`PRINCE.DAT`, `KID.DAT`, `LEVELS.DAT`…; a la vez, o en un `.zip`) | `/homebrews/PrinceOfPersia.pop` |
+| Flashback | [flashback-gnw](https://github.com/landsat77/flashback-gnw) | la carpeta `DATA` del juego DOS (sus archivos, o el `.zip` del juego: solo se toma su carpeta `DATA`) | `/homebrews/Flashback.fb` |
 
-### Wolfenstein 3D, VVVVVV, Tyrian y Prince of Persia
+### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia y Flashback
 
 Estos ports empaquetan los datos con un script de Python (`wf_pack.py`, `vv_pack.py`) que
 llama a un pequeño programa nativo del port: `wf_render` (pasa la música y los sonidos AdLib a
-muestras), `vv_render` (gráficos, sonidos y la música Ogg a ADPCM) y `ty_render` / `pop_render` (el
-reproductor de música del propio juego). En Prince of Persia, "sin grabar" no quita la música:
+muestras), `vv_render` (gráficos, sonidos y la música Ogg a ADPCM) y `ty_render` / `pop_render` / `fb_render`
+(el reproductor de música del propio juego). En Prince of Persia, "sin grabar" no quita la música:
 la consola la sintetiza en directo, más lento. No se admiten mods ni carpetas de SDLPoP. Aquí esos programas se
 compilan a WebAssembly desde el código del port, y la página los ejecuta donde el script
 ejecutaría el nativo; el resultado es idéntico byte a byte. Se puede elegir la calidad de la
@@ -257,7 +261,7 @@ Los extractores son de [snesrev](https://github.com/snesrev) y colaboradores, ad
 [rp2040-doom](https://github.com/sylverb/rp2040-doom) (GPL-2.0); su código fuente es ese
 repositorio en el commit que indica `games/doom/game.json`, más `tools/whd_gen/`. El código
 propio de esta página es MIT (`LICENSE`). Los scripts y programas de Another World,
-Wolfenstein 3D, VVVVVV, Tyrian y Prince of Persia son de landsat77, con la licencia de cada port; `vv_levels.bin` contiene
+Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia y Flashback son de landsat77, con la licencia de cada port; `vv_levels.bin` contiene
 datos de niveles de VVVVVV (Terry Cavanagh, VVVVVV Source Code License v1.0, no comercial).
 [Pyodide](https://github.com/pyodide/pyodide)
 (MPL 2.0) se incluye sin modificar. Sin relación con Nintendo ni id Software; usa juegos de

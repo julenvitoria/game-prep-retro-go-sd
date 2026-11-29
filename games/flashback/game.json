@@ -1,0 +1,103 @@
+{
+  "id": "flashback",
+  "kind": "folder",
+  "name": "Flashback",
+  "port": "https://github.com/landsat77/flashback-gnw",
+  "port_commit": "648d93a7655a54e2c4ae01b5aa5749cd71ea647d",
+  "core_repo": "https://github.com/landsat77/flashback-gnw",
+  "core_commit": "648d93a7655a54e2c4ae01b5aa5749cd71ea647d",
+  "sha1": {},
+  "packages": [],
+  "cwd": "tools",
+  "dirs": [
+    "tools",
+    "tools/game"
+  ],
+  "files": [
+    "tools/fb_pack.py",
+    "tools/fb_render.wasm"
+  ],
+  "folder": {
+    "dir": "game",
+    "needs": "LEVEL1.MAP",
+    "quiet": true,
+    "inside": "DATA",
+    "takes": "^[^/]+$"
+  },
+  "steps": [
+    {
+      "python": [
+        "fb_pack.py",
+        "Flashback.fb",
+        "game",
+        "--renderer",
+        "fb_render.wasm"
+      ],
+      "tools": [
+        "fb_render.wasm"
+      ],
+      "out": "Flashback.fb"
+    }
+  ],
+  "options": [
+    {
+      "id": "music",
+      "label": "wfMusic",
+      "default": "pcm11",
+      "choices": [
+        {
+          "id": "pcm11",
+          "args": [],
+          "text": "fbMusic_pcm11"
+        },
+        {
+          "id": "pcm22",
+          "args": [
+            "--music-rate",
+            "22050"
+          ],
+          "text": "fbMusic_pcm22"
+        },
+        {
+          "id": "adpcm11",
+          "args": [
+            "--music-codec",
+            "adpcm"
+          ],
+          "text": "fbMusic_adpcm11"
+        },
+        {
+          "id": "adpcm22",
+          "args": [
+            "--music-rate",
+            "22050",
+            "--music-codec",
+            "adpcm"
+          ],
+          "text": "fbMusic_adpcm22"
+        },
+        {
+          "id": "none",
+          "args": [
+            "--no-music"
+          ],
+          "text": "fbMusic_none"
+        }
+      ]
+    }
+  ],
+  "output": "Flashback.fb",
+  "sd_path": "/homebrews/Flashback.fb",
+  "also": [
+    "/homebrews/Flashback.bin"
+  ],
+  "ui": {
+    "button": "generateFb",
+    "reading": "readingWf",
+    "working": "packingFb",
+    "romStep": "stepFb",
+    "any": "fbAny",
+    "label": "fbLabel"
+  },
+  "renderer_sources_sha256": "05e4867aaea56d00d59ab8f48d1661777d44554d4cb437b0f605d7c36ccead6d"
+}
