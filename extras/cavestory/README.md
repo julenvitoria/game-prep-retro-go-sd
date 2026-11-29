@@ -8,8 +8,9 @@ downloads it from here to build `cavestory_es.nxpk`.
 
 **Credits.** Based on the French version by maxlefou; Spanish translation by Pedro Baeza, with the
 maps that failed fixed from Vagrant Traducciones' translation. Adapted and tested from start to
-end on a Raspberry Pi build of NXEngine by @Kactius, @Re_tux and julenvitoria (no further errors
-reported since). For the Game & Watch, the "ñ" that the Raspberry Pi edition had to write as "n"
+end on a Raspberry Pi build of NXEngine by @Kactius and @Re_tux (no further errors reported
+since); julenvitoria, who has built several Raspberry Pi images with them ("Plata o Roms",
+"6GoldenCoins") and keeps in touch with them, only brought it here. For the Game & Watch, the "ñ" that the Raspberry Pi edition had to write as "n"
 were restored (44 words; the game's font on the Game & Watch has it), and four unused files of
 the original data folder were left out. Scripts are byte-for-byte the same length as before:
 only letters changed, never script commands.
@@ -30,8 +31,10 @@ generar `cavestory_es.nxpk`.
 
 **Créditos.** Basada en la versión francesa de maxlefou; traducción al español de Pedro Baeza,
 con los mapas que fallaban corregidos con la traducción de Vagrant Traducciones. Adaptada y
-probada de principio a fin en una versión de NXEngine para Raspberry Pi por @Kactius, @Re_tux y
-julenvitoria (sin más reportes de errores desde entonces). Para la Game & Watch se han recuperado
+probada de principio a fin en una versión de NXEngine para Raspberry Pi por @Kactius y @Re_tux
+(sin más reportes de errores desde entonces); julenvitoria, que ha hecho varias imágenes de
+Raspberry Pi junto a ellos («Plata o Roms», «6GoldenCoins») y sigue en contacto con ellos, solo
+la ha traído aquí. Para la Game & Watch se han recuperado
 las «ñ» que la edición de Raspberry Pi tuvo que escribir como «n» (44 palabras; la fuente del
 juego en la Game & Watch la tiene) y se han quitado cuatro archivos sin uso de la carpeta data
 original. Los guiones ocupan exactamente lo mismo que antes: solo cambian letras, nunca comandos.
