@@ -92,7 +92,7 @@ export default {
   "up_smw": "你的 Super Mario World ROM，美版（.sfc / .smc）",
   "up_zelda3": "你的 Zelda: A Link to the Past ROM，美版（.sfc / .smc）。可选：翻译版 ROM 或翻译补丁，用于更多语言",
   "up_doom": "游戏的 IWAD：doom1.wad（共享版）、doom.wad、doom2.wad 等",
-  "up_neogeo": "游戏的 Neo Geo 转储（.gno，用 gngeo --dump 生成）",
+  "up_neogeo": "用原版 GnGeo 模拟器生成的游戏转储（.gno，用 gngeo --dump）",
   "up_anotherworld": "PC DOS 版的 MEMLIST.BIN 以及 BANK01 到 BANK0D 的文件，一起选择或放在 .zip 中",
   "up_openlara": "Tomb Raider 1 PC 版 DATA 文件夹中的 .PHD 关卡，一起选择或放在 .zip 中（游戏原本的 zip 也可以）",
   "generateWf": "生成 Wolf3D.wf",

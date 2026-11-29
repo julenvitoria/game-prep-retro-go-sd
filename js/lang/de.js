@@ -92,7 +92,7 @@ export default {
   "up_smw": "Deine ROM von Super Mario World, USA-Version (.sfc / .smc)",
   "up_zelda3": "Deine ROM von Zelda: A Link to the Past, USA-Version (.sfc / .smc). Optional: übersetzte ROMs oder Übersetzungspatches für weitere Sprachen",
   "up_doom": "Das IWAD des Spiels: doom1.wad (Shareware), doom.wad, doom2.wad usw.",
-  "up_neogeo": "Ein Neo Geo-Dump (.gno, erstellt mit gngeo --dump)",
+  "up_neogeo": "Ein Dump des Spiels, erstellt mit dem ursprünglichen GnGeo-Emulator (.gno, mit gngeo --dump)",
   "up_anotherworld": "MEMLIST.BIN und die Dateien BANK01 bis BANK0D der PC-DOS-Version, zusammen oder in einem .zip",
   "up_openlara": "Die .PHD-Level aus dem DATA-Ordner von Tomb Raider 1 für PC, zusammen oder in einem .zip (das .zip des Spiels so, wie es ist, geht auch)",
   "generateWf": "Wolf3D.wf erstellen",
