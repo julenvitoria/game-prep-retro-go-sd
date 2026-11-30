@@ -3,10 +3,10 @@
   "kind": "processor",
   "name": "EarthBound",
   "port": "https://github.com/BrianPugh/retro-go-sd-earthbound",
-  "port_tag": "",
-  "port_commit": "",
+  "port_tag": "v0.1.4",
+  "port_commit": "1b42a1bb385c93741cc322ffc5a692ccbaaa319d",
   "core_repo": "https://github.com/BrianPugh/earthbound.git",
-  "core_commit": "",
+  "core_commit": "4802d3dc347e739a5daec7141601b05a500bb125",
   "sha1": {
     "D67A8EF36EF616BC39306AA1B486E1BD3047815A": "EarthBound (USA)"
   },
@@ -33,5 +33,7 @@
   "ui": {
     "coreStep": "stepCoreEb"
   },
-  "_comment": "Built by .github/workflows/earthbound.yml from the port's latest release: port_tag/port_commit/core_commit, eb_converter.wasm and wasm_sha256 are written there."
+  "_comment": "Built by .github/workflows/earthbound.yml from the port's latest release: port_tag/port_commit/core_commit, eb_converter.wasm and wasm_sha256 are written there.",
+  "wasm_sha256": "337f216cfee2db5cb247bba080111f08b11b01bbc23c2d2d06a1ab85f57ee111",
+  "rust": "1.90.0"
 }
