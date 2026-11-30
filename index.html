@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>G&amp;W Game Prep · Retro-Go SD</title>
-<meta name="description" content="Prepare your games' data for the Game &amp; Watch Retro-Go SD ports (Super Mario World, Zelda 3, Doom, Neo Geo, Another World, Tomb Raider, Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback, Jazz Jackrabbit) from your own files, in your browser.">
+<meta name="description" content="Prepare your games' data for the Game &amp; Watch Retro-Go SD ports (Super Mario World, Zelda 3, Doom, Neo Geo, Another World, Tomb Raider, Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback, Jazz Jackrabbit, EarthBound) from your own files, in your browser.">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <style>
   /* The look of gnw-catalog (dark, Game & Watch colours): same tokens, header and cards. */
@@ -158,7 +158,10 @@
         <p id="langBad" class="err" hidden style="margin:8px 0 0"></p>
       </div>
       <div style="height:14px"></div>
-      <button class="btn btn--primary" id="goBtn"></button>
+      <div class="row">
+        <button class="btn btn--primary" id="goBtn"></button>
+        <a class="btn" id="ownLink" target="_blank" rel="noopener" hidden></a>
+      </div>
     </div>
     <p id="unknown" class="err" hidden style="margin:16px 0 0"></p>
 

@@ -65,13 +65,15 @@ function renderGames() {
     // (on a phone the table has no header row: the cell says what it is)
     let roms = `<span class="cell-label">${t("colRom")}${/^(zh|ja)/.test(document.documentElement.lang) ? "：" : ": "}</span>` + t("up_" + g.id);
     const known = Object.values(g.sha1);
-    if (known.length && g.id !== "smw" && g.id !== "zelda3") roms += `<br><span class="muted">${known.join(", ")}</span>`;
+    if (known.length && !["smw", "zelda3", "earthbound"].includes(g.id)) roms += `<br><span class="muted">${known.join(", ")}</span>`;
     if (g.languages) {
       const codes = [...new Set(Object.values(g.languages.sha1).map((v) => v[0]))];
       roms += `<br><span class="muted">${t("plusLangs", codes.map(langName).join(", "))}</span>`;
     }
     const port = g.port.replace("https://github.com/", "");
-    return `<tr><td>${g.name}<br><span class="muted">${t("via", `<a href="${g.port}">${port}</a>`, g.core_commit.slice(0, 7))}</span></td>` +
+    // (a port with its own conversion page: offered too, as the other way to make the file)
+    const own = g.page ? `<br><a class="muted" href="${g.page.url}" target="_blank" rel="noopener">${t("ownPage", g.page.by)}</a>` : "";
+    return `<tr><td>${g.name}<br><span class="muted">${t("via", `<a href="${g.port}">${port}</a>`, g.core_commit.slice(0, 7))}</span>${own}</td>` +
            `<td>${roms}</td><td><span class="muted put-at">${t("putAt")}</span><code class="path">${sdPath(g, "*").replace(/\//g, "/<wbr>")}</code></td></tr>`;
   }).join("");
 }
@@ -217,6 +219,8 @@ async function getWorker() {
   return worker;
 }
 async function preload(game) {
+  const procs = (game.steps || []).filter((s) => s.processor).map((s) => `games/${game.id}/${s.processor}`);
+  if (procs.length) { (await getWorker()).postMessage({ type: "preload", python: false, wasm: procs }); return; }
   const wasmOnly = game.steps && game.steps.every((s) => s.wasm);
   // (a packer's own programs, as WebAssembly: compiled while Python starts)
   const tools = (game.steps || []).flatMap((s) => (s.tools || []).map((x) => `games/${game.id}/${game.cwd ? game.cwd + "/" : ""}${x}`));
@@ -253,6 +257,9 @@ function showPicked() {
   $("ignored").hidden = !extra.length;
   $("ignored").textContent = extra.length ? t("ignored", extra.map((i) => i.name).join(", ")) : "";
   $("goBtn").textContent = t(ui(c.game, "button", "generate"));
+  const own = c.game.page;
+  $("ownLink").hidden = !own;
+  if (own) { $("ownLink").href = own.url; $("ownLink").textContent = t("ownPageBtn", own.by); }
   if (!lastDone) { $("goBtn").hidden = false; $("goBtn").disabled = !!lastStatus; }
   $("picked").hidden = false;
 }

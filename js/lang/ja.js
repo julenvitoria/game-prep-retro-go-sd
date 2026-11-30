@@ -167,4 +167,8 @@ export default {
   "up_jazz": "DOS 版ゲームのファイル：製品版、シェアウェア版、Holiday Hare（PANEL.000、BLOCKS.000、SPRITES.000、*.PSM…）、まとめて、または .zip で",
   "oldBrowser": "このゲームにはブラウザが古すぎます。更新してください（Chrome 137、Firefox 131、Safari 18.4 以降）。",
   "putAt": "SD カード上のファイルの置き場所：",
+  "up_earthbound": "EarthBound の ROM、北米版（.sfc / .smc）：「EarthBound (USA).sfc」",
+  "ownPage": "または {0} のページを使う",
+  "ownPageBtn": "{0} のページを開く",
+  "stepCoreEb": "自作ソフトのファイルを隣に置きます：{0}。どちらも同じ<a href=\"{1}\">リリース</a>のものを使ってください（別のリリースの .bin と .ro は起動時にクラッシュします）。",
 };

@@ -167,4 +167,8 @@ export default {
   "up_jazz": "Los archivos del juego DOS: completo, shareware o Holiday Hare (PANEL.000, BLOCKS.000, SPRITES.000, *.PSM…), a la vez o en un .zip",
   "oldBrowser": "Tu navegador es demasiado antiguo para este juego: actualízalo (Chrome 137, Firefox 131 o Safari 18.4 en adelante).",
   "putAt": "Ruta donde colocar el archivo en la tarjeta SD:",
+  "up_earthbound": "Tu ROM de EarthBound, versión USA (.sfc / .smc): «EarthBound (USA).sfc»",
+  "ownPage": "O usa la página de {0}",
+  "ownPageBtn": "Abrir la página de {0}",
+  "stepCoreEb": "Junto a él van los archivos del homebrew: {0}, los dos de la misma <a href=\"{1}\">release</a> (un .bin y un .ro de releases distintas fallan al arrancar).",
 };

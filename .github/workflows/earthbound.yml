@@ -1,0 +1,127 @@
+# EarthBound's converter: build it from the port's latest release and put it in
+# games/earthbound/ (eb_converter.wasm + the commits in game.json).
+#
+# The converter (BrianPugh/retro-go-sd-earthbound, tools/converter, MIT) is a Rust crate
+# that compiles to a zero-import WebAssembly module with the recipe that rebuilds
+# earthbound_assets.dat from the user's ROM; it checks the ROM's SHA-1 and the .dat's
+# SHA-256 itself. It is built here from source, with the Rust version the port's own CI
+# pins, rather than copied as a binary.
+#
+# The .dat must match the EarthBound.bin / earthbound.ro of the same release, and the
+# catalog offers the latest release: so this follows the latest one. Every Monday it looks
+# for a new release (and rebuilds only then); by hand or when this file, processor.js or
+# its test change, it always rebuilds. Before anything is committed, processor.js (the
+# page's host) is run on a module built around the port's synthetic ROM and must make the
+# expected file byte for byte, and refuse a changed ROM.
+name: EarthBound converter
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/earthbound.yml", "processor.js", "tools/test_processor.js"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: earthbound
+  cancel-in-progress: false
+
+env:
+  PORT: BrianPugh/retro-go-sd-earthbound
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Latest release of the port
+        id: rel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/$PORT/releases/latest" -q .tag_name)
+          have=$(jq -r '.port_tag // ""' games/earthbound/game.json)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$tag" = "$have" ] && [ -f games/earthbound/eb_converter.wasm ]; then
+            echo "build=no" >> "$GITHUB_OUTPUT"; echo "Already at $tag."
+          else
+            echo "build=yes" >> "$GITHUB_OUTPUT"; echo "Building $tag (have: ${have:-none})."
+          fi
+
+      - name: Get the port at that release
+        if: steps.rel.outputs.build == 'yes'
+        run: |
+          git clone -q --depth 1 --branch "${{ steps.rel.outputs.tag }}" "https://github.com/$PORT" "$RUNNER_TEMP/eb"
+          rust=$(grep -oP 'RUST_VERSION:\s*\K[0-9.]+' "$RUNNER_TEMP/eb/.github/workflows/ci.yml" || echo 1.90.0)
+          echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+
+      - name: Install Rust (the version the port's CI pins)
+        if: steps.rel.outputs.build == 'yes'
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32-unknown-unknown
+          rustup default "$RUST_VERSION"
+          rustc --version
+
+      - uses: actions/setup-node@v4
+        if: steps.rel.outputs.build == 'yes'
+        with:
+          node-version: "20"
+
+      - name: Build and check the converter
+        if: steps.rel.outputs.build == 'yes'
+        # (from tools/converter: its .cargo/config.toml caps the module's memory)
+        working-directory: ${{ runner.temp }}/eb/tools/converter
+        run: |
+          cargo build --release --locked --target wasm32-unknown-unknown --lib
+          node verify.mjs target/wasm32-unknown-unknown/release/eb_converter.wasm
+          # this page's host, on a module built around the synthetic ROM
+          cargo run -q --locked --example synth -- target/synth-data
+          EB_RECIPE=target/synth-data/recipe.bin cargo build --release --locked \
+            --target wasm32-unknown-unknown --lib --target-dir target/synth
+          node "$GITHUB_WORKSPACE/tools/test_processor.js" \
+            target/synth/wasm32-unknown-unknown/release/eb_converter.wasm \
+            target/synth-data/rom.sfc target/synth-data/expected.dat
+
+      - name: Put it in games/earthbound/
+        if: steps.rel.outputs.build == 'yes'
+        run: |
+          eb="$RUNNER_TEMP/eb"
+          cp "$eb/tools/converter/target/wasm32-unknown-unknown/release/eb_converter.wasm" games/earthbound/
+          cp "$eb/LICENSE-MIT" games/earthbound/LICENSE.txt
+          python3 - "$eb" "${{ steps.rel.outputs.tag }}" <<'PY'
+          import hashlib, json, subprocess, sys
+          eb, tag = sys.argv[1], sys.argv[2]
+          git = lambda *a: subprocess.check_output(["git", "-C", eb, *a], text=True).strip()
+          p = "games/earthbound/game.json"
+          g = json.load(open(p, encoding="utf-8"))
+          g["port_tag"] = tag
+          g["port_commit"] = git("rev-parse", "HEAD")
+          g["core_commit"] = git("ls-tree", "HEAD", "external/earthbound").split()[2]
+          g["wasm_sha256"] = hashlib.sha256(open("games/earthbound/eb_converter.wasm", "rb").read()).hexdigest()
+          g["rust"] = subprocess.check_output(["rustc", "--version"], text=True).split()[1]
+          # the ROM the port's manifest declares (its converter checks the same SHA-1)
+          spec = json.load(open(f"{eb}/gwrg.json", encoding="utf-8"))
+          sha1 = [i.get("sha1") for i in spec.get("tool", {}).get("inputs", []) if i.get("sha1")]
+          if sha1:
+              g["sha1"] = {sha1[0].upper(): "EarthBound (USA)"}
+          out_max = spec.get("tool", {}).get("maxOutputBytes")
+          if out_max:
+              g["steps"][0]["maxOutputBytes"] = out_max
+          open(p, "w", encoding="utf-8").write(json.dumps(g, ensure_ascii=False, indent=2) + "\n")
+          print(json.dumps({k: g[k] for k in ("port_tag", "port_commit", "core_commit", "wasm_sha256", "rust", "sha1")}, indent=2))
+          PY
+
+      - name: Commit if something changed
+        if: steps.rel.outputs.build == 'yes'
+        run: |
+          git add games/earthbound
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "EarthBound: converter of ${{ steps.rel.outputs.tag }}"
+          git pull -q --rebase && git push

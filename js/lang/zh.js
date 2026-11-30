@@ -167,4 +167,8 @@ export default {
   "up_jazz": "DOS 游戏的文件：完整版、共享版或 Holiday Hare（PANEL.000、BLOCKS.000、SPRITES.000、*.PSM…），一起选择或放在 .zip 中",
   "oldBrowser": "你的浏览器对这个游戏来说太旧了：请更新（Chrome 137、Firefox 131 或 Safari 18.4 及以上）。",
   "putAt": "文件在 SD 卡上的存放路径：",
+  "up_earthbound": "你的 EarthBound ROM，美版（.sfc / .smc）：“EarthBound (USA).sfc”",
+  "ownPage": "或使用 {0} 的页面",
+  "ownPageBtn": "打开 {0} 的页面",
+  "stepCoreEb": "自制程序的文件放在旁边：{0}，两者须来自同一个<a href=\"{1}\">发布版本</a>（不同版本的 .bin 和 .ro 会在启动时崩溃）。",
 };

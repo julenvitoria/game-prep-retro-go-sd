@@ -4,6 +4,8 @@
  *                                       compile its WebAssembly ahead of time (python: false,
  *                                       a game without Python: Tomb Raider)
  *      {type: "run", gid, rom: ArrayBuffer, langs: [{code, rom: ArrayBuffer}], stem, parts, args}
+ *      (a game whose step is a "processor", EarthBound's: its WebAssembly converter, run by
+ *      processor.js, without Python)
  *      (parts: [{name, data}], the files of a game made of several, e.g. Another World's)
  *      (args: the chosen options' arguments, added to the game's Python step, e.g. --music 22050)
  *      (stem: the input's name without extension, for a game whose output is "{stem}.whd")
@@ -22,7 +24,7 @@ const PYODIDE_URLS = [
   `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
 ];
 
-importScripts("wasi.js", "zipw.js");
+importScripts("wasi.js", "zipw.js", "processor.js");
 
 let ready = null;           // the Python being started (a promise), shared by preload and run
 let running = false;        // status messages only while a run is on
@@ -196,9 +198,29 @@ async function runWasmOnly(m, base, parts) {
   return { name: m.output, data: result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength) };
 }
 
+// A game whose converter is a gwrg-dist-spec processor module (EarthBound's): the ROM in,
+// its file out, no Python. The ROM goes without a copier header (the module wants it bare).
+async function runProcessorGame(m, base, rom) {
+  status("loadingFiles");
+  const step = m.steps[0];
+  const mod = await wasmModule(base + step.processor);
+  let data = new Uint8Array(rom);
+  if ((data.length & 0xfffff) === 0x200) data = data.subarray(0x200);
+  status("extracting");
+  const { outputs, warnings } = await runProcessor(mod, [data], {
+    maxOutputBytes: step.maxOutputBytes, expected: [step.out],
+    onStage: (i, n, name) => logLine(`[${i + 1}/${n}] ${name}`),
+  });
+  for (const w of warnings) logLine(`warning: ${w}`);
+  flushLog();
+  const out = outputs[0].data;
+  return { name: m.output, data: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
+}
+
 async function run(gid, rom, langs, stem, parts, args) {
   const base = `games/${gid}/`;
   const m = await (await fetch(base + "game.json", { cache: "no-cache" })).json();
+  if (m.steps && m.steps.every((s) => s.processor)) return runProcessorGame(m, base, rom);
   if (m.steps && m.steps.every((s) => s.wasm)) return runWasmOnly(m, base, parts);
   const py = await start();
   if (m.steps) return runSteps(py, m, base, rom, stem, parts, args);

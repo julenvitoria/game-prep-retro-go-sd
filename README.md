@@ -20,6 +20,19 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | Prince of Persia | [prince-of-persia-gnw](https://github.com/landsat77/prince-of-persia-gnw) | the DOS game's files (`PRINCE.DAT`, `KID.DAT`, `LEVELS.DAT`…; together, or a `.zip`) | `/homebrews/PrinceOfPersia.pop` |
 | Flashback | [flashback-gnw](https://github.com/landsat77/flashback-gnw) | the DOS game's `DATA` folder (its files, or the game's `.zip`: only its `DATA` folder is taken) | `/homebrews/Flashback.fb` |
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | the DOS game's files (full game, shareware or Holiday Hare; together, or a `.zip`) | `/homebrews/Jazz.jj` |
+| EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
+
+### EarthBound
+
+Brian Pugh's port ships its own converter: a Rust crate (`tools/converter`, MIT) that compiles
+to a zero-import WebAssembly module with a recipe that rebuilds `earthbound_assets.dat` from the
+ROM byte for byte, checking the ROM's SHA-1 and the result's SHA-256 itself. This page runs that
+module (`processor.js`, gwrg-dist-spec's processor ABI, modelled on the port's own host) instead
+of Python. `.github/workflows/earthbound.yml` builds it from the port's latest release, with the
+Rust version the port's CI pins, and records the commits in `games/earthbound/game.json`: the
+`.dat` must match that release's `EarthBound.bin` and `earthbound.ro`. It checks for a new release
+every Monday. The port's own page, https://brianpugh.github.io/retro-go-sd-earthbound/, does the
+same and is linked from the game's card.
 
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback and Jazz Jackrabbit
 
@@ -200,6 +213,20 @@ incluye ningún dato de los juegos.
 | Prince of Persia | [prince-of-persia-gnw](https://github.com/landsat77/prince-of-persia-gnw) | los archivos del juego DOS (`PRINCE.DAT`, `KID.DAT`, `LEVELS.DAT`…; a la vez, o en un `.zip`) | `/homebrews/PrinceOfPersia.pop` |
 | Flashback | [flashback-gnw](https://github.com/landsat77/flashback-gnw) | la carpeta `DATA` del juego DOS (sus archivos, o el `.zip` del juego: solo se toma su carpeta `DATA`) | `/homebrews/Flashback.fb` |
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | los archivos del juego DOS (completo, shareware o Holiday Hare; a la vez, o en un `.zip`) | `/homebrews/Jazz.jj` |
+| EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
+
+### EarthBound
+
+El port de Brian Pugh trae su propio conversor: un crate de Rust (`tools/converter`, MIT) que se
+compila a un módulo WebAssembly sin importaciones, con una receta que rehace
+`earthbound_assets.dat` a partir de la ROM byte a byte y comprueba él mismo el SHA-1 de la ROM y
+el SHA-256 del resultado. Esta página ejecuta ese módulo (`processor.js`, la ABI de procesadores
+de gwrg-dist-spec, basado en el host del propio port) en lugar de Python.
+`.github/workflows/earthbound.yml` lo compila desde la última release del port, con la versión
+de Rust que fija su CI, y anota los commits en `games/earthbound/game.json`: el `.dat` tiene que
+ir con el `EarthBound.bin` y el `earthbound.ro` de esa misma release. Busca releases nuevas cada
+lunes. La página del propio port, https://brianpugh.github.io/retro-go-sd-earthbound/, hace lo
+mismo y está enlazada desde la ficha del juego.
 
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit
 

@@ -167,4 +167,8 @@ export default {
   "up_jazz": "DOS 게임 파일: 정식판, 셰어웨어판 또는 Holiday Hare(PANEL.000, BLOCKS.000, SPRITES.000, *.PSM…), 한꺼번에 또는 .zip으로",
   "oldBrowser": "이 게임에는 브라우저가 너무 오래되었습니다. 업데이트하세요(Chrome 137, Firefox 131, Safari 18.4 이상).",
   "putAt": "SD 카드에서 파일을 둘 위치:",
+  "up_earthbound": "EarthBound ROM, 북미판(.sfc / .smc): \"EarthBound (USA).sfc\"",
+  "ownPage": "또는 {0}의 페이지 사용",
+  "ownPageBtn": "{0}의 페이지 열기",
+  "stepCoreEb": "홈브루 파일을 옆에 둡니다: {0}. 둘 다 같은 <a href=\"{1}\">릴리스</a>의 것이어야 합니다(다른 릴리스의 .bin과 .ro는 실행 시 멈춥니다).",
 };
