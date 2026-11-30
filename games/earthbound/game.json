@@ -16,8 +16,8 @@
   "steps": [
     {
       "processor": "eb_converter.wasm",
-      "out": "earthbound_assets.dat",
-      "maxOutputBytes": 8388608
+      "out": "assets",
+      "maxOutputBytes": 3932160
     }
   ],
   "output": "earthbound_assets.dat",

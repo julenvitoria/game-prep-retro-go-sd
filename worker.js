@@ -200,6 +200,7 @@ async function runWasmOnly(m, base, parts) {
 
 // A game whose converter is a gwrg-dist-spec processor module (EarthBound's): the ROM in,
 // its file out, no Python. The ROM goes without a copier header (the module wants it bare).
+// step.out is the module's own name for its output ("assets"); it is saved as m.output.
 async function runProcessorGame(m, base, rom) {
   status("loadingFiles");
   const step = m.steps[0];

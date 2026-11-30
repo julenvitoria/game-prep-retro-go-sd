@@ -109,9 +109,12 @@ jobs:
           sha1 = [i.get("sha1") for i in spec.get("tool", {}).get("inputs", []) if i.get("sha1")]
           if sha1:
               g["sha1"] = {sha1[0].upper(): "EarthBound (USA)"}
-          out_max = spec.get("tool", {}).get("maxOutputBytes")
-          if out_max:
-              g["steps"][0]["maxOutputBytes"] = out_max
+          # its output: the id the module names it by, the file it is saved as, its ceiling
+          out = spec["tool"]["outputs"][0]
+          g["steps"][0]["out"] = out["id"]
+          g["output"] = out["filename"]
+          g["sd_path"] = "/homebrews/" + out["filename"]
+          g["steps"][0]["maxOutputBytes"] = out.get("maxBytes") or spec["tool"].get("maxOutputBytes")
           open(p, "w", encoding="utf-8").write(json.dumps(g, ensure_ascii=False, indent=2) + "\n")
           print(json.dumps({k: g[k] for k in ("port_tag", "port_commit", "core_commit", "wasm_sha256", "rust", "sha1")}, indent=2))
           PY

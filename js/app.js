@@ -102,7 +102,20 @@ async function pick(fileList) {
   current = null;
   if (!(window.crypto && crypto.subtle)) { $("unknown").textContent = t("noCrypto"); $("unknown").hidden = false; return; }
   // A game made of several files (Another World's DOS folder): chosen together, or in a .zip
-  const loose = await Promise.all(files.map(async (f) => ({ name: f.name, rom: await f.arrayBuffer() })));
+  let loose = await Promise.all(files.map(async (f) => ({ name: f.name, rom: await f.arrayBuffer() })));
+  // A cartridge ROM in a .zip (as ROM sets keep them: "EarthBound (USA).zip"): its .sfc / .smc
+  // taken out, so it is told by its SHA-1 like a loose one. (A .zip with no such file is left
+  // as it is, for the games that take a .zip: Another World's, VVVVVV's data.zip...)
+  const romIn = (n) => /\.(sfc|smc)$/i.test(n);
+  loose = (await Promise.all(loose.map(async (it) => {
+    if (!isZipName(it.name)) return [it];
+    let has = false;
+    await unzip(it.rom, (n) => { if (romIn(n)) has = true; return false; }).catch(() => {});
+    if (!has) return [it];
+    const roms = await unzip(it.rom, (n) => romIn(n)).catch(() => []);
+    return roms.length ? roms.map((e) => ({ name: e.name.split("/").pop(),
+      rom: e.data.buffer.slice(e.data.byteOffset, e.data.byteOffset + e.data.byteLength) })) : [it];
+  }))).flat();
   // A game whose packer takes a .zip as it is (VVVVVV's data.zip): told by the names in it
   for (const g of games.filter((x) => x.zip)) {
     for (const it of loose.filter((x) => isZipName(x.name))) {
