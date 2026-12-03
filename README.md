@@ -1,6 +1,8 @@
 # G&W Game Prep · Retro-Go SD
 
-**Open it: <https://julenvitoria.github.io/game-prep-retro-go-sd/>** · [Español](#español)
+*[Leer en español](#español)*
+
+**Open it: <https://julenvitoria.github.io/game-prep-retro-go-sd/>**
 
 Some Game & Watch ports for sylverb's Retro-Go SD firmware need a file made from the
 original game's ROM or WAD. This page makes it from **your own** file, in your browser: it is
