@@ -25,83 +25,6 @@ incluye ningún dato de los juegos.
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | los archivos del juego DOS (completo, shareware o Holiday Hare; a la vez, o en un `.zip`) | `/homebrews/Jazz.jj` |
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
 
-### EarthBound
-
-El port de Brian Pugh trae su propio conversor: un crate de Rust (`tools/converter`, MIT) que se
-compila a un módulo WebAssembly sin importaciones, con una receta que rehace
-`earthbound_assets.dat` a partir de la ROM byte a byte y comprueba él mismo el SHA-1 de la ROM y
-el SHA-256 del resultado. Esta página ejecuta ese módulo (`processor.js`, la ABI de procesadores
-de gwrg-dist-spec, basado en el host del propio port) en lugar de Python.
-`.github/workflows/earthbound.yml` lo compila desde la última release del port, con la versión
-de Rust que fija su CI, y anota los commits en `games/earthbound/game.json`: el `.dat` tiene que
-ir con el `EarthBound.bin` y el `earthbound.ro` de esa misma release. Busca releases nuevas cada
-lunes. La página del propio port, https://brianpugh.github.io/retro-go-sd-earthbound/, hace lo
-mismo y está enlazada desde la ficha del juego.
-
-### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit
-
-Estos ports empaquetan los datos con un script de Python (`wf_pack.py`, `vv_pack.py`) que
-llama a un pequeño programa nativo del port: `wf_render` (pasa la música y los sonidos AdLib a
-muestras), `vv_render` (gráficos, sonidos y la música Ogg a ADPCM) y `ty_render` / `pop_render` / `fb_render` /
-`jj_render` (el reproductor de música del propio juego). Jazz Jackrabbit necesita un navegador de
-2025 en adelante (Chrome 137, Firefox 131, Safari 18.4). En Prince of Persia, "sin grabar" no quita la música:
-la consola la sintetiza en directo, más lento. No se admiten mods ni carpetas de SDLPoP. Aquí esos programas se
-compilan a WebAssembly desde el código del port, y la página los ejecuta donde el script
-ejecutaría el nativo; el resultado es idéntico byte a byte. Se puede elegir la calidad de la
-música, como en los scripts. El pack de VVVVVV lleva además las tablas de niveles del port
-(`vv_levels.bin`), que tienen que coincidir con el `VVVVVV.bin`: usa el de la última release.
-
-### Tomb Raider
-
-El port de OpenLara juega niveles empaquetados para GBA (`.PKD`). Su `scripts/phd_to_pkd.py`
-descarga el empaquetador del propio OpenLara (C++) desde su `master`, lo adapta a Unix y lo
-ejecuta sobre los `DATA/*.PHD` del juego. Aquí `tools/phd_packer/prepare.py` ejecuta las
-mismas `fetch_sources()` y `write_port_files()` de ese script, fijadas a un commit de
-OpenLara, y `tools/phd_packer/build.sh` compila el resultado a WebAssembly (la página no
-necesita Python). La página devuelve un `.zip` con una carpeta `openlara/` de archivos
-`.PKD`. No se crean aquí: las cinemáticas (FMV, necesitan ffmpeg; el juego se salta las que
-faltan), `TITLE.SCR` y `TRACKS.AD4` (se sacan de los datos de GBA de OpenLara, como dice el
-README del port). Comprobado byte a byte contra el empaquetador nativo con los 21 niveles de
-la versión PC DOS; tarda alrededor de un segundo. La comprobación mensual también avisa
-cuando el `master` de OpenLara ha avanzado más allá del commit fijado.
-
-### Another World
-
-El port lee los datos del juego directamente desde la flash, como un único paquete que hace
-su `tools/aw_pack.py` con los archivos de la versión PC DOS (`MEMLIST.BIN`,
-`BANK01`…`BANK0D`). Elige los archivos a la vez, o un `.zip` de la carpeta del juego (la
-página coge los que necesita, a cualquier profundidad); crea `AnotherWorld.aw`, que va junto
-a `AnotherWorld.bin`.
-
-### Neo Geo
-
-El core de Neo Geo lee el `.gno` directamente desde la flash, así que sus gráficos tienen
-que ir sin comprimir (XIP); los `.gno` clásicos de `gngeo --dump` los comprimen. La página
-ejecuta sobre el volcado el `tools/make_gno_xip.py` del port, sin meter la BIOS (el core la
-toma de `/bios/neogeo/`), y mantiene el nombre. Los `.zip` de MAME sin cifrar y los `.neo` no
-necesitan conversión y van tal cual en `/roms/neogeo/`; los juegos cifrados necesitan antes el
-`decrypt_neogeo_zip` del port (en C), que la página aún no hace.
-
-### Doom
-
-El core de Doom usa archivos `.whd`, que se generan desde el IWAD del juego igual que con el
-`make convert` del port: primero `wadwide.py` y después `whd_gen`, este compilado a
-WebAssembly. El nombre de salida sale del de entrada (`doom2.wad` → `doom2.whd`). Un IWAD
-que el port no tiene en su lista se convierte según su primer mapa, con un aviso; un PWAD
-(un mod) se rechaza. Comprobado byte a byte contra `make convert` con el shareware, Doom 1.9
-y Doom II; Plutonia y TNT los rechaza el propio `whd_gen`, también en nativo.
-
-### Zelda 3 en más idiomas
-
-El port de Zelda 3 puede cambiar de idioma en su menú PAUSE/SET, con los idiomas que lleve
-su `zelda3_assets.dat`. Elige a la vez la ROM USA **y** las ROMs traducidas: la página añade
-el texto y la fuente de cada una (alemán, francés, francés de Canadá, inglés europeo, y las
-traducciones de romhacking.net al español, polaco, portugués, neerlandés, sueco y English
-Redux; cada una reconocida por su SHA-1, la lista que trae el propio extractor). Una
-traducción también se puede añadir como parche (`.ips`, `.bps`, `.ups`, o el `.zip` en que
-viene): la página lo aplica a la ROM USA, con y sin cabecera de copión, y usa el resultado
-si su SHA-1 está en esa lista.
-
 ## Cómo usarla
 
 1. Instala el port desde su release (por ejemplo `/homebrews/Super Mario World.bin`).
@@ -111,24 +34,35 @@ si su SHA-1 está en esa lista.
    sin conexión.
 4. Cópialo donde indica la página en la tarjeta SD. La ROM no hace falta en la tarjeta.
 
-## Cómo funciona
+## Notas por juego
 
-La página ejecuta el extractor de cada port, la herramienta en Python que lanza su `make`,
-sin modificar, con [Pyodide](https://pyodide.org) (Python compilado para el navegador),
-así que el archivo es el mismo que genera una compilación del port. La herramienta de cada
-juego se copia en `games/<id>/` desde un commit concreto del port (el de su release),
-que queda anotado en `game.json`. Los detalles técnicos están en la parte en inglés.
+- **EarthBound:** lo genera el conversor del propio port, así que el `.dat` va con la última
+  release del port. La página del port, <https://brianpugh.github.io/retro-go-sd-earthbound/>,
+  hace lo mismo y está enlazada desde la ficha del juego.
+- **Zelda 3 en más idiomas:** elige a la vez la ROM USA **y** las ROMs traducidas (o sus
+  parches `.ips` / `.bps` / `.ups`). El `.dat` lleva entonces todos los idiomas, y se cambia
+  en el menú PAUSE/SET del juego. Alemán, francés, francés de Canadá, inglés europeo, y las
+  traducciones de romhacking.net al español, polaco, portugués, neerlandés, sueco y English Redux.
+- **Doom:** el archivo mantiene el nombre del WAD (`doom2.wad` → `doom2.whd`). Un IWAD que el
+  port no tiene en su lista se convierte con un aviso; los mods (PWAD) se rechazan. Plutonia y
+  TNT no se convierten, tampoco en nativo.
+- **Neo Geo:** solo para archivos de `gngeo --dump`. Los `.zip` de MAME sin cifrar y los
+  `.neo` van tal cual en `/roms/neogeo/`; los juegos cifrados aún no se admiten. La BIOS va en
+  `/bios/neogeo/`.
+- **Another World:** elige los archivos a la vez, o el `.zip` del juego. `AnotherWorld.aw` va
+  junto a `AnotherWorld.bin`.
+- **Tomb Raider:** sale un `.zip` con una carpeta `openlara/` de niveles. Las cinemáticas,
+  `TITLE.SCR` y `TRACKS.AD4` no se crean aquí (mira el README del port).
+- **Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit:** la página
+  ofrece las opciones de música de los scripts de cada port. El pack de VVVVVV tiene que ir con
+  el `VVVVVV.bin` que uses: coge la última release del port. Prince of Persia: no se admiten
+  mods ni carpetas de SDLPoP; sin música grabada, la consola la sintetiza en directo, más
+  lento. Jazz Jackrabbit necesita un navegador de 2025 en adelante (Chrome 137, Firefox 131,
+  Safari 18.4).
 
-## Créditos y licencia
+## Más
 
-Los extractores son de [snesrev](https://github.com/snesrev) y colaboradores, adaptados por
-[sylverb](https://github.com/sylverb) para la Game & Watch, con licencia MIT (cada
-`games/<id>/LICENSE.txt`). `games/doom/whd_gen.wasm` se compila desde
-[rp2040-doom](https://github.com/sylverb/rp2040-doom) (GPL-2.0); su código fuente es ese
-repositorio en el commit que indica `games/doom/game.json`, más `tools/whd_gen/`. El código
-propio de esta página es MIT (`LICENSE`). Los scripts y programas de Another World,
-Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit son de landsat77, con la licencia de cada port; `vv_levels.bin` contiene
-datos de niveles de VVVVVV (Terry Cavanagh, VVVVVV Source Code License v1.0, no comercial).
-[Pyodide](https://github.com/pyodide/pyodide)
-(MPL 2.0) se incluye sin modificar. Sin relación con Nintendo ni id Software; usa juegos de
-tu propiedad.
+- [Cómo funciona](docs/how-it-works.es.md): cómo ejecuta la página la herramienta de cada
+  port, juego por juego, y cómo se mantiene al día.
+- [Créditos y licencia](docs/credits.es.md). El código propio de esta página es MIT. Sin
+  relación con Nintendo ni id Software; usa juegos de tu propiedad.

@@ -1,0 +1,29 @@
+# Créditos y licencia
+
+*[Read in English](credits.md) · [Volver al README](../README.es.md)*
+
+`games/openlara/phd_packer.wasm` es el empaquetador de OpenLara de Timur "XProger" Gagiev
+(BSD-2-Clause, `games/openlara/LICENSE-OpenLara.txt`) con los parches del port; su código
+fuente es OpenLara en el commit que indica `game.json`, más `tools/phd_packer/`.
+El `aw_pack.py` de Another World es de landsat77 (con la licencia de su port,
+`games/anotherworld/LICENSE.txt`). `wf_pack.py` y `wf_render` de Wolfenstein 3D son de
+landsat77 (GPL-2.0, `games/wolf3d/LICENSE.txt`); el código de `wf_render.wasm` es el port en
+el commit que indica `game.json`. `vv_pack.py`, `vv_render` y la fuente de VVVVVV son de
+landsat77, y `vv_levels.bin` contiene datos de niveles de VVVVVV de Terry Cavanagh, con la
+VVVVVV Source Code License v1.0 (no comercial; `games/vvvvvv/LICENSE.txt`).
+`ty_pack.py` y `ty_render` de Tyrian son el port de OpenTyrian de landsat77 (GPL-2.0,
+`games/tyrian/LICENSE.txt`); los datos de Tyrian son gratuitos y no se incluyen.
+`pop_pack.py` y `pop_render` de Prince of Persia son el port de SDLPoP de landsat77 (GPL-3.0,
+`games/prince/LICENSE.txt`). `fb_pack.py` y `fb_render` de Flashback son el port de
+REminiscence de landsat77 (con su licencia, `games/flashback/LICENSE.txt`). `jj_pack.py` y
+`jj_render` de Jazz Jackrabbit son el port de OpenJazz con libxmp de landsat77
+(`games/jazz/LICENSE.txt`).
+
+Los extractores de SNES son de [snesrev](https://github.com/snesrev) y colaboradores,
+adaptados por [sylverb](https://github.com/sylverb) para la Game & Watch, con licencia MIT
+(cada `games/<id>/LICENSE.txt`). El conversor de EarthBound viene del port de Brian Pugh (MIT, `games/earthbound/LICENSE.txt`).
+`games/doom/whd_gen.wasm` se compila desde [rp2040-doom](https://github.com/sylverb/rp2040-doom)
+(GPL-2.0, `games/doom/LICENSE.txt`); su código fuente es ese repositorio en el commit que
+indica `games/doom/game.json`, más `tools/whd_gen/`. El código propio de esta página es MIT
+(`LICENSE`). [Pyodide](https://github.com/pyodide/pyodide) (MPL 2.0) se incluye sin
+modificar. Sin relación con Nintendo ni id Software; usa juegos de tu propiedad.
