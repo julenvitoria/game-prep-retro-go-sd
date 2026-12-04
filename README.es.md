@@ -28,7 +28,9 @@ incluye ningún dato de los juegos.
 ## Cómo usarla
 
 1. Instala el port desde su release (por ejemplo `/homebrews/Super Mario World.bin`).
-2. Abre la página y arrastra tu ROM. Reconoce el juego por la huella SHA-1 de la ROM.
+2. Abre la página y arrastra tu ROM o los archivos del juego, sueltos o en un `.zip` (incluso
+   un `.zip` dentro de otro): busca dentro lo que necesita cada juego y reconoce el juego por
+   ello.
 3. Pulsa el botón, espera (unos segundos; la primera vez el navegador además descarga
    Python, unos 17 MB) y descarga el archivo. Después de esa primera vez, funciona también
    sin conexión.

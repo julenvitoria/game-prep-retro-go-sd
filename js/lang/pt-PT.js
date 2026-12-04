@@ -31,6 +31,7 @@ export default {
   "plusLangs": "+ idiomas, com as suas ROMs: {0}",
   "unknownMany": "Nenhum destes ficheiros é uma ROM aceite pelos extratores: {0}.",
   "unknown": "Esta ROM não é uma das aceites pelos extratores (SHA-1 {0}). Aceites: {1}. Confirma que tens exatamente essa versão, sem alterações.",
+  "unknownZip": "Nada em {0} é um ficheiro de um jogo que esta página prepara. Suportados: {1}.",
   "failed": "Não funcionou: {0}",
   "noPython": "Não foi possível carregar o Python: verifica a ligação à internet e tenta de novo. Depois de usada uma vez com ligação, a página funciona também offline.",
   "noCrypto": "Este browser não consegue calcular aqui o SHA-1 da ROM (abre a página por https).",

@@ -31,6 +31,7 @@ export default {
   "plusLangs": "+ 语言，需对应的 ROM：{0}",
   "unknownMany": "这些文件都不是提取工具接受的 ROM：{0}。",
   "unknown": "该 ROM 不在提取工具接受的列表中（SHA-1 {0}）。支持：{1}。请确认你的版本完全一致且未修改。",
+  "unknownZip": "{0} 里没有本页面能处理的游戏文件。支持：{1}。",
   "failed": "未成功：{0}",
   "noPython": "无法加载 Python：请检查网络连接后重试。页面在联网状态下使用过一次后，离线也能使用。",
   "noCrypto": "此浏览器无法在这里计算 ROM 的 SHA-1（请通过 https 打开页面）。",

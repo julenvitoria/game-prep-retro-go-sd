@@ -27,7 +27,9 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 ## How to use it
 
 1. Install the port from its release (e.g. `/homebrews/Super Mario World.bin`).
-2. Open the page and drop your ROM on it. It tells the game from the ROM's SHA-1.
+2. Open the page and drop your ROM or the game's files on it, loose or in a `.zip` (even a
+   `.zip` inside another one): it finds in it what each game needs, and tells the game from
+   it.
 3. Press the button, wait (seconds; the first time the browser also downloads Python,
    about 17 MB) and download the file. After that first time, it also works offline.
 4. Copy it where the page says on the SD card. The ROM itself is not needed there.

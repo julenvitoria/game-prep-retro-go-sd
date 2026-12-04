@@ -95,6 +95,18 @@ function reset() {
   $("logBox").hidden = true;
 }
 
+// A MAME Neo Geo set: its ROMs are named by chip (201-p1.p1, 201-c1.c1, 201-m1.m1, 201-s1.s1,
+// 201-v1.v1...). Only then is a .zip that no game took said to be one, to copy as it is.
+async function isNeoSet(buf) {
+  const kinds = new Set();
+  await unzip(buf, (n) => {
+    const m = /(?:^|[-_.])([pcmsv])\d{1,2}(?:\.[a-z0-9]+)?$/i.exec(n.split("/").pop());
+    if (m) kinds.add(m[1].toLowerCase());
+    return false;
+  }).catch(() => {});
+  return kinds.has("p") && kinds.has("c") && kinds.has("m");
+}
+
 async function pick(fileList) {
   const files = [...(fileList || [])];
   if (!files.length) return;
@@ -103,19 +115,27 @@ async function pick(fileList) {
   if (!(window.crypto && crypto.subtle)) { $("unknown").textContent = t("noCrypto"); $("unknown").hidden = false; return; }
   // A game made of several files (Another World's DOS folder): chosen together, or in a .zip
   let loose = await Promise.all(files.map(async (f) => ({ name: f.name, rom: await f.arrayBuffer() })));
-  // A cartridge ROM in a .zip (as ROM sets keep them: "EarthBound (USA).zip"): its .sfc / .smc
-  // taken out, so it is told by its SHA-1 like a loose one. Likewise Doom's .wad (a zip of the
-  // game's folder, or of a disk: DOOM.WAD beside DOOM.EXE and the saves). (A .zip with no such
-  // file is left as it is, for the games that take a .zip: Another World's, VVVVVV's data.zip...)
-  const romIn = (n) => /\.(sfc|smc|wad)$/i.test(n);
+  // A .zip inside the .zip (a download that wraps the game's own zip: tyrian21.zip, VVVVVV's
+  // data.zip...): taken out beside it, one level down.
+  const ab = (d) => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
+  loose = (await Promise.all(loose.map(async (it) => {
+    if (!isZipName(it.name)) return [it];
+    const inner = await unzip(it.rom, (n) => isZipName(n)).catch(() => []);
+    return [it, ...inner.map((e) => ({ name: e.name.split("/").pop(), rom: ab(e.data) }))];
+  }))).flat();
+  // A one-file game in a .zip: a cartridge ROM (as ROM sets keep them: "EarthBound (USA).zip"),
+  // Doom's .wad (a zip of the game's folder, or of a disk: DOOM.WAD beside DOOM.EXE and the
+  // saves) or a Neo Geo dump (.gno). Taken out, so it is told like a loose one. (A .zip with
+  // no such file is left as it is, for the games that take a .zip or a folder: Another
+  // World's, Wolfenstein's, VVVVVV's data.zip...)
+  const romIn = (n) => /\.(sfc|smc|wad|gno)$/i.test(n);
   loose = (await Promise.all(loose.map(async (it) => {
     if (!isZipName(it.name)) return [it];
     let has = false;
     await unzip(it.rom, (n) => { if (romIn(n)) has = true; return false; }).catch(() => {});
     if (!has) return [it];
     const roms = await unzip(it.rom, (n) => romIn(n)).catch(() => []);
-    return roms.length ? roms.map((e) => ({ name: e.name.split("/").pop(),
-      rom: e.data.buffer.slice(e.data.byteOffset, e.data.byteOffset + e.data.byteLength) })) : [it];
+    return roms.length ? roms.map((e) => ({ name: e.name.split("/").pop(), rom: ab(e.data) })) : [it];
   }))).flat();
   // A game whose packer takes a .zip as it is (VVVVVV's data.zip): told by the names in it
   for (const g of games.filter((x) => x.zip)) {
@@ -198,7 +218,7 @@ async function pick(fileList) {
       const c = classifyWad(wg, it.rom, it.sha1);
       if (c.error) { wadError = wadError || c.error; ignored.push(it); } else bases.push({ ...it, game: wg, ...c });
     } else if (magic === "PWAD") { wadError = wadError || "pwad"; ignored.push(it); }
-    else if (/\.(zip|neo)$/i.test(it.name) && games.some((x) => x.id === "neogeo")) { wadError = wadError || "neoAsIs"; ignored.push(it); }
+    else if (games.some((x) => x.id === "neogeo") && (/\.neo$/i.test(it.name) || (isZipName(it.name) && await isNeoSet(it.rom)))) { wadError = wadError || "neoAsIs"; ignored.push(it); }
     else if (g) bases.push({ ...it, game: g });
     else if (lg) langs.push({ ...it, game: lg, code: lg.languages.sha1[it.sha1][0] });
     else ignored.push(it);
@@ -253,6 +273,8 @@ function showPicked() {
       msg = t("needsBase", g.name, Object.values(g.sha1).join(", "));
     } else if (["pwad", "notDoom", "neoAsIs"].includes(c.error) || /Needs$/.test(c.error)) {
       msg = t(c.error);
+    } else if (c.items.length === 1 && isZipName(c.items[0].name)) {
+      msg = t("unknownZip", c.items[0].name, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
     } else if (c.items.length === 1) {
       msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
     } else msg = t("unknownMany", c.items.map((i) => i.name).join(", "));
