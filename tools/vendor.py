@@ -95,6 +95,12 @@ WAD_GAMES = {
         "flags": ["-no-super-tiny", "-raw-columns"],
         "sd_dir": "/roms/doom/",
         "also": ["/cores/doom.bin"],
+        # IWADs the port's list lacks, converted here and checked on the console: added to it,
+        # so the page does not warn about them
+        "tested": {
+            "7742089B4468A736CADB659A7DECA3320FE6DCBD": "DOOM 1.9",
+            "7EC7652FCFCE8DDC6E801839291F0E28EF1D5AE7": "DOOM II 1.9",
+        },
         "sources": ["src/whd_gen/whd_gen.cpp", "src/whd_gen/mus2seq.cpp", "src/whd_gen/huff.cpp",
                     "src/whd_gen/lodepng.cpp", "src/whd_gen/compress_mus.cpp", "src/whd_gen/wad.cpp",
                     "src/tiny_huff.c", "src/musx_decoder.c", "src/image_decoder.c", "src/adpcm-xq/adpcm-lib.c"],
@@ -117,6 +123,8 @@ def vendor_wad(gid, port):
     known = {h.upper(): desc for h, desc in re.findall(r'"([0-9a-f]{40})":\s*\("[^"]*",\s*"[^"]*",\s*"([^"]*)"\)', plan)}
     if not known:
         sys.exit(f"{gid}: no SHA-1 table found in {g['plan']}")
+    for h, desc in g.get("tested", {}).items():
+        known.setdefault(h, desc)
 
     dst = os.path.join(ROOT, "games", gid)
     old_wasm = os.path.join(dst, "whd_gen.wasm")
