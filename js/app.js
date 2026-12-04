@@ -104,9 +104,10 @@ async function pick(fileList) {
   // A game made of several files (Another World's DOS folder): chosen together, or in a .zip
   let loose = await Promise.all(files.map(async (f) => ({ name: f.name, rom: await f.arrayBuffer() })));
   // A cartridge ROM in a .zip (as ROM sets keep them: "EarthBound (USA).zip"): its .sfc / .smc
-  // taken out, so it is told by its SHA-1 like a loose one. (A .zip with no such file is left
-  // as it is, for the games that take a .zip: Another World's, VVVVVV's data.zip...)
-  const romIn = (n) => /\.(sfc|smc)$/i.test(n);
+  // taken out, so it is told by its SHA-1 like a loose one. Likewise Doom's .wad (a zip of the
+  // game's folder, or of a disk: DOOM.WAD beside DOOM.EXE and the saves). (A .zip with no such
+  // file is left as it is, for the games that take a .zip: Another World's, VVVVVV's data.zip...)
+  const romIn = (n) => /\.(sfc|smc|wad)$/i.test(n);
   loose = (await Promise.all(loose.map(async (it) => {
     if (!isZipName(it.name)) return [it];
     let has = false;

@@ -41,7 +41,8 @@ never uploaded, stored or sent anywhere, and no game data is included here.
   `.bps` / `.ups` patches) together. The `.dat` then holds every language, and you switch in
   the game's PAUSE/SET menu. German, French, French (Canada), English (Europe), and the
   romhacking.net Spanish, Polish, Portuguese, Dutch, Swedish and English Redux translations.
-- **Doom:** the file keeps the WAD's name (`doom2.wad` → `doom2.whd`). An IWAD the port does
+- **Doom:** the WAD on its own, or a `.zip` of the game's folder (the WAD is taken out of
+  it). The file keeps the WAD's name (`doom2.wad` → `doom2.whd`). An IWAD the port does
   not list is converted with a warning; mods (PWADs) are refused. Plutonia and TNT don't
   convert, natively either.
 - **Neo Geo:** only for `gngeo --dump` files. Unencrypted MAME `.zip` sets and `.neo` files go
