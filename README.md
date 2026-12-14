@@ -60,22 +60,22 @@ never uploaded, stored or sent anywhere, and no game data is included here.
   folders; without recorded music the console plays it live, more slowly. Jazz Jackrabbit
   needs a browser from 2025 on (Chrome 137, Firefox 131, Safari 18.4).
 
-## GameMaker Studio 1.x games (on your computer, for now)
+## GameMaker Studio 1.x games (gmrunner)
 
-The gmrunner core (`gmr.bin`) plays GameMaker Studio 1.x games, Maldita Castilla first. Their
-pack is made on your computer, not on the page yet (re-encoding the music needs libsndfile with
-Vorbis, which the page's Python does not have):
+The gmrunner core (`gmr.bin`) plays GameMaker Studio 1.x games, Maldita Castilla first. Drop
+the game as you downloaded it (its `.zip`, `.apk` or self-extracting `.exe`; or its `data.win`
+with the folder's other files): the page runs gmrunner's own converter (`gmr_prep.py`, from
+gmrunner's release v0.2.0) and gives a `.zip` to unzip at the root of the SD card, with
+`roms/gmr/NAME.gmr` and `NAME.keys` (the console's buttons, yours to edit). Maldita Castilla
+takes under a minute: its 67 minutes of music are re-encoded. `gmr.bin`, from the same gmrunner
+release, goes to `/cores/`. The pack is for you only: Maldita Castilla is CC BY-NC-ND 4.0,
+never share it. A `.7z` cannot be opened on the page: extract it, or use the same converter on
+your computer:
 
 ```bash
 pip install -r games/gmr/tools/requirements.txt     # numpy, Pillow, soundfile (py7zr for a .7z)
-tools/gmr.py maldita-castilla.zip                   # or the folder, the .apk, the .exe, the data.win
+tools/gmr.py maldita-castilla.zip                   # -> out/gmr/maldita-castilla.gmr + .keys
 ```
-
-It runs gmrunner's own converter (`gmr_prep.py`, from gmrunner's release v0.2.0), which runs
-nothing of the game, and writes `out/gmr/NAME.gmr` and `NAME.keys` (the console's buttons; an
-existing one is never replaced without `--replace-keys`). It can take minutes. Copy
-`gmr.bin` from the same gmrunner release to `/cores/` and both files to `/roms/gmr/`. The
-pack is for you only: Maldita Castilla is CC BY-NC-ND 4.0, never share it.
 
 ## More
 

@@ -41,6 +41,20 @@ def main():
         shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "pyodide", "__pycache__"))
         for gid in json.load(open(os.path.join(ROOT, "games", "index.json"))):
             old = json.load(open(os.path.join(ROOT, "games", gid, "game.json")))
+            # (gmrunner: its converter comes from a release's tools zip, tools/gmr_vendor.py)
+            if "release" in old:
+                tags = subprocess.check_output(["git", "ls-remote", "--tags", old["port"]], text=True)
+                vers = sorted({t.rsplit("/", 1)[1] for t in tags.split() if t.startswith("refs/tags/v")
+                               and not t.endswith("^{}")}, key=lambda v: [int(x) if x.isdigit() else 0
+                                                                          for x in v[1:].split(".")])
+                if vers and vers[-1] != old["release"]:
+                    changed.append(gid)
+                    print(f"## {old['name']} ({gid})")
+                    print(f"New release {vers[-1]} (here {old['release']}): `tools/gmr_vendor.py {vers[-1]}`, "
+                          f"test with `tools/gmr.py` and the page.\n")
+                else:
+                    print(f"{gid}: same release as games/{gid}/ ({old['release']})")
+                continue
             port = os.path.join(tmp, gid)
             run("git", "clone", "-q", "--depth", "1", old["port"], port)
             run("git", "submodule", "update", "-q", "--init", "--depth", "1", cwd=port)

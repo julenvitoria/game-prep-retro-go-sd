@@ -63,22 +63,22 @@ incluye ningún dato de los juegos.
   lento. Jazz Jackrabbit necesita un navegador de 2025 en adelante (Chrome 137, Firefox 131,
   Safari 18.4).
 
-## Juegos de GameMaker Studio 1.x (en tu ordenador, por ahora)
+## Juegos de GameMaker Studio 1.x (gmrunner)
 
 El núcleo gmrunner (`gmr.bin`) juega a juegos de GameMaker Studio 1.x, el primero Maldita
-Castilla. Su pack se prepara en tu ordenador, todavía no en la página (recomprimir la música
-necesita libsndfile con Vorbis, y el Python de la página no lo tiene):
+Castilla. Suelta el juego tal como lo descargaste (su `.zip`, `.apk` o `.exe` autoextraíble; o
+su `data.win` con los demás archivos de la carpeta): la página ejecuta el conversor del propio
+gmrunner (`gmr_prep.py`, de su release v0.2.0) y te da un `.zip` para descomprimir en la raíz
+de la tarjeta SD, con `roms/gmr/NOMBRE.gmr` y `NOMBRE.keys` (los botones de la consola; puedes
+editarlo). Maldita Castilla tarda menos de un minuto: recomprime sus 67 minutos de música.
+`gmr.bin`, de la misma release de gmrunner, va a `/cores/`. El pack es solo para ti: Maldita
+Castilla es CC BY-NC-ND 4.0, no lo compartas. Un `.7z` no se puede abrir en la página:
+descomprímelo, o usa el mismo conversor en tu ordenador:
 
 ```bash
 pip install -r games/gmr/tools/requirements.txt     # numpy, Pillow, soundfile (py7zr para un .7z)
-tools/gmr.py maldita-castilla.zip                   # o la carpeta, el .apk, el .exe, el data.win
+tools/gmr.py maldita-castilla.zip                   # -> out/gmr/maldita-castilla.gmr + .keys
 ```
-
-Ejecuta el conversor del propio gmrunner (`gmr_prep.py`, de su release v0.2.0), que no
-ejecuta nada del juego, y deja `out/gmr/NOMBRE.gmr` y `NOMBRE.keys` (los botones de la consola;
-uno que ya exista no se cambia sin `--replace-keys`). Puede tardar minutos. Copia `gmr.bin` de
-la misma release de gmrunner a `/cores/` y los dos archivos a `/roms/gmr/`. El pack es solo
-para ti: Maldita Castilla es CC BY-NC-ND 4.0, no lo compartas.
 
 ## Más
 

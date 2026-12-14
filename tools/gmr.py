@@ -70,7 +70,7 @@ BAD = ("soundfile module is missing", "over --max-mb")
 def verify(m):
     """the converter is the release's, file by file"""
     tools = os.path.join(GAME, "tools")
-    for f, h in m["files"].items():
+    for f, h in m["tools_sha256"].items():
         p = os.path.join(tools, f)
         if not os.path.isfile(p):
             return f"games/gmr/tools/{f} is missing (tools/gmr_vendor.py {m['release']})"

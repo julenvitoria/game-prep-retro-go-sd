@@ -24,6 +24,8 @@ adaptados por [sylverb](https://github.com/sylverb) para la Game & Watch, con li
 (cada `games/<id>/LICENSE.txt`). El conversor de EarthBound viene del port de Brian Pugh (MIT, `games/earthbound/LICENSE.txt`).
 `games/doom/whd_gen.wasm` se compila desde [rp2040-doom](https://github.com/sylverb/rp2040-doom)
 (GPL-2.0, `games/doom/LICENSE.txt`); su código fuente es ese repositorio en el commit que
-indica `games/doom/game.json`, más `tools/whd_gen/`. El código propio de esta página es MIT
+indica `games/doom/game.json`, más `tools/whd_gen/`. El conversor de gmrunner de `games/gmr/tools/` es de julenvitoria (GPL-2.0,
+`games/gmr/LICENSE.txt`); `games/gmr/web/sf_tool.wasm` se compila con libsndfile 1.2.2 (LGPL-2.1),
+libvorbis 1.3.7 y libogg 1.3.5 (BSD-3-Clause) mediante `tools/sf_tool/build.py`. El código propio de esta página es MIT
 (`LICENSE`). [Pyodide](https://github.com/pyodide/pyodide) (MPL 2.0) se incluye sin
 modificar. Sin relación con Nintendo ni id Software; usa juegos de tu propiedad.

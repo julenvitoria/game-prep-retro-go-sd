@@ -218,9 +218,64 @@ async function runProcessorGame(m, base, rom) {
   return { name: m.output, data: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
 }
 
+// A GameMaker Studio game (gmrunner): gmrunner's own gmr_prep.py, with numpy and Pillow from
+// Pyodide and a `soundfile` that runs libsndfile as WebAssembly (games/gmr/web/). The download
+// as it is (or the folder's files) goes to web/in/; the result is its JSON (--json): the pack
+// and its .keys, returned in a .zip as roms/gmr/NAME.gmr and NAME.keys, or its error.
+async function runGm(py, m, base, parts) {
+  await packages(py, m.packages);
+  status("loadingFiles");
+  const root = `/work/${m.id}-${++runs}`;
+  for (const d of m.dirs) py.FS.mkdirTree(`${root}/${d}`);
+  await Promise.all(m.files.map(async (f) => py.FS.writeFile(`${root}/${f}`, await fetchBytes(base + f))));
+  const work = `${root}/${m.cwd}`;
+  const step = m.steps[0];
+  for (const t of step.tools || []) tools[t] = await wasmModule(`${base}${m.cwd}/${t}`);
+  const archive = parts.length === 1 && m.gm.archives.some((e) => parts[0].name.toLowerCase().endsWith(e));
+  const argv = [...step.python];
+  if (archive) {
+    py.FS.writeFile(`${work}/in/${parts[0].name}`, new Uint8Array(parts[0].data));
+    argv.push(`in/${parts[0].name}`);
+  } else {
+    py.FS.mkdirTree(`${work}/in/game`);
+    for (const p of parts) py.FS.writeFile(`${work}/in/game/${p.name}`, new Uint8Array(p.data));
+    argv.push("in/game", "--name", "game");
+  }
+  argv.push("--out-dir", "out", "--json");
+  status("extracting");
+  py.globals.set("_root", root);
+  py.globals.set("_manifest", JSON.stringify(m));
+  py.globals.set("_argv", JSON.stringify(argv));
+  const printed = py.runPython([
+    "import io, json, contextlib, runner",
+    "_out = io.StringIO()",
+    "with contextlib.redirect_stdout(_out):",
+    "    try:",
+    "        runner.run(_root, json.loads(_manifest), json.loads(_argv), output=False)",
+    "        _why = ''",
+    "    except RuntimeError as e:",
+    "        _why = str(e)",
+    "json.dumps([_out.getvalue(), _why])"].join("\n"));
+  const [stdout, why] = JSON.parse(printed);
+  const lines = stdout.trim().split("\n").filter((l) => l.trim());
+  let r = null;
+  try { r = JSON.parse(lines[lines.length - 1]); } catch (e) { /* (no result: said below) */ }
+  if (!r) throw new Error(`gmr_prep.py: no result${why ? " (" + why + ")" : ""}${stdout ? ": " + stdout.trim() : ""}`);
+  if (!r.ok) throw new Error(r.error);
+  const read = (p) => py.FS.readFile(p.startsWith("/") ? p : `${work}/${p}`);
+  const files = [{ name: `roms/gmr/${r.name}.gmr`, data: read(r.out) }];
+  if (r.keys_file) files.push({ name: `roms/gmr/${r.name}.keys`, data: read(r.keys_file) });
+  const zip = makeZip(files);
+  for (const w of r.warnings || []) logLine(`warning: ${w}`);
+  flushLog();
+  return { name: m.output.replace("{stem}", r.name), data: zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength),
+           info: { name: r.name, bytes: r.bytes, music: r.music, warnings: r.warnings || [] } };
+}
+
 async function run(gid, rom, langs, stem, parts, args) {
   const base = `games/${gid}/`;
   const m = await (await fetch(base + "game.json", { cache: "no-cache" })).json();
+  if (m.gm) return runGm(await start(), m, base, parts);
   if (m.steps && m.steps.every((s) => s.processor)) return runProcessorGame(m, base, rom);
   if (m.steps && m.steps.every((s) => s.wasm)) return runWasmOnly(m, base, parts);
   const py = await start();
@@ -256,8 +311,8 @@ onmessage = async (e) => {
   if (m.type !== "run") return;
   running = true;
   try {
-    const { name, data } = await run(m.gid, m.rom, m.langs || [], m.stem || "out", m.parts || [], m.args || []);
-    say({ type: "done", name, data }, [data]);
+    const { name, data, info } = await run(m.gid, m.rom, m.langs || [], m.stem || "out", m.parts || [], m.args || []);
+    say({ type: "done", name, data, info }, [data]);
   } catch (err) {
     const detail = String((err && err.message) || err);
     // (a Python error: its traceback, whose last line says what went wrong)

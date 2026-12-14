@@ -119,16 +119,30 @@ added as its patch (`.ips`, `.bps`, `.ups`, or the `.zip` it comes in): the page
 to the USA ROM, with and without a copier header, and takes the result if its SHA-1 is in
 that list.
 
-### GameMaker Studio 1.x (gmrunner), on the computer
+### GameMaker Studio 1.x (gmrunner)
 
 gmrunner ships its converter in each release (`gmrunner-tools-vX.Y.Z.zip`).
 `tools/gmr_vendor.py vX.Y.Z` copies its files into `games/gmr/tools/` and records the release,
-the zip's SHA-256 and each file's in `games/gmr/game.json`; `tools/gmr.py` checks them, then
-runs `python3 -I gmr_prep.py SOURCE --out-dir DIR --json` with the computer's Python, with
-`TMPDIR` in a folder under `build/` that it removes, and shows its report and result. A
-warning that the music was left as Ogg or that the pack is over 36 MB means soundfile or its
-Vorbis is missing: the run then ends with status 3, "not ready". Not on the page yet: it
-needs libsndfile with Vorbis built for Pyodide (and py7zr's modules for a `.7z`).
+the zip's SHA-256 and each file's in `games/gmr/game.json`. The page runs `gmr_prep.py SOURCE
+--out-dir out --json` unchanged, with Pyodide's numpy and Pillow, and returns the pack and its
+`.keys` in a `.zip`, or the script's error as it says it.
+
+The script re-encodes music with soundfile, Python's binding of libsndfile, which Pyodide does
+not have. `games/gmr/web/soundfile.py` is the part of soundfile 0.14 that `pack.py` uses
+(`read`, `info`, `SoundFile` writing Ogg Vorbis), and runs `sf_tool.wasm` for each call through
+`runner.py`'s subprocess bridge: `tools/sf_tool/sf_tool.c` built by `tools/sf_tool/build.py`
+with libsndfile 1.2.2, libvorbis 1.3.7 and libogg 1.3.5, the versions in PyPI's soundfile
+wheels, called as soundfile calls them. The pack matches one made with the real soundfile in
+every chunk but the sounds: the WAV effects are the same, Ogg effects decode within 1 LSB, and
+the music is an equivalent Vorbis encoding (same frames, about 75 bytes apart in 29 MB, 42-50 dB
+from the other encoding: libsndfile gives each Ogg a random serial number, so even two native
+runs differ). `wasi.js` gained `fd_tell`, `ftruncate`, `fsync` and the clock for it, and
+returns a given file the tool wrote to.
+
+On the computer, `tools/gmr.py` runs the same `gmr_prep.py` with the computer's Python
+(`python3 -I`, `TMPDIR` in a folder under `build/` that it removes) and real soundfile, and
+shows its report and result; a pack with its music left as Ogg or over 36 MB (soundfile or its
+Vorbis missing) ends with status 3, "not ready". It also takes a `.7z` (py7zr).
 
 ## When a port changes its extractor
 

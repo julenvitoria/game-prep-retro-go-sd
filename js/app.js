@@ -52,7 +52,7 @@ function classifyWad(g, buf, h) {
   return { error: "notDoom" };
 }
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
-const isFileGame = (g) => !!(g.magic || g.folder || g.zip);
+const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm);
 const hasMagic = (g, buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, g.magic.length))) === g.magic;
 const magicOf = (buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, 4)));
 const ui = (g, k, fallback) => (g && g.ui && g.ui[k]) || fallback;
@@ -137,6 +137,38 @@ async function pick(fileList) {
     const roms = await unzip(it.rom, (n) => romIn(n)).catch(() => []);
     return roms.length ? roms.map((e) => ({ name: e.name.split("/").pop(), rom: ab(e.data) })) : [it];
   }))).flat();
+  // A GameMaker Studio game (gmrunner): its download as it is (.zip, .apk, a self-extracting
+  // .exe), told by a data.win (game.droid...) in it, or its data.win chosen with the folder's
+  // other files. The converter (gmr_prep.py) takes it from there; a .7z it cannot open here.
+  const gm = games.find((x) => x.gm);
+  if (gm) {
+    const gmNames = gm.gm.names, base = (n) => n.split("/").pop().toLowerCase();
+    const isArchive = (n) => gm.gm.archives.some((e) => n.toLowerCase().endsWith(e));
+    for (const it of loose.filter((x) => isArchive(x.name))) {
+      let has = false;
+      await unzip(it.rom, (n) => { if (gmNames.includes(base(n))) has = true; return false; }).catch(() => {});
+      if (has) {
+        current = { game: gm, parts: [{ name: it.name, rom: it.rom }], name: it.name, label: t(ui(gm, "label"), it.name),
+                    shown: it.name, items: loose, bases: [], langs: [], ignored: loose.filter((x) => x !== it) };
+        showPicked();
+        preload(gm);
+        return;
+      }
+    }
+    const data = loose.find((x) => gmNames.includes(x.name.toLowerCase()));
+    if (data) {
+      const parts = loose.filter((x) => !isZipName(x.name)).map((x) => ({ name: x.name, rom: x.rom }));
+      current = { game: gm, parts, name: data.name, label: t(ui(gm, "label"), data.name), items: loose, bases: [], langs: [], ignored: [] };
+      showPicked();
+      preload(gm);
+      return;
+    }
+    if (loose.some((x) => /\.7z$/i.test(x.name))) {
+      current = { error: "gm7z", items: loose, bases: [], langs: [], ignored: [] };
+      showPicked();
+      return;
+    }
+  }
   // A game whose packer takes a .zip as it is (VVVVVV's data.zip): told by the names in it
   for (const g of games.filter((x) => x.zip)) {
     for (const it of loose.filter((x) => isZipName(x.name))) {
@@ -271,7 +303,7 @@ function showPicked() {
     else if (c.error === "needsBase") {
       const g = c.langs[0].game;
       msg = t("needsBase", g.name, Object.values(g.sha1).join(", "));
-    } else if (["pwad", "notDoom", "neoAsIs"].includes(c.error) || /Needs$/.test(c.error)) {
+    } else if (["pwad", "notDoom", "neoAsIs", "gm7z"].includes(c.error) || /Needs$/.test(c.error)) {
       msg = t(c.error);
     } else if (c.items.length === 1 && isZipName(c.items[0].name)) {
       msg = t("unknownZip", c.items[0].name, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
@@ -432,8 +464,11 @@ function showDone(d) {
   a.textContent = t("download", d.name);
   const also = g.also.map((p) => `<code>${p}</code>`).join(", ");
   const extra = g.extra_files ? Object.values(g.extra_files)[0] : "";
-  const steps = [t(ui(g, "copyStep", "stepCopy"), d.name, sdPath(g, stemOf(d.name))),
+  // (a GameMaker game: a .zip with roms/gmr/NAME.gmr and NAME.keys, NAME being the pack's)
+  const steps = [g.gm ? t(ui(g, "copyStep", "stepCopy"), d.name, sdPath(g, d.info.name), g.keys_path.replace("{stem}", d.info.name))
+                      : t(ui(g, "copyStep", "stepCopy"), d.name, sdPath(g, stemOf(d.name))),
     t(ui(g, "coreStep", "stepAlso"), also, g.port + "/releases", extra)];
+  for (const w of (d.info && d.info.warnings) || []) steps.push(t("gmWarning", w));
   if (d.langs) steps.push(t("stepLang"));
   steps.push(t(ui(g, "romStep", "stepRom")));
   $("steps").innerHTML = steps.map((s) => `<li>${s}</li>`).join("");
@@ -468,7 +503,7 @@ async function generate() {
     else if (m.type === "done") {
       finish();
       const url = URL.createObjectURL(new Blob([m.data], { type: "application/octet-stream" }));
-      showDone({ game, name: m.name, url, langs: langs.length });
+      showDone({ game, name: m.name, url, langs: langs.length, info: m.info });
     } else if (m.type === "error") {
       finish();
       addLog("\n" + m.detail);

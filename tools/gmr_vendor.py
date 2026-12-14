@@ -81,7 +81,7 @@ def main():
             "release": a.tag,
             "tools_zip": name,
             "tools_zip_sha256": h,
-            "files": {f: sha256(b) for f, b in got.items()},
+            "tools_sha256": {f: sha256(b) for f, b in got.items()},
         })
         with open(mpath, "w") as o:
             json.dump(m, o, indent=2)

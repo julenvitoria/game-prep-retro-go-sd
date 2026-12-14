@@ -5,10 +5,12 @@
  *     module  a WebAssembly.Module (wasm32-wasi, exports _start and memory)
  *     args    argv, without the program name
  *     files   {"name": Uint8Array} the tool can open; files it writes come back in .files
+ *             (new ones, and given ones it wrote to)
  *     opts    {stdout(text), stderr(text)}: line callbacks (optional)
  *
  * Only what such a tool needs: args, a flat in-memory folder, read / pread / write / seek /
- * stat (of an open file) / close, stdout and stderr. Anything else answers ENOSYS.
+ * tell / stat and truncate (of an open file) / sync / close, the clock, stdout and stderr.
+ * Anything else answers ENOSYS.
  */
 (function (root) {
   "use strict";
@@ -95,7 +97,7 @@
           f = { data: new Uint8Array(0), size: 0 };
           fsys.set(n, f);
         }
-        if (oflags & O.TRUNC) f.size = 0;
+        if (oflags & O.TRUNC) { f.size = 0; f.dirty = true; }
         const fd = nextFd++;
         fds.set(fd, { file: f, pos: 0, append: !!(fdflags & 1) });
         view().setUint32(fdOut, fd, true);
@@ -151,6 +153,7 @@
             o.file.data.set(bytes().subarray(p, p + len), o.pos);
             o.pos += len; total += len;
             if (o.pos > o.file.size) o.file.size = o.pos;
+            o.file.dirty = true;
           }
         }
         view().setUint32(nwritten, total, true);
@@ -166,6 +169,28 @@
         view().setBigUint64(newOffset, BigInt(pos), true);
         return E.SUCCESS;
       },
+      fd_tell(fd, ptr) {
+        const o = fds.get(fd);
+        if (!o || !o.file) return E.BADF;
+        view().setBigUint64(ptr, BigInt(o.pos), true);
+        return E.SUCCESS;
+      },
+      fd_filestat_set_size(fd, size) {               // (ftruncate)
+        const o = fds.get(fd);
+        if (!o || !o.file) return E.BADF;
+        const n = Number(size);
+        grow(o.file, n);
+        if (n > o.file.size) o.file.data.fill(0, o.file.size, n);
+        o.file.size = n;
+        o.file.dirty = true;
+        return E.SUCCESS;
+      },
+      fd_sync() { return E.SUCCESS; },
+      fd_datasync() { return E.SUCCESS; },
+      clock_time_get(id, precision, ptr) {           // (libsndfile seeds an Ogg stream's serial number)
+        view().setBigUint64(ptr, BigInt(Date.now()) * 1000000n, true);
+        return E.SUCCESS;
+      },
       fd_close(fd) { if (!fds.delete(fd) && fd > 2) return E.BADF; return E.SUCCESS; },
       proc_exit(code) { throw new Exit(code); },
     };
@@ -179,7 +204,7 @@
     try { inst.exports._start(); } catch (e) { if (e instanceof Exit) code = e.code; else throw e; }
     for (const fd of [1, 2]) if (lines[fd]) sink[fd](lines[fd]);
     const out = {};
-    for (const [n, f] of fsys) if (!(n in files)) out[n] = f.data.slice(0, f.size);
+    for (const [n, f] of fsys) if (!(n in files) || f.dirty) out[n] = f.data.slice(0, f.size);
     return { code, files: out };
   }
 

@@ -117,17 +117,32 @@ traducción también se puede añadir como parche (`.ips`, `.bps`, `.ups`, o el 
 viene): la página lo aplica a la ROM USA, con y sin cabecera de copión, y usa el resultado
 si su SHA-1 está en esa lista.
 
-### GameMaker Studio 1.x (gmrunner), en el ordenador
+### GameMaker Studio 1.x (gmrunner)
 
 gmrunner trae su conversor en cada release (`gmrunner-tools-vX.Y.Z.zip`).
 `tools/gmr_vendor.py vX.Y.Z` copia sus archivos a `games/gmr/tools/` y apunta la release, el
-SHA-256 del zip y el de cada archivo en `games/gmr/game.json`; `tools/gmr.py` los comprueba y
-ejecuta `python3 -I gmr_prep.py ORIGEN --out-dir DIR --json` con el Python del ordenador, con
-`TMPDIR` en una carpeta bajo `build/` que luego borra, y muestra su informe y su resultado. Un
-aviso de que la música se quedó en Ogg o de que el pack pasa de 36 MB quiere decir que falta
-soundfile o su Vorbis: entonces termina con estado 3, «no está listo». Todavía no en la
-página: necesita libsndfile con Vorbis compilado para Pyodide (y los módulos de py7zr para un
-`.7z`).
+SHA-256 del zip y el de cada archivo en `games/gmr/game.json`. La página ejecuta `gmr_prep.py
+ORIGEN --out-dir out --json` sin cambios, con el numpy y el Pillow de Pyodide, y devuelve el
+pack y su `.keys` en un `.zip`, o el error del script tal cual lo dice.
+
+El script recomprime la música con soundfile, la librería de Python para libsndfile, que
+Pyodide no tiene. `games/gmr/web/soundfile.py` es la parte de soundfile 0.14 que usa `pack.py`
+(`read`, `info`, `SoundFile` escribiendo Ogg Vorbis), y en cada llamada ejecuta `sf_tool.wasm`
+a través del puente de subprocess de `runner.py`: `tools/sf_tool/sf_tool.c` compilado por
+`tools/sf_tool/build.py` con libsndfile 1.2.2, libvorbis 1.3.7 y libogg 1.3.5, las versiones de
+las ruedas de soundfile de PyPI, y llamado como lo llama soundfile. El pack coincide con uno
+hecho con el soundfile de verdad en todos los bloques salvo los sonidos: los efectos WAV son
+iguales, los efectos Ogg se decodifican con 1 LSB de diferencia como mucho, y la música es una
+codificación Vorbis equivalente (mismos frames, unos 75 bytes de diferencia en 29 MB, a 42-50 dB
+de la otra codificación: libsndfile da a cada Ogg un número de serie aleatorio, así que ni dos
+ejecuciones nativas salen iguales). `wasi.js` ganó `fd_tell`, `ftruncate`, `fsync` y el reloj
+para ello, y devuelve un archivo dado en el que la herramienta escribió.
+
+En el ordenador, `tools/gmr.py` ejecuta el mismo `gmr_prep.py` con el Python del ordenador
+(`python3 -I`, `TMPDIR` en una carpeta bajo `build/` que luego borra) y el soundfile de verdad,
+y muestra su informe y su resultado; un pack con la música sin recomprimir o de más de 36 MB
+(falta soundfile o su Vorbis) termina con estado 3, «no está listo». También acepta un `.7z`
+(py7zr).
 
 ## Cuando un port cambia su extractor
 
