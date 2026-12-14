@@ -119,6 +119,17 @@ added as its patch (`.ips`, `.bps`, `.ups`, or the `.zip` it comes in): the page
 to the USA ROM, with and without a copier header, and takes the result if its SHA-1 is in
 that list.
 
+### GameMaker Studio 1.x (gmrunner), on the computer
+
+gmrunner ships its converter in each release (`gmrunner-tools-vX.Y.Z.zip`).
+`tools/gmr_vendor.py vX.Y.Z` copies its files into `games/gmr/tools/` and records the release,
+the zip's SHA-256 and each file's in `games/gmr/game.json`; `tools/gmr.py` checks them, then
+runs `python3 -I gmr_prep.py SOURCE --out-dir DIR --json` with the computer's Python, with
+`TMPDIR` in a folder under `build/` that it removes, and shows its report and result. A
+warning that the music was left as Ogg or that the pack is over 36 MB means soundfile or its
+Vorbis is missing: the run then ends with status 3, "not ready". Not on the page yet: it
+needs libsndfile with Vorbis built for Pyodide (and py7zr's modules for a `.7z`).
+
 ## When a port changes its extractor
 
 A workflow (`.github/workflows/check-extractors.yml`) checks this once a month with

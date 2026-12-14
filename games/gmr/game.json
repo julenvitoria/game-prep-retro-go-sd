@@ -1,0 +1,22 @@
+{
+  "id": "gmr",
+  "local_only": true,
+  "sd_path": "/roms/gmr/{name}.gmr",
+  "keys_path": "/roms/gmr/{name}.keys",
+  "also": [
+    "/cores/gmr.bin"
+  ],
+  "name": "GameMaker Studio 1.x (gmrunner)",
+  "port": "https://github.com/julenvitoria/gmrunner-retro-go-sd",
+  "release": "v0.2.0",
+  "tools_zip": "gmrunner-tools-v0.2.0.zip",
+  "tools_zip_sha256": "517dce41a59005c56297edcd7f789b4054cd1e92bfffb9ef07cd710011b8cf1f",
+  "files": {
+    "gmr_prep.py": "c4184ffdc33f2334bfae1aec479d8c44727b637768128caef758596152a743d0",
+    "pack.py": "bd9959692cf2ee088f584adb3f76cc257e37ba279fbd028dc9f2bec7bcf84f5c",
+    "gmkeys.py": "f250a42f9b153299edcfbeda0b724363d767e47e0ceb23165923d7b3c70a349f",
+    "gmwin.py": "4aa0d761bc1858ea695d25172aac395077cee291a35f9402fc30f0eb3710d329",
+    "disasm.py": "2760bfff0edc450c459b54f956227fdc4f6f40152475cb653daa7bed816a1db8",
+    "requirements.txt": "5b69a6abb6824c051ecfc4800b816b62a6a963781a7492b6294769938d050d07"
+  }
+}

@@ -117,6 +117,18 @@ traducción también se puede añadir como parche (`.ips`, `.bps`, `.ups`, o el 
 viene): la página lo aplica a la ROM USA, con y sin cabecera de copión, y usa el resultado
 si su SHA-1 está en esa lista.
 
+### GameMaker Studio 1.x (gmrunner), en el ordenador
+
+gmrunner trae su conversor en cada release (`gmrunner-tools-vX.Y.Z.zip`).
+`tools/gmr_vendor.py vX.Y.Z` copia sus archivos a `games/gmr/tools/` y apunta la release, el
+SHA-256 del zip y el de cada archivo en `games/gmr/game.json`; `tools/gmr.py` los comprueba y
+ejecuta `python3 -I gmr_prep.py ORIGEN --out-dir DIR --json` con el Python del ordenador, con
+`TMPDIR` en una carpeta bajo `build/` que luego borra, y muestra su informe y su resultado. Un
+aviso de que la música se quedó en Ogg o de que el pack pasa de 36 MB quiere decir que falta
+soundfile o su Vorbis: entonces termina con estado 3, «no está listo». Todavía no en la
+página: necesita libsndfile con Vorbis compilado para Pyodide (y los módulos de py7zr para un
+`.7z`).
+
 ## Cuando un port cambia su extractor
 
 Un workflow (`.github/workflows/check-extractors.yml`) lo comprueba una vez al mes con
