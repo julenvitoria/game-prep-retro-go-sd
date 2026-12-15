@@ -1,0 +1,47 @@
+{
+  "id": "megacd",
+  "kind": "bios",
+  "name": "Mega-CD / Sega CD (BIOS)",
+  "port": "https://github.com/julenvitoria/megacd-retro-go-sd",
+  "port_commit": "f13ec501c100f81415b023044d709c71ccaacdb3",
+  "core_repo": "https://github.com/julenvitoria/megacd-retro-go-sd",
+  "core_commit": "f13ec501c100f81415b023044d709c71ccaacdb3",
+  "sha1": {
+    "F4F315ADCEF9B8FEB0364C21AB7F0EAF5457F3ED": "Sega CD (USA) 1.10",
+    "F891E0EA651E2232AF0C5C4CB46A0CAE2EE8F356": "Mega-CD (Europe) 1.00",
+    "4846F448160059A7DA0215A5DF12CA160F26DD69": "Mega-CD (Japan) 1.00p"
+  },
+  "bios": {
+    "size": 131072,
+    "header": "SEGA",
+    "title": "BOOT ROM",
+    "regions": {
+      "U": "bios_CD_U.bin",
+      "E": "bios_CD_E.bin",
+      "J": "bios_CD_J.bin"
+    },
+    "known": {
+      "F4F315ADCEF9B8FEB0364C21AB7F0EAF5457F3ED": "U",
+      "F891E0EA651E2232AF0C5C4CB46A0CAE2EE8F356": "E",
+      "4846F448160059A7DA0215A5DF12CA160F26DD69": "J"
+    },
+    "md5": {
+      "F4F315ADCEF9B8FEB0364C21AB7F0EAF5457F3ED": "2efd74e3232ff260e371b99f84024f7f",
+      "F891E0EA651E2232AF0C5C4CB46A0CAE2EE8F356": "e66fa1dc5820d254611fdcdba0662372",
+      "4846F448160059A7DA0215A5DF12CA160F26DD69": "278a9397d192149e84e820ac621a8edd"
+    },
+    "zip": "megacd-bios.zip"
+  },
+  "packages": [],
+  "dirs": [],
+  "files": [],
+  "sd_path": "/bios/megacd/bios_CD_{stem}.bin",
+  "also": [
+    "/cores/megacd.bin"
+  ],
+  "ui": {
+    "button": "generateBios",
+    "any": "biosAny",
+    "label": "biosLabel"
+  }
+}

@@ -3,7 +3,8 @@
  * translated ROM the extractor wants, told by its SHA-1 like any other.
  *
  *   applyPatch(name, patch, base) -> Uint8Array (throws on a bad patch)
- *   unzip(bytes, keep?) -> [{name, data}]    (stored and deflated entries; keep(name): only those)
+ *   unzip(bytes, keep?) -> [{name, data}]    (stored and deflated entries; keep(name, size): only those,
+ *                                             size being the entry's uncompressed size)
  */
 
 const CRC_TABLE = (() => {
@@ -162,7 +163,7 @@ export async function unzip(buf, keep = () => true) {
     }
     const name = new TextDecoder().decode(b.subarray(c + 46, c + 46 + nlen));
     c += 46 + nlen + xlen + clen;
-    if (name.endsWith("/") || !keep(name)) continue;
+    if (name.endsWith("/") || !keep(name, usize)) continue;
     const lnlen = b[local + 26] | b[local + 27] << 8, lxlen = b[local + 28] | b[local + 29] << 8;
     const raw = b.subarray(local + 30 + lnlen + lxlen, local + 30 + lnlen + lxlen + csize);
     if (method === 0) out.push({ name, data: raw.slice() });

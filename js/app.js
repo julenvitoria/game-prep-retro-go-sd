@@ -5,6 +5,7 @@
 
 import { LANGS, initialLang, saveLang, setLang as setI18n, t, applyTexts } from "./i18n.js";
 import { applyPatch, unzip, isPatchName, isZipName } from "./patch.js";
+import "../zipw.js";                                  // (makeZip: several BIOS in one .zip)
 
 // Zelda 3's languages, named in the page's language ("fr-c" -> zl_frc).
 const langName = (code) => t("zl_" + code.replace("-", ""));
@@ -51,6 +52,23 @@ function classifyWad(g, buf, h) {
   for (const [map, label] of Object.entries(g.maps)) if (names.has(map)) return { label, warn: t("doomUnknown", label) };
   return { error: "notDoom" };
 }
+// A BIOS (Mega-CD's): a known one by its SHA-1 (the core's tested ones); else one that looks
+// like a boot ROM of that machine, its region by its header, taken with a warning.
+// -> {region, known} or null
+const ascii = (buf, at, n) => String.fromCharCode(...new Uint8Array(buf.slice(at, at + n)));
+function biosOf(g, buf, h) {
+  const b = g.bios;
+  if (b.known[h]) return { region: b.known[h], known: true };
+  if (buf.byteLength !== b.size || ascii(buf, 0x100, b.header.length) !== b.header) return null;
+  if (!ascii(buf, 0x120, 0x60).includes(b.title)) return null;
+  // the region field: letters (J, U, E) or, on later ROMs, a hex digit of flags (1 J, 4 U, 8 E)
+  const f = ascii(buf, 0x1f0, 3).toUpperCase();
+  let region = [...f].find((c) => c in b.regions);
+  if (!region && /^[0-9A-F]/.test(f)) { const v = parseInt(f[0], 16); region = v & 8 ? "E" : v & 4 ? "U" : v & 1 ? "J" : null; }
+  return region ? { region, known: false } : null;
+}
+const biosGame = () => games.find((x) => x.bios);
+
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
 const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm);
 const hasMagic = (g, buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, g.magic.length))) === g.magic;
@@ -123,6 +141,20 @@ async function pick(fileList) {
     const inner = await unzip(it.rom, (n) => isZipName(n)).catch(() => []);
     return [it, ...inner.map((e) => ({ name: e.name.split("/").pop(), rom: ab(e.data) }))];
   }))).flat();
+  // BIOS in a .zip (one, or the three regions): only its entries of a BIOS's size are
+  // inflated, and the .zip is replaced by them only if one of them is a BIOS.
+  const bg = biosGame();
+  if (bg) {
+    loose = (await Promise.all(loose.map(async (it) => {
+      if (!isZipName(it.name)) return [it];
+      const found = [];
+      for (const e of await unzip(it.rom, (n, size) => size === bg.bios.size).catch(() => [])) {
+        const rom = ab(e.data);
+        if (biosOf(bg, rom, await sha1(rom))) found.push({ name: e.name.split("/").pop(), rom });
+      }
+      return found.length ? found : [it];
+    }))).flat();
+  }
   // A one-file game in a .zip: a cartridge ROM (as ROM sets keep them: "EarthBound (USA).zip"),
   // Doom's .wad (a zip of the game's folder, or of a disk: DOOM.WAD beside DOOM.EXE and the
   // saves) or a Neo Geo dump (.gno). Taken out, so it is told like a loose one. (A .zip with
@@ -252,6 +284,7 @@ async function pick(fileList) {
     } else if (magic === "PWAD") { wadError = wadError || "pwad"; ignored.push(it); }
     else if (games.some((x) => x.id === "neogeo") && (/\.neo$/i.test(it.name) || (isZipName(it.name) && await isNeoSet(it.rom)))) { wadError = wadError || "neoAsIs"; ignored.push(it); }
     else if (g) bases.push({ ...it, game: g });
+    else if (bg && biosOf(bg, it.rom, it.sha1)) bases.push({ ...it, game: bg });
     else if (lg) langs.push({ ...it, game: lg, code: lg.languages.sha1[it.sha1][0] });
     else ignored.push(it);
   }
@@ -260,7 +293,25 @@ async function pick(fileList) {
   if (ids.size > 1) current.error = "twoGames";
   else if (!bases.length && langs.length) current.error = "needsBase";
   else if (!bases.length) current.error = wadError || "unknown";
-  else {
+  else if (bases[0].game.bios) {
+    // BIOS: every one chosen, one per region (a tested one before an untested one)
+    const g = bases[0].game, byRegion = new Map();
+    for (const it of bases) {
+      const info = biosOf(g, it.rom, it.sha1), was = byRegion.get(info.region);
+      if (!was || (info.known && !was.known)) byRegion.set(info.region, { ...it, ...info });
+    }
+    const bios = [...byRegion.values()].sort((a, b) => "UEJ".indexOf(a.region) - "UEJ".indexOf(b.region));
+    const unknown = bios.filter((x) => !x.known);
+    Object.assign(current, {
+      game: g, bios, name: g.name, ignored,
+      dup: bases.filter((x) => !bios.some((y) => y.name === x.name && y.sha1 === x.sha1)),
+      bases: [],
+      label: bios.length === 1 ? t("biosLabel", g.sha1[bios[0].sha1] || t("biosUntested", bios[0].region)) : t("biosLabelN", bios.length),
+      warn: unknown.length ? t("biosWarn", unknown.map((x) => x.name).join(", ")) : null,
+      shown: bios.map((x) => `${x.name} → ${g.bios.regions[x.region]} · ${x.known ? "✔ " + g.sha1[x.sha1] : t("biosUntested", x.region)}` +
+                              `\nSHA-1 ${x.sha1}${g.bios.md5[x.sha1] ? "\nMD5 " + g.bios.md5[x.sha1] : ""}`).join("\n\n"),
+    });
+  } else {
     const base = bases[0];
     const seen = new Set();
     Object.assign(current, {
@@ -285,6 +336,7 @@ async function getWorker() {
   return worker;
 }
 async function preload(game) {
+  if (game.bios) return;                           // (nothing to run: a BIOS is only renamed)
   const procs = (game.steps || []).filter((s) => s.processor).map((s) => `games/${game.id}/${s.processor}`);
   if (procs.length) { (await getWorker()).postMessage({ type: "preload", python: false, wasm: procs }); return; }
   const wasmOnly = game.steps && game.steps.every((s) => s.wasm);
@@ -306,9 +358,9 @@ function showPicked() {
     } else if (["pwad", "notDoom", "neoAsIs", "gm7z"].includes(c.error) || /Needs$/.test(c.error)) {
       msg = t(c.error);
     } else if (c.items.length === 1 && isZipName(c.items[0].name)) {
-      msg = t("unknownZip", c.items[0].name, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
+      msg = t("unknownZip", c.items[0].name, games.flatMap((g) => isFileGame(g) || g.bios ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
     } else if (c.items.length === 1) {
-      msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
+      msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) || g.bios ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
     } else msg = t("unknownMany", c.items.map((i) => i.name).join(", "));
     $("unknown").textContent = msg;
     $("unknown").hidden = false;
@@ -318,12 +370,18 @@ function showPicked() {
   $("romLabel").textContent = c.label || c.game.sha1[c.sha1];
   $("romWarn").hidden = !c.warn;
   $("romWarn").textContent = c.warn || "";
+  $("romFile").style.whiteSpace = c.bios ? "pre-line" : "";
   $("romFile").textContent = c.shown || (c.parts ? c.parts.map((p) => p.name).join(", ") : `${c.name} · SHA-1 ${c.sha1}`);
   renderLangs();
   renderOptions();
   const extra = [...c.ignored, ...c.bases.slice(1)];
   $("ignored").hidden = !extra.length;
   $("ignored").textContent = extra.length ? t("ignored", extra.map((i) => i.name).join(", ")) : "";
+  if (c.dup && c.dup.length) {                    // (a second BIOS of one region: one per region)
+    $("ignored").hidden = false;
+    $("ignored").textContent = [extra.length ? t("ignored", extra.map((i) => i.name).join(", ")) : "",
+                                t("biosDup", c.dup.map((i) => i.name).join(", "))].filter(Boolean).join(" ");
+  }
   $("goBtn").textContent = t(ui(c.game, "button", "generate"));
   const own = c.game.page;
   $("ownLink").hidden = !own;
@@ -463,6 +521,14 @@ function showDone(d) {
   a.download = d.name;
   a.textContent = t("download", d.name);
   const also = g.also.map((p) => `<code>${p}</code>`).join(", ");
+  if (g.bios) {                                   // (a BIOS: renamed, and where it goes)
+    $("steps").innerHTML = [d.bios.length === 1 ? t("biosCopy", d.name, sdPath(g, d.bios[0].region).replace(/[^/]*$/, ""))
+                                                : t("biosCopyZip", d.name, d.bios.map((x) => `<code>${sdPath(g, x.region)}</code>`).join(", ")),
+      t("biosAll"), t("biosCore", also, g.port + "/releases")].map((s) => `<li>${s}</li>`).join("");
+    $("done").hidden = false;
+    $("goBtn").hidden = true;
+    return;
+  }
   const extra = g.extra_files ? Object.values(g.extra_files)[0] : "";
   // (a GameMaker game: a .zip with roms/gmr/NAME.gmr and NAME.keys, NAME being the pack's)
   const steps = [g.gm ? t(ui(g, "copyStep", "stepCopy"), d.name, sdPath(g, d.info.name), g.keys_path.replace("{stem}", d.info.name))
@@ -478,6 +544,15 @@ function showDone(d) {
 
 async function generate() {
   if (!current || !current.game) return;
+  if (current.game.bios) {                        // (no worker: the file renamed, or a .zip of them)
+    const g = current.game, bios = current.bios;
+    const one = bios.length === 1, name = one ? g.bios.regions[bios[0].region] : g.bios.zip;
+    const data = one ? bios[0].rom.slice(0)
+                     : makeZip(bios.map((x) => ({ name: sdPath(g, x.region).slice(1), data: new Uint8Array(x.rom.slice(0)) })));
+    const url = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
+    showDone({ game: g, name, url, bios });
+    return;
+  }
   const { game, rom, langs = [], parts } = current;
   // (the options are part of the page's state while it runs)
   $("optBox").querySelectorAll("select").forEach((x) => { x.disabled = true; });

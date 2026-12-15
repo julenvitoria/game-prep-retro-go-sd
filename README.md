@@ -23,6 +23,7 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | Flashback | [flashback-gnw](https://github.com/landsat77/flashback-gnw) | the DOS game's `DATA` folder (its files, or the game's `.zip`: only its `DATA` folder is taken) | `/homebrews/Flashback.fb` |
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | the DOS game's files (full game, shareware or Holiday Hare; together, or a `.zip`) | `/homebrews/Jazz.jj` |
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
+| Mega-CD / Sega CD BIOS | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | your BIOS: one, or the three regions at once | `/bios/megacd/bios_CD_U.bin`, `bios_CD_E.bin`, `bios_CD_J.bin` |
 
 ## How to use it
 
@@ -59,6 +60,24 @@ never uploaded, stored or sent anywhere, and no game data is included here.
   `VVVVVV.bin` you use: take the port's latest release. Prince of Persia: no mods or SDLPoP
   folders; without recorded music the console plays it live, more slowly. Jazz Jackrabbit
   needs a browser from 2025 on (Chrome 137, Firefox 131, Safari 18.4).
+
+## Mega-CD / Sega CD BIOS
+
+The Mega-CD core (`megacd.bin`) needs the console's BIOS, which is not included anywhere: use
+your own. Drop your BIOS on the page (one, several at once, or a `.zip` of them): it is told
+by its contents, whatever its name, and handed back with the name the core looks for. Several
+come in a `.zip` to unzip at the root of the card.
+
+| File on the SD card | BIOS | MD5 | CRC32 |
+|---|---|---|---|
+| `/bios/megacd/bios_CD_U.bin` | Sega CD (USA), Model 1, v1.10 | `2efd74e3232ff260e371b99f84024f7f` | `c6d10268` |
+| `/bios/megacd/bios_CD_E.bin` | Mega-CD (Europe), Model 1, v1.00 | `e66fa1dc5820d254611fdcdba0662372` | `529ac15a` |
+| `/bios/megacd/bios_CD_J.bin` | Mega-CD (Japan), Model 1, v1.00p | `278a9397d192149e84e820ac621a8edd` | `9d2da8f2` |
+
+These are the ones tested with the core, and the same ones Genesis Plus GX asks for in
+RetroArch under those names. One is enough: the core uses the one for the disc's region, or
+another one if that is missing. Another revision that looks like a Mega-CD BIOS is taken too,
+with a warning that it is untested.
 
 ## GameMaker Studio 1.x games (gmrunner)
 

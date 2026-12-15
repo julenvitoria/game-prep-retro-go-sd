@@ -24,6 +24,7 @@ incluye ningún dato de los juegos.
 | Flashback | [flashback-gnw](https://github.com/landsat77/flashback-gnw) | la carpeta `DATA` del juego DOS (sus archivos, o el `.zip` del juego: solo se toma su carpeta `DATA`) | `/homebrews/Flashback.fb` |
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | los archivos del juego DOS (completo, shareware o Holiday Hare; a la vez, o en un `.zip`) | `/homebrews/Jazz.jj` |
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
+| BIOS de Mega-CD / Sega CD | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | tu BIOS: una, o las tres regiones a la vez | `/bios/megacd/bios_CD_U.bin`, `bios_CD_E.bin`, `bios_CD_J.bin` |
 
 ## Cómo usarla
 
@@ -62,6 +63,24 @@ incluye ningún dato de los juegos.
   mods ni carpetas de SDLPoP; sin música grabada, la consola la sintetiza en directo, más
   lento. Jazz Jackrabbit necesita un navegador de 2025 en adelante (Chrome 137, Firefox 131,
   Safari 18.4).
+
+## BIOS de Mega-CD / Sega CD
+
+El core de Mega-CD (`megacd.bin`) necesita la BIOS de la consola, que no se incluye en
+ninguna parte: cada uno usa la suya. Suelta tu BIOS en la página (una, varias a la vez o un
+`.zip` con ellas): la reconoce por su contenido, sea cual sea su nombre, y te la da con el
+nombre que busca el core. Varias salen en un `.zip` para descomprimir en la raíz de la tarjeta.
+
+| Archivo en la SD | BIOS | MD5 | CRC32 |
+|---|---|---|---|
+| `/bios/megacd/bios_CD_U.bin` | Sega CD (USA), Model 1, v1.10 | `2efd74e3232ff260e371b99f84024f7f` | `c6d10268` |
+| `/bios/megacd/bios_CD_E.bin` | Mega-CD (Europa), Model 1, v1.00 | `e66fa1dc5820d254611fdcdba0662372` | `529ac15a` |
+| `/bios/megacd/bios_CD_J.bin` | Mega-CD (Japón), Model 1, v1.00p | `278a9397d192149e84e820ac621a8edd` | `9d2da8f2` |
+
+Son las que se han probado con el core, y las mismas que pide Genesis Plus GX en RetroArch
+con esos nombres. Con una basta: el core usa la de la región del disco y, si no está, otra de
+las que haya. Otra revisión que parezca una BIOS de Mega-CD también se acepta, con un aviso de
+que no está probada.
 
 ## Juegos de GameMaker Studio 1.x (gmrunner)
 

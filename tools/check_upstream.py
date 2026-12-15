@@ -41,6 +41,11 @@ def main():
         shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "pyodide", "__pycache__"))
         for gid in json.load(open(os.path.join(ROOT, "games", "index.json"))):
             old = json.load(open(os.path.join(ROOT, "games", gid, "game.json")))
+            # (a BIOS, Mega-CD's: no extractor, only the list of BIOS the core was tested with,
+            # written by hand in games/<id>/game.json)
+            if old.get("kind") == "bios":
+                print(f"{gid}: a BIOS list, nothing to compare")
+                continue
             # (gmrunner: its converter comes from a release's tools zip, tools/gmr_vendor.py)
             if "release" in old:
                 tags = subprocess.check_output(["git", "ls-remote", "--tags", old["port"]], text=True)
