@@ -3,9 +3,9 @@
   "kind": "bios",
   "name": "Mega-CD / Sega CD (BIOS)",
   "port": "https://github.com/julenvitoria/megacd-retro-go-sd",
-  "port_commit": "f13ec501c100f81415b023044d709c71ccaacdb3",
+  "port_commit": "f36e0743207726896ed4c1e348998540d60e12cf",
   "core_repo": "https://github.com/julenvitoria/megacd-retro-go-sd",
-  "core_commit": "f13ec501c100f81415b023044d709c71ccaacdb3",
+  "core_commit": "f36e0743207726896ed4c1e348998540d60e12cf",
   "sha1": {
     "F4F315ADCEF9B8FEB0364C21AB7F0EAF5457F3ED": "Sega CD (USA) 1.10",
     "F891E0EA651E2232AF0C5C4CB46A0CAE2EE8F356": "Mega-CD (Europe) 1.00",
@@ -13,12 +13,13 @@
   },
   "bios": {
     "size": 131072,
+    "header": "SEGA",
     "regions": {
       "U": "bios_CD_U.bin",
       "E": "bios_CD_E.bin",
       "J": "bios_CD_J.bin"
     },
-    "known": {
+    "tested": {
       "F4F315ADCEF9B8FEB0364C21AB7F0EAF5457F3ED": "U",
       "F891E0EA651E2232AF0C5C4CB46A0CAE2EE8F356": "E",
       "4846F448160059A7DA0215A5DF12CA160F26DD69": "J"
@@ -28,6 +29,38 @@
       "F891E0EA651E2232AF0C5C4CB46A0CAE2EE8F356": "e66fa1dc5820d254611fdcdba0662372",
       "4846F448160059A7DA0215A5DF12CA160F26DD69": "278a9397d192149e84e820ac621a8edd"
     },
+    "crc32": [
+      "00eedb3a",
+      "03134289",
+      "1e4344e6",
+      "290f8e33",
+      "2b19972f",
+      "2e49d72c",
+      "340b4be4",
+      "34d3cce1",
+      "3773d5aa",
+      "391a80d2",
+      "3b10cf41",
+      "41af44c4",
+      "474aaa44",
+      "4be18ff6",
+      "50cd3d23",
+      "529ac15a",
+      "53f1757c",
+      "550f30bb",
+      "69ed6ccd",
+      "8052c7a0",
+      "8af65f58",
+      "9d2da8f2",
+      "9f6f6276",
+      "aacb851e",
+      "c6d10268",
+      "cb76f114",
+      "d21fe71d",
+      "d48c44b5",
+      "dfa95ee9"
+    ],
+    "core_branch": "megacd",
     "zip": "megacd-bios.zip"
   },
   "packages": [],

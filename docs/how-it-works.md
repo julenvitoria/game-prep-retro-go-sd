@@ -30,10 +30,12 @@ given commit of the port (the one its release is built from), which `game.json` 
 
 ### Mega-CD BIOS
 
-There is no extractor: `games/megacd/game.json` (written by hand) has the SHA-1 of the BIOS
-tested with the core and the region of each, and the page only renames the file. No others are
-taken: the core checks its own. To add a BIOS, once the core takes it, its SHA-1 and region go
-in `sha1`, `bios.known` and `bios.md5`. `tools/check_upstream.py` skips it.
+There is no extractor: the page only renames the file, by the core's rules (128 KB, `SEGA` at
+0x100; known if its CRC32 is in the core's list; the region from byte 0x1F0). The list comes
+from the core itself: `tools/megacd_bios.py CORE_DIR` reads `bios_crcs[]` from its
+`src/main_megacd.c` and writes it to `games/megacd/game.json`, and `tools/check_upstream.py`
+says every month if it has changed. The tested BIOS (`sha1`, `bios.tested`, `bios.md5`) are
+written by hand. `tools/check_upstream.py` skips it.
 
 ### EarthBound
 

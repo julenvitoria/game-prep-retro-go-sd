@@ -41,10 +41,19 @@ def main():
         shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "pyodide", "__pycache__"))
         for gid in json.load(open(os.path.join(ROOT, "games", "index.json"))):
             old = json.load(open(os.path.join(ROOT, "games", gid, "game.json")))
-            # (a BIOS, Mega-CD's: no extractor, only the list of BIOS the core was tested with,
-            # written by hand in games/<id>/game.json)
+            # (a BIOS, Mega-CD's: no extractor; the list of known BIOS is the core's own,
+            # tools/megacd_bios.py: has it changed?)
             if old.get("kind") == "bios":
-                print(f"{gid}: a BIOS list, nothing to compare")
+                core = os.path.join(tmp, gid)
+                run("git", "clone", "-q", "--filter=blob:none", "-b", old["bios"]["core_branch"], old["port"], core)
+                r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "megacd_bios.py"), core,
+                                    "--ref", "HEAD", "--check"], capture_output=True, text=True)
+                if r.returncode:
+                    changed.append(gid)
+                    print(f"## {old['name']} ({gid})")
+                    print(r.stdout.strip() + f" {old['port']}/tree/{old['bios']['core_branch']}\n")
+                else:
+                    print(r.stdout.strip())
                 continue
             # (gmrunner: its converter comes from a release's tools zip, tools/gmr_vendor.py)
             if "release" in old:

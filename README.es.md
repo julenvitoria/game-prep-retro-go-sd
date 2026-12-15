@@ -69,7 +69,13 @@ incluye ningún dato de los juegos.
 El core de Mega-CD (`megacd.bin`) necesita la BIOS de la consola, que no se incluye en
 ninguna parte: cada uno usa la suya. Suelta tu BIOS en la página (una, varias a la vez o un
 `.zip` con ellas): la reconoce por su contenido, sea cual sea su nombre, y te la da con el
-nombre que busca el core. Varias salen en un `.zip` para descomprimir en la raíz de la tarjeta.
+nombre que busca el core según su región. Varias salen en un `.zip` para descomprimir en la
+raíz de la tarjeta.
+
+La página sigue las mismas reglas que el core: un archivo de 128 KB con `SEGA` en su cabecera
+es una BIOS; si su CRC32 está en la lista del core (la de MAME: todas las regiones, Model 1 y
+2, CDX, Multi-Mega, Wondermega, LaserActive, X'Eye) es conocida; si no, se acepta con el
+mismo aviso que da el core al arrancar. Lo demás se rechaza. Las probadas con el core son:
 
 | Archivo en la SD | BIOS | MD5 | CRC32 |
 |---|---|---|---|
@@ -77,9 +83,8 @@ nombre que busca el core. Varias salen en un `.zip` para descomprimir en la raí
 | `/bios/megacd/bios_CD_E.bin` | Mega-CD (Europa), Model 1, v1.00 | `e66fa1dc5820d254611fdcdba0662372` | `529ac15a` |
 | `/bios/megacd/bios_CD_J.bin` | Mega-CD (Japón), Model 1, v1.00p | `278a9397d192149e84e820ac621a8edd` | `9d2da8f2` |
 
-Son las que se han probado con el core, y las mismas que pide Genesis Plus GX en RetroArch
-con esos nombres. Con una basta: el core usa la de la región del disco y, si no está, otra de
-las que haya. Otra BIOS no se acepta: el core comprueba que sea una de estas tres.
+Son las mismas que pide Genesis Plus GX en RetroArch con esos nombres. Con una basta: el
+core usa la de la región del disco y, si no está, otra de las que haya.
 
 ## Juegos de GameMaker Studio 1.x (gmrunner)
 
