@@ -13,8 +13,6 @@
   },
   "bios": {
     "size": 131072,
-    "header": "SEGA",
-    "title": "BOOT ROM",
     "regions": {
       "U": "bios_CD_U.bin",
       "E": "bios_CD_E.bin",

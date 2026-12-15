@@ -76,8 +76,7 @@ come in a `.zip` to unzip at the root of the card.
 
 These are the ones tested with the core, and the same ones Genesis Plus GX asks for in
 RetroArch under those names. One is enough: the core uses the one for the disc's region, or
-another one if that is missing. Another revision that looks like a Mega-CD BIOS is taken too,
-with a warning that it is untested.
+another one if that is missing. No other BIOS is taken: the core checks it is one of these.
 
 ## GameMaker Studio 1.x games (gmrunner)
 

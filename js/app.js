@@ -52,21 +52,9 @@ function classifyWad(g, buf, h) {
   for (const [map, label] of Object.entries(g.maps)) if (names.has(map)) return { label, warn: t("doomUnknown", label) };
   return { error: "notDoom" };
 }
-// A BIOS (Mega-CD's): a known one by its SHA-1 (the core's tested ones); else one that looks
-// like a boot ROM of that machine, its region by its header, taken with a warning.
-// -> {region, known} or null
-const ascii = (buf, at, n) => String.fromCharCode(...new Uint8Array(buf.slice(at, at + n)));
-function biosOf(g, buf, h) {
-  const b = g.bios;
-  if (b.known[h]) return { region: b.known[h], known: true };
-  if (buf.byteLength !== b.size || ascii(buf, 0x100, b.header.length) !== b.header) return null;
-  if (!ascii(buf, 0x120, 0x60).includes(b.title)) return null;
-  // the region field: letters (J, U, E) or, on later ROMs, a hex digit of flags (1 J, 4 U, 8 E)
-  const f = ascii(buf, 0x1f0, 3).toUpperCase();
-  let region = [...f].find((c) => c in b.regions);
-  if (!region && /^[0-9A-F]/.test(f)) { const v = parseInt(f[0], 16); region = v & 8 ? "E" : v & 4 ? "U" : v & 1 ? "J" : null; }
-  return region ? { region, known: false } : null;
-}
+// A BIOS (Mega-CD's): only the ones the core was tested with (and checks), by their SHA-1.
+// -> its region, or undefined
+const biosOf = (g, h) => g.bios.known[h];
 const biosGame = () => games.find((x) => x.bios);
 
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
@@ -150,7 +138,7 @@ async function pick(fileList) {
       const found = [];
       for (const e of await unzip(it.rom, (n, size) => size === bg.bios.size).catch(() => [])) {
         const rom = ab(e.data);
-        if (biosOf(bg, rom, await sha1(rom))) found.push({ name: e.name.split("/").pop(), rom });
+        if (biosOf(bg, await sha1(rom))) found.push({ name: e.name.split("/").pop(), rom });
       }
       return found.length ? found : [it];
     }))).flat();
@@ -284,7 +272,6 @@ async function pick(fileList) {
     } else if (magic === "PWAD") { wadError = wadError || "pwad"; ignored.push(it); }
     else if (games.some((x) => x.id === "neogeo") && (/\.neo$/i.test(it.name) || (isZipName(it.name) && await isNeoSet(it.rom)))) { wadError = wadError || "neoAsIs"; ignored.push(it); }
     else if (g) bases.push({ ...it, game: g });
-    else if (bg && biosOf(bg, it.rom, it.sha1)) bases.push({ ...it, game: bg });
     else if (lg) langs.push({ ...it, game: lg, code: lg.languages.sha1[it.sha1][0] });
     else ignored.push(it);
   }
@@ -294,22 +281,14 @@ async function pick(fileList) {
   else if (!bases.length && langs.length) current.error = "needsBase";
   else if (!bases.length) current.error = wadError || "unknown";
   else if (bases[0].game.bios) {
-    // BIOS: every one chosen, one per region (a tested one before an untested one)
+    // BIOS: every one chosen, one per region (the same file twice: once)
     const g = bases[0].game, byRegion = new Map();
-    for (const it of bases) {
-      const info = biosOf(g, it.rom, it.sha1), was = byRegion.get(info.region);
-      if (!was || (info.known && !was.known)) byRegion.set(info.region, { ...it, ...info });
-    }
+    for (const it of bases) if (!byRegion.has(biosOf(g, it.sha1))) byRegion.set(biosOf(g, it.sha1), { ...it, region: biosOf(g, it.sha1) });
     const bios = [...byRegion.values()].sort((a, b) => "UEJ".indexOf(a.region) - "UEJ".indexOf(b.region));
-    const unknown = bios.filter((x) => !x.known);
     Object.assign(current, {
-      game: g, bios, name: g.name, ignored,
-      dup: bases.filter((x) => !bios.some((y) => y.name === x.name && y.sha1 === x.sha1)),
-      bases: [],
-      label: bios.length === 1 ? t("biosLabel", g.sha1[bios[0].sha1] || t("biosUntested", bios[0].region)) : t("biosLabelN", bios.length),
-      warn: unknown.length ? t("biosWarn", unknown.map((x) => x.name).join(", ")) : null,
-      shown: bios.map((x) => `${x.name} → ${g.bios.regions[x.region]} · ${x.known ? "✔ " + g.sha1[x.sha1] : t("biosUntested", x.region)}` +
-                              `\nSHA-1 ${x.sha1}${g.bios.md5[x.sha1] ? "\nMD5 " + g.bios.md5[x.sha1] : ""}`).join("\n\n"),
+      game: g, bios, name: g.name, ignored, bases: [],
+      label: bios.length === 1 ? t("biosLabel", g.sha1[bios[0].sha1]) : t("biosLabelN", bios.length),
+      shown: bios.map((x) => `${x.name} → ${g.bios.regions[x.region]} · ✔ ${g.sha1[x.sha1]}\nSHA-1 ${x.sha1}\nMD5 ${g.bios.md5[x.sha1]}`).join("\n\n"),
     });
   } else {
     const base = bases[0];
@@ -358,9 +337,9 @@ function showPicked() {
     } else if (["pwad", "notDoom", "neoAsIs", "gm7z"].includes(c.error) || /Needs$/.test(c.error)) {
       msg = t(c.error);
     } else if (c.items.length === 1 && isZipName(c.items[0].name)) {
-      msg = t("unknownZip", c.items[0].name, games.flatMap((g) => isFileGame(g) || g.bios ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
+      msg = t("unknownZip", c.items[0].name, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
     } else if (c.items.length === 1) {
-      msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) || g.bios ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
+      msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
     } else msg = t("unknownMany", c.items.map((i) => i.name).join(", "));
     $("unknown").textContent = msg;
     $("unknown").hidden = false;
@@ -377,11 +356,6 @@ function showPicked() {
   const extra = [...c.ignored, ...c.bases.slice(1)];
   $("ignored").hidden = !extra.length;
   $("ignored").textContent = extra.length ? t("ignored", extra.map((i) => i.name).join(", ")) : "";
-  if (c.dup && c.dup.length) {                    // (a second BIOS of one region: one per region)
-    $("ignored").hidden = false;
-    $("ignored").textContent = [extra.length ? t("ignored", extra.map((i) => i.name).join(", ")) : "",
-                                t("biosDup", c.dup.map((i) => i.name).join(", "))].filter(Boolean).join(" ");
-  }
   $("goBtn").textContent = t(ui(c.game, "button", "generate"));
   const own = c.game.page;
   $("ownLink").hidden = !own;

@@ -79,8 +79,7 @@ nombre que busca el core. Varias salen en un `.zip` para descomprimir en la raí
 
 Son las que se han probado con el core, y las mismas que pide Genesis Plus GX en RetroArch
 con esos nombres. Con una basta: el core usa la de la región del disco y, si no está, otra de
-las que haya. Otra revisión que parezca una BIOS de Mega-CD también se acepta, con un aviso de
-que no está probada.
+las que haya. Otra BIOS no se acepta: el core comprueba que sea una de estas tres.
 
 ## Juegos de GameMaker Studio 1.x (gmrunner)
 
