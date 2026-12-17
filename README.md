@@ -58,8 +58,8 @@ never uploaded, stored or sent anywhere, and no game data is included here.
   `TITLE.SCR` and `TRACKS.AD4` are not made here (see the port's README).
 - **GameMaker Studio 1.x:** the port's `gmr_prep.py` makes the `.gmr` pack and a `.keys` file
   (the console's buttons, plain text you can edit), in a `.zip` to unzip at the root of the
-  card. The game as it comes, or its `data.win` (`game.droid`, `game.unx`…) chosen together
-  with the files beside it; not a `.7z` (extract it first). GameMaker Studio 2 games
+  card. The game as it comes, or its folder dragged onto the page (subfolders and all: many
+  games read texts and fonts from there); a `data.win` alone gets a warning saying so; not a `.7z` (extract it first). GameMaker Studio 2 games
   (bytecode 17) are refused, as the core does not run them. A large game takes a few minutes,
   and the first time the browser also downloads numpy (12 MB).
 - **Mega-CD / Sega CD:** the whole disc in one `.chd` of about half the size, for version 0.3.0

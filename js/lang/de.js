@@ -206,4 +206,5 @@ export default {
   "offlineSaving": "Seite wird für die Offline-Nutzung gespeichert… {0} MB ({1} von {2} Dateien)",
   "offlineReady": "Bereit für die Offline-Nutzung.",
   "offlineIncomplete": "Für die Offline-Nutzung gespeichert, außer {0} Dateien: Beim nächsten Besuch wird es erneut versucht.",
+  "gmAlone": "Hier ist nur die Datendatei des Spiels. Viele GameMaker-Spiele lesen auch Dateien aus ihrem Ordner (Texte, Schriften, Einstellungen: Spelunky seinen Ordner locale) und zeigen ohne sie keinen Text oder starten nicht. Wähle besser die .zip des Spiels, wie sie heruntergeladen wurde, oder ziehe den ganzen Ordner des Spiels (den mit der data.win) mit seinen Unterordnern hierher. Liegt neben der data.win nur die .exe und die .dll-Dateien, kannst du so weitermachen.",
 };

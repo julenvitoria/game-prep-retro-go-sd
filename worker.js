@@ -137,7 +137,12 @@ function gmInput(py, m, work, stem, parts) {
   }
   const folder = `${m.gm.dir}/${stem.replace(/[\/\\]/g, "_") || "game"}`;
   py.FS.mkdirTree(`${work}/${folder}`);
-  for (const p of parts) py.FS.writeFile(`${work}/${folder}/${p.name}`, new Uint8Array(p.data));
+  for (const p of parts) {
+    // (a dropped folder's subfolders: their files keep their paths, as the game opens them)
+    const at = `${work}/${folder}/${p.name.split("/").filter((x) => x && x !== "..").join("/")}`;
+    py.FS.mkdirTree(at.slice(0, at.lastIndexOf("/")));
+    py.FS.writeFile(at, new Uint8Array(p.data));
+  }
   return folder;
 }
 

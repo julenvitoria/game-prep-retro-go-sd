@@ -206,4 +206,5 @@ export default {
   "offlineSaving": "正在儲存頁面以便離線使用… {0} MB（{1}/{2} 個檔案）",
   "offlineReady": "已可離線使用。",
   "offlineIncomplete": "已儲存以便離線使用，但有 {0} 個檔案除外：下次造訪時會重試。",
+  "gmAlone": "這裡只有遊戲的資料檔。許多 GameMaker 遊戲還會讀取其資料夾中的檔案（文字、字型、設定：Spelunky 讀取其 locale 資料夾），缺少它們就不顯示文字或無法啟動。請改為選擇下載時的遊戲 .zip，或把整個遊戲資料夾（含 data.win 的那個）連同子資料夾拖到這裡。如果 data.win 旁邊只有 .exe 和 .dll 檔案，可以照此繼續。",
 };

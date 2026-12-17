@@ -206,4 +206,5 @@ export default {
   "offlineSaving": "Salvando a página para uso offline… {0} MB ({1} de {2} arquivos)",
   "offlineReady": "Pronta para uso offline.",
   "offlineIncomplete": "Salva para uso offline, exceto {0} arquivos: será tentado de novo na próxima visita.",
+  "gmAlone": "Aqui só está o arquivo de dados do jogo. Muitos jogos GameMaker também leem arquivos da sua pasta (textos, fontes, configurações: Spelunky, sua pasta locale) e sem eles não mostram texto ou não iniciam. Escolha de preferência o .zip do jogo como foi baixado, ou arraste para cá a pasta inteira do jogo (a que tem o data.win), com as subpastas. Se ao lado do data.win só houver o .exe e os .dll, pode continuar assim.",
 };

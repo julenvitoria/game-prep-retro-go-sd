@@ -140,9 +140,16 @@ async function pickGm(g, loose) {
     const bad = head(h);
     if (bad) return bad;
     const stem = h.name || stemOf(it.name);
-    return { game: g, parts: plain.map((x) => ({ name: x.name, rom: x.rom })), name: it.name, stem,
-             label: t(ui(g, "label"), stem, h.bytecode), shown: plain.length > 1 ? `${it.name} + ${plain.length - 1}` : it.name,
-             items: loose, bases: [], langs: [], ignored: loose.filter((x) => !plain.includes(x)) };
+    // the game: the data file and what is in its folder, subfolders too (a dropped folder),
+    // with their paths from there
+    const dir = it.path.includes("/") ? it.path.slice(0, it.path.lastIndexOf("/") + 1) : "";
+    const mine = plain.filter((x) => x === it || (x.path.startsWith(dir) && (dir || !x.deep)));
+    const parts = mine.map((x) => ({ name: x.path.slice(dir.length), rom: x.rom }));
+    // (the data file alone: many games also read files from their folder -- say so)
+    const alone = !parts.some((x) => x.rom !== it.rom && !/\.(exe|dll)$/i.test(x.name));
+    return { game: g, parts, name: it.name, stem, warn: alone ? t("gmAlone") : null,
+             label: t(ui(g, "label"), stem, h.bytecode), shown: parts.length > 1 ? `${it.name} + ${parts.length - 1}` : it.name,
+             items: loose, bases: [], langs: [], ignored: loose.filter((x) => !mine.includes(x)) };
   }
   for (const it of loose.filter((x) => gmArchive(g, x.name))) {
     // the data file(s) in it (an .apk's in assets/), the largest taken, as gmr_prep.py does
@@ -183,15 +190,19 @@ async function dropped(dt) {
     const e = i.kind === "file" && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null, f = i.getAsFile();
     if (e && e.isDirectory) folders.push(e); else if (f) files.push(f);
   }
-  for (const folder of folders) {
+  // a folder's files, and those of its subfolders marked deep with their path from where
+  // the drop starts (only a GameMaker game takes those: its included files keep their place)
+  const walk = async (folder, deep) => {
     const reader = folder.createReader();            // (gives them by parts; what cannot be read is left out)
     for (let some; (some = await new Promise((ok) => reader.readEntries(ok, () => ok([])))).length;) {
-      for (const e of some.filter((x) => x.isFile && !x.name.startsWith("."))) {
+      for (const e of some.filter((x) => !x.name.startsWith("."))) {
+        if (e.isDirectory) { await walk(e, true); continue; }
         const f = await new Promise((ok) => e.file(ok, () => ok(null)));
-        if (f) files.push(f);
+        if (f) { f.gwxPath = e.fullPath.replace(/^\//, ""); f.gwxDeep = deep; files.push(f); }
       }
     }
-  }
+  };
+  for (const folder of folders) await walk(folder, false);
   return files;
 }
 
@@ -205,7 +216,8 @@ async function pick(fileList) {
   if (cdPick && !cdPick.maybe) { current = cdPick; showPicked(); return; }
   if (!(window.crypto && crypto.subtle)) { $("unknown").textContent = t("noCrypto"); $("unknown").hidden = false; return; }
   // A game made of several files (Another World's DOS folder): chosen together, or in a .zip
-  let loose = await Promise.all(files.map(async (f) => ({ name: f.name, rom: await f.arrayBuffer() })));
+  const all = await Promise.all(files.map(async (f) => ({ name: f.name, path: f.gwxPath || f.name, deep: !!f.gwxDeep, rom: await f.arrayBuffer() })));
+  let loose = all.filter((x) => !x.deep);
   // A .zip inside the .zip (a download that wraps the game's own zip: tyrian21.zip, VVVVVV's
   // data.zip...): taken out beside it, one level down.
   const ab = (d) => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
@@ -229,7 +241,7 @@ async function pick(fileList) {
     return roms.length ? roms.map((e) => ({ name: e.name.split("/").pop(), rom: ab(e.data) })) : [it];
   }))).flat();
   const gm = games.find((x) => x.gm);
-  const gmPick = gm && await pickGm(gm, loose);
+  const gmPick = gm && await pickGm(gm, [...loose, ...all.filter((x) => x.deep)]);
   if (gmPick) {
     current = gmPick;
     showPicked();
