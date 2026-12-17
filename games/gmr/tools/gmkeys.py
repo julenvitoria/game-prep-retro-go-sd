@@ -21,8 +21,12 @@ keys are given out last. Enter goes to GAME and Escape to TIME (both, with chord
 them, fire as a tap: on release). The game's other keys go by what their
 names say first -- jump, attack/fire/shoot, run, bomb, rope, item/use --
 then by how often they are read, to A, B, then the chords TIME+A, TIME+B,
-GAME+A, GAME+B, TIME+UP, TIME+DOWN, GAME+UP, GAME+DOWN; a "run" key is
-GAME+LEFT/RIGHT (run while moving) instead. Keys beyond the slots are listed
+GAME+A, GAME+B, TIME+UP, TIME+DOWN, GAME+UP, GAME+DOWN -- among keys of no known
+role, one held in a variable the game names before one read by its code
+alone (Spelunky's pay and flare before its debug 8, M, N, Y); a "run" key
+is GAME+LEFT/RIGHT (run while moving) instead. Every GAME and TIME line is
+given again on START and SELECT, the Zelda console's (the Mario console
+has neither), while the file stays within src/keymap.c's 32 mappings. Keys beyond the slots are listed
 as comments: edit the file to taste, it is plain text.
 
 A key that ends the game gets no button: its Key event calls game_end, or a
@@ -47,7 +51,9 @@ The D-pad is W/A/S/D, too, when the game reads fewer than three arrows
 (Choky Suppression's and Pentasma's Left and Right move the chat's
 cursor), and those arrows get no button. A W/A/S/D key named for
 something else is no second set of moves (Rolling Bird: A shoots, S jumps,
-D super-jumps); and the attack goes on B even from past two jumps.
+D super-jumps); and the attack goes on B even from past two jumps. Two
+opposite moves the game checks held together ("Left and Right"), which a
+D-pad cannot press, get one button that gives both (NVPW starts so).
 """
 import argparse
 import os
@@ -195,6 +201,7 @@ def scan(w):
     negated = {}                        # key -> checks of it read as "not held"
     rooms = [r.name for r in w.rooms]
     texty = {}                          # key -> reads in text-editing or online-library code
+    pairs = []                          # (k1, k2) read as "k1 and k2 held"
     restarts = {}                       # key -> checks / events of it that restart the game
     via = OrderedDict()                 # variable -> times passed to a check
     assigned = OrderedDict()            # variable -> constants assigned, in order seen
@@ -245,6 +252,16 @@ def scan(w):
                     # confirm on its Quit line); guarding a game_restart:
                     # counted, as Pac-Man's credits restart on Enter, which
                     # it also starts with
+                    # "k1 && k2": a bf past this check straight into a check
+                    # of another key, not negated (NVPW starts on Left and
+                    # Right together)
+                    nxt = [x for x in lines[i + 1:i + 9] if not x.startswith("conv")]
+                    if len(nxt) >= 4 and BRANCH.match(nxt[0]) and nxt[0].startswith("bf") \
+                            and CONST.match(nxt[1]) and CHECK.match(nxt[2]) and nxt[3] != "not.b.d":
+                        k2 = int(CONST.match(nxt[1]).group(1))
+                        pr = tuple(sorted((k, k2)))
+                        if k2 != k and pr not in pairs:
+                            pairs.append(pr)
                     body = _guarded(lines, at, i)
                     if _warps_to_test(rooms, body):
                         debug.add(k)
@@ -313,6 +330,7 @@ def scan(w):
             keys[k]["only_not"] = True
         if texty.get(k, 0) >= keys[k]["uses"]:
             keys[k]["typing"] = True
+    keys.pairs = [p for p in pairs if p[0] in keys and p[1] in keys]
     # most of the alphabet (or of the digits) read by no named variable, each
     # once or twice: a name or a code being typed, not controls
     for lo, hi, need in ((65, 90, 18), (48, 57, 8), (96, 105, 8)):
@@ -339,6 +357,7 @@ def _role(names):
 
 def suggest(keys, title=""):
     """(the .keys text, [(button, key, what)] as given out)"""
+    pairs = getattr(keys, "pairs", [])
     out = [f"# gmrunner: the console's buttons as {title or 'the game'}'s keys",
            "# (written by tools/gmkeys.py from the keys the game reads; edit freely).",
            "# BUTTON[+BUTTON...] = KEY[, KEY, KEY]  -- in a chord the last button fires it,",
@@ -395,7 +414,12 @@ def suggest(keys, title=""):
     # read as often: the usual action keys first (Jester's Helper reads Z,
     # Space and others three times each, and Z is its "take")
     pref = [ord("Z"), ord("X"), ord("C"), ord("V"), 32]
+    # and a key held in a variable the game names (Spelunky's keyPayVal,
+    # keyFlareVal) before one read by its code alone, however often (its 8,
+    # M, N, Y). An object's Key event is no such name: put first, Tempus
+    # Locus's R and Shift took A and B from its X and Space.
     actions.sort(key=lambda ke: (_player(ke[1]["names"]) == 2, _role(ke[1]["names"])[0],
+                                 not ke[1]["names"],
                                  -ke[1]["uses"], pref.index(ke[0]) if ke[0] in pref else 99))
     slots = list(SLOTS)
     run = None
@@ -410,9 +434,19 @@ def suggest(keys, title=""):
             continue
         b = slots.pop(0)
         lines.append((b, [k], what))
+    # two opposite moves the game wants held together, which a D-pad cannot
+    # do: one button gives both (NVPW starts on Left and Right at once)
+    for k1, k2 in pairs:
+        if k1 in pad and k2 in pad and {pad[k1], pad[k2]} in ({"LEFT", "RIGHT"}, {"UP", "DOWN"}) \
+                and slots:
+            lines.append((slots.pop(0), [k1, k2], "both at once"))
     # the attack (fire, shoot...) goes on B, always: with a jump it is there
     # already; with none, A and B trade (or it moves to B, alone)
-    # -- or, after two jumps, from its chord (Rolling Bird: jump, super jump, shoot)
+    # -- or, after two jumps, from its chord (Rolling Bird: jump, super jump, shoot).
+    # With no attack named, "button 1" is the fire button: Locomalito's games
+    # (Maldita Castilla, Gaurodan) keep fire in key_button1, jump in key_button2
+    if lines and not any(l[2] == "attack" for l in lines):
+        lines = [(b, ks, "attack" if what == "button 1" else what) for b, ks, what in lines]
     if lines and lines[0][2] == "attack":
         if len(lines) > 1:
             lines[0], lines[1] = ("A",) + lines[1][1:], ("B",) + lines[0][1:]
@@ -431,6 +465,19 @@ def suggest(keys, title=""):
             dk = key_name([k for k, n in pad.items() if n == d][0])
             out.append(f"GAME+{d} = {key_name(run)}, {dk}  # run")
             given.append((f"GAME+{d}", run, "run"))
+    # the Zelda console's START and SELECT give what GAME and TIME give, chords
+    # too (the Mario console has neither, and never presses them); within
+    # src/keymap.c's 32 mappings
+    twins = []
+    for l in out:
+        m = re.match(r"^(GAME|TIME)(\+\S+)? = (.*)$", l)
+        if m:
+            twins.append(("START" if m.group(1) == "GAME" else "SELECT") + (m.group(2) or "") + " = " + m.group(3))
+    n_maps = sum(1 for l in out if l and not l.startswith("#"))
+    if twins and n_maps + len(twins) <= 32:
+        out.append("")
+        out.append("# the Zelda console's START and SELECT, as GAME and TIME")
+        out.extend(twins)
     if ends:
         out.append("")
         out.append("# not given a button: they end or restart the game")

@@ -135,7 +135,13 @@ def main():
         for f in os.listdir(os.path.join(ROOT, "games", "gmr", "tools")):
             if f.endswith(".py") and f != "soundfile.py":
                 shutil.copy2(os.path.join(ROOT, "games", "gmr", "tools", f), tools)
-        subprocess.check_call([sys.executable, os.path.join(tools, "gmr_prep.py"), game, "--out-dir", nat],
+        # (a loose data file alone, as the page gets it: gmr_prep.py would take what is beside it too)
+        src = game
+        if os.path.isfile(game) and not game.lower().endswith((".zip", ".apk", ".exe", ".7z")):
+            src = os.path.join(tmp, "alone", os.path.basename(game))
+            os.makedirs(os.path.dirname(src), exist_ok=True)
+            shutil.copy2(game, src)
+        subprocess.check_call([sys.executable, os.path.join(tools, "gmr_prep.py"), src, "--out-dir", nat],
                               stdout=subprocess.DEVNULL, env={**os.environ, "TMPDIR": tmp})
         z = zipfile.ZipFile(page_run(url, game, tmp))
         names = sorted(z.namelist())
