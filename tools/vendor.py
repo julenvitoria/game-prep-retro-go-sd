@@ -19,6 +19,7 @@ version and commit the result.
   tools/vendor.py flashback /path/to/flashback-gnw        (builds fb_render.wasm)
   tools/vendor.py jazz /path/to/jazz-jackrabbit-gnw       (builds jj_render.wasm, with wasi-sdk 33)
   tools/vendor.py gmr /path/to/gmrunner-retro-go-sd      (builds sndfile.wasm: tools/sndfile/)
+  tools/vendor.py megacd /path/to/megacd-retro-go-sd     (copies nothing: checks what the port asks for)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -741,6 +742,50 @@ def vendor_gm(gid, port):
     return manifest
 
 
+# Mega-CD: a disc, its .cue with the files it names, made into the .chd its core takes. The
+# page's own js/disc.js and js/chd.js make it: the port runs nothing here, so what is looked at
+# is whether it still asks for that file, in its README and in the code that opens it.
+DISC_GAMES = {
+    "megacd": {
+        "port": "https://github.com/julenvitoria/megacd-retro-go-sd",
+        "asks": {"README.md": ["chdman createcd -hs 4896 -c cdzl,cdfl", "/roms/megacd/", "/bios/megacd/", "/data/megacd/", "Game.chd.sram"],
+                 "src/cd/chd/chd_file.c": ["hunk > 2 * 2448"]},
+        "manifest": {
+            "kind": "disc",
+            "name": "Mega-CD / Sega CD",
+            "disc": True,
+            "output": "{stem}.chd",
+            "sd_path": "/roms/megacd/{stem}.chd",
+            "also": ["/cores/megacd.bin"],
+            "ui": {"button": "generateMcd", "reading": "readingMcd", "working": "packingMcd", "coreStep": "stepCoreMcd",
+                   "romStep": "stepMcd", "any": "mcdAny", "via": "mcdVia", "label": "mcdLabel"},
+        },
+    },
+}
+
+
+def vendor_disc(gid, port):
+    g = DISC_GAMES[gid]
+    for name, has in g["asks"].items():
+        path = os.path.join(port, name)
+        text = open(path).read() if os.path.exists(path) else ""
+        for x in has:
+            if x not in text:
+                sys.exit(f"{gid}: no \"{x}\" in the port's {name} any more: check that js/chd.js makes the file it takes")
+    dst = os.path.join(ROOT, "games", gid)
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(dst)
+    commit = git(port, "rev-parse", "HEAD")
+    m = g["manifest"]
+    manifest = {"id": gid, "kind": m["kind"], "name": m["name"], "port": g["port"], "port_commit": commit,
+                "core_repo": g["port"], "core_commit": commit, "sha1": {}, "files": [],
+                **{k: v for k, v in m.items() if k not in ("kind", "name")}}
+    with open(os.path.join(dst, "game.json"), "w") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    return manifest
+
+
 def add_to_index(gid):
     index = os.path.join(ROOT, "games", "index.json")
     ids = json.load(open(index)) if os.path.exists(index) else []
@@ -752,9 +797,14 @@ def add_to_index(gid):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in {**GAMES, **WAD_GAMES, **FILE_GAMES, **GM_GAMES}:
+    if len(sys.argv) != 3 or sys.argv[1] not in {**GAMES, **WAD_GAMES, **FILE_GAMES, **GM_GAMES, **DISC_GAMES}:
         sys.exit(__doc__)
     gid, port = sys.argv[1], os.path.abspath(sys.argv[2])
+    if gid in DISC_GAMES:
+        m = vendor_disc(gid, port)
+        add_to_index(gid)
+        print(f"{gid}: {m['port']} @ {m['port_commit'][:10]} still takes the .chd js/chd.js makes")
+        return
     if gid in GM_GAMES:
         m = vendor_gm(gid, port)
         add_to_index(gid)

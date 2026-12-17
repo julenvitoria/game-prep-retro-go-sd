@@ -1,0 +1,27 @@
+{
+  "id": "megacd",
+  "kind": "disc",
+  "name": "Mega-CD / Sega CD",
+  "port": "https://github.com/julenvitoria/megacd-retro-go-sd",
+  "port_commit": "57446ab285ae1774e4cbab00f1d1cc5673bfcb4f",
+  "core_repo": "https://github.com/julenvitoria/megacd-retro-go-sd",
+  "core_commit": "57446ab285ae1774e4cbab00f1d1cc5673bfcb4f",
+  "sha1": {},
+  "files": [],
+  "disc": true,
+  "output": "{stem}.chd",
+  "sd_path": "/roms/megacd/{stem}.chd",
+  "also": [
+    "/cores/megacd.bin"
+  ],
+  "ui": {
+    "button": "generateMcd",
+    "reading": "readingMcd",
+    "working": "packingMcd",
+    "coreStep": "stepCoreMcd",
+    "romStep": "stepMcd",
+    "any": "mcdAny",
+    "via": "mcdVia",
+    "label": "mcdLabel"
+  }
+}

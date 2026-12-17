@@ -31,5 +31,7 @@ adaptados por [sylverb](https://github.com/sylverb) para la Game & Watch, con li
 `games/doom/whd_gen.wasm` se compila desde [rp2040-doom](https://github.com/sylverb/rp2040-doom)
 (GPL-2.0, `games/doom/LICENSE.txt`); su código fuente es ese repositorio en el commit que
 indica `games/doom/game.json`, más `tools/whd_gen/`. El código propio de esta página es MIT
-(`LICENSE`). [Pyodide](https://github.com/pyodide/pyodide) (MPL 2.0) se incluye sin
+(`LICENSE`). Lo que escribe los `.chd` (`js/chd.js`) sigue el formato de `chd.cpp` y `cdrom.cpp` de
+MAME (BSD-3-Clause, Aaron Giles) y la forma de elegir de libFLAC (BSD-3-Clause, Josh Coalson y la
+Xiph.Org Foundation), sin código suyo, y usa MurmurHash3 (Austin Appleby, dominio público). [Pyodide](https://github.com/pyodide/pyodide) (MPL 2.0) se incluye sin
 modificar. Sin relación con Nintendo ni id Software; usa juegos de tu propiedad.

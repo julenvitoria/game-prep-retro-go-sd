@@ -5,6 +5,7 @@
 
 import { LANGS, initialLang, saveLang, setLang as setI18n, t, applyTexts } from "./i18n.js";
 import { applyPatch, unzip, isPatchName, isZipName } from "./patch.js";
+import { findDisc, makeChd } from "./disc.js";
 
 // Zelda 3's languages, named in the page's language ("fr-c" -> zl_frc).
 const langName = (code) => t("zl_" + code.replace("-", ""));
@@ -14,6 +15,7 @@ let games = [];            // the manifests
 let current = null;        // {game, rom, sha1, name, langs: [{code, rom, name}], ignored: [names]}
 let lastStatus = null, lastError = null, lastDone = null;
 let worker = null, timer = null;
+let disc = null;           // a disc's .chd being made, or the last one: {stop, percent, url}
 
 function useLang(l) {
   setI18n(l);
@@ -52,7 +54,7 @@ function classifyWad(g, buf, h) {
   return { error: "notDoom" };
 }
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
-const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm);
+const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm || g.disc);
 const hasMagic = (g, buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, g.magic.length))) === g.magic;
 const magicOf = (buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, 4)));
 const ui = (g, k, fallback) => (g && g.ui && g.ui[k]) || fallback;
@@ -73,7 +75,7 @@ function renderGames() {
     const port = g.port.replace("https://github.com/", "");
     // (a port with its own conversion page: offered too, as the other way to make the file)
     const own = g.page ? `<br><a class="muted" href="${g.page.url}" target="_blank" rel="noopener">${t("ownPage", g.page.by)}</a>` : "";
-    return `<tr><td>${g.name}<br><span class="muted">${t("via", `<a href="${g.port}">${port}</a>`, g.core_commit.slice(0, 7))}</span>${own}</td>` +
+    return `<tr><td>${g.name}<br><span class="muted">${t(ui(g, "via", "via"), `<a href="${g.port}">${port}</a>`, g.core_commit.slice(0, 7))}</span>${own}</td>` +
            `<td>${roms}</td><td><span class="muted put-at">${t("putAt")}</span><code class="path">${sdPath(g, "*").replace(/\//g, "/<wbr>")}</code></td></tr>`;
   }).join("");
 }
@@ -88,6 +90,7 @@ async function sha1(buf) {
 }
 
 function reset() {
+  dropDisc();
   ["picked", "unknown", "busy", "done", "failed"].forEach((id) => { $(id).hidden = true; });
   lastError = lastDone = lastStatus = null;
   $("log").textContent = "";
@@ -161,11 +164,25 @@ async function pickGm(g, loose) {
   return null;
 }
 
+// A Mega-CD disc among the chosen files (js/disc.js): its .cue with the files it names. Looked for
+// first, as its files are too big to be read whole, which is how the other games are told.
+async function pickDisc(g, files) {
+  const d = await findDisc(files).catch(() => null);
+  if (!d) return null;
+  const none = { items: [], bases: [], langs: [], ignored: [] };
+  if (d.error) return { ...none, error: d.error, errorArgs: d.args, maybe: d.maybe };
+  return { ...none, game: g, found: d, name: `${d.stem}.cue`, stem: d.stem, labelArgs: [d.title || d.stem, d.tracks],
+           shown: `${d.stem}.cue + ${new Set(d.files.map((f) => f.name)).size}`, ignored: d.others.map((name) => ({ name })) };
+}
+
 async function pick(fileList) {
   const files = [...(fileList || [])];
   if (!files.length) return;
   reset();
   current = null;
+  const cd = games.find((x) => x.disc);
+  const cdPick = cd && await pickDisc(cd, files);
+  if (cdPick && !cdPick.maybe) { current = cdPick; showPicked(); return; }
   if (!(window.crypto && crypto.subtle)) { $("unknown").textContent = t("noCrypto"); $("unknown").hidden = false; return; }
   // A game made of several files (Another World's DOS folder): chosen together, or in a .zip
   let loose = await Promise.all(files.map(async (f) => ({ name: f.name, rom: await f.arrayBuffer() })));
@@ -289,7 +306,7 @@ async function pick(fileList) {
   current = { items, bases, langs, ignored, game: null };
   if (ids.size > 1) current.error = "twoGames";
   else if (!bases.length && langs.length) current.error = "needsBase";
-  else if (!bases.length) current.error = wadError || "unknown";
+  else if (!bases.length) Object.assign(current, wadError || !cdPick ? { error: wadError || "unknown" } : cdPick);
   else {
     const base = bases[0];
     const seen = new Set();
@@ -346,7 +363,7 @@ function showPicked() {
     return;
   }
   $("gameName").textContent = c.game.name;
-  $("romLabel").textContent = c.label || c.game.sha1[c.sha1];
+  $("romLabel").textContent = c.labelArgs ? t(ui(c.game, "label"), ...c.labelArgs) : c.label || c.game.sha1[c.sha1];
   $("romWarn").hidden = !c.warn;
   $("romWarn").textContent = c.warn || "";
   $("romFile").textContent = c.shown || (c.parts ? c.parts.map((p) => p.name).join(", ") : `${c.name} · SHA-1 ${c.sha1}`);
@@ -477,7 +494,7 @@ function status(key) {
   // (a WAD is converted, not extracted)
   // (a file is converted, not extracted: the game names its own texts)
   const g = current && current.game;
-  $("busyText").textContent = t(key === "extracting" ? ui(g, "working", key) : key === "reading" ? ui(g, "reading", key) : key);
+  $("busyText").textContent = t(key === "extracting" ? ui(g, "working", key) : key === "reading" ? ui(g, "reading", key) : key, disc ? disc.percent : 0);
 }
 
 function showError(msg) {
@@ -495,10 +512,11 @@ function showDone(d) {
   a.textContent = t("download", d.name);
   const also = g.also.map((p) => `<code>${p}</code>`).join(", ");
   const extra = g.extra_files ? Object.values(g.extra_files)[0] : "";
-  const steps = [t(ui(g, "copyStep", "stepCopy"), d.name, sdPath(g, stemOf(d.name))),
+  const name = d.name.replace(/[&<]/g, (c) => `&#${c.charCodeAt(0)};`), stem = stemOf(name);
+  const steps = [t(ui(g, "copyStep", "stepCopy"), name, sdPath(g, stem)),
     t(ui(g, "coreStep", "stepAlso"), also, g.port + "/releases", extra)];
   if (d.langs) steps.push(t("stepLang"));
-  steps.push(t(ui(g, "romStep", "stepRom")));
+  steps.push(t(ui(g, "romStep", "stepRom"), stem));
   $("steps").innerHTML = steps.map((s) => `<li>${s}</li>`).join("");
   $("done").hidden = false;
   $("goBtn").hidden = true;                       // (done: the download is the next step)
@@ -513,17 +531,19 @@ async function generate() {
   ["done", "failed"].forEach((id) => { $(id).hidden = true; });
   lastError = lastDone = null;
   $("busy").hidden = false;
-  $("logBox").hidden = false;
+  $("firstTime").hidden = !!game.disc;             // (a disc's .chd needs no Python,)
+  $("logBox").hidden = !!game.disc;                // (and no extractor)
   status("reading");
   const t0 = Date.now();
   clearInterval(timer);
   timer = setInterval(() => { $("busyTime").textContent = `${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
 
-  await getWorker();
   const finish = () => {
     clearInterval(timer); $("busy").hidden = true; lastStatus = null; $("goBtn").disabled = false;
     $("optBox").querySelectorAll("select").forEach((x) => { x.disabled = false; });
   };
+  if (game.disc) { await generateDisc(finish); return; }
+  await getWorker();
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "status") status(m.key);
@@ -547,6 +567,33 @@ async function generate() {
   worker.postMessage({ type: "run", gid: game.id, rom: copy, langs: lcopies, parts: pcopies, stem: current.stem || stemOf(current.name),
     args: optionArgs(current) },
     [...(copy ? [copy] : []), ...lcopies.map((l) => l.rom), ...pcopies.map((p) => p.data)]);
+}
+
+// A disc's .chd: made by workers of its own (js/disc.js), without Python. Minutes of work and
+// hundreds of MB: it is stopped and let go when something else is chosen.
+async function generateDisc(finish) {
+  const { game, found } = current, stop = new AbortController(), mine = { stop, percent: 0, url: null };
+  disc = mine;
+  try {
+    const chd = await makeChd(found, (p) => {
+      mine.percent = Math.floor(100 * p);
+      if (disc === mine) status("extracting");
+    }, stop.signal);
+    mine.url = URL.createObjectURL(chd);
+    finish();
+    showDone({ game, name: game.output.replace("{stem}", found.stem), url: mine.url });
+  } catch (err) {
+    if (stop.signal.aborted) return;
+    finish();
+    showError(String((err && err.message) || err));
+  }
+}
+function dropDisc() {
+  if (!disc) return;
+  clearInterval(timer);
+  disc.stop.abort();
+  if (disc.url) URL.revokeObjectURL(disc.url);
+  disc = null;
 }
 
 async function main() {

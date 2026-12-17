@@ -75,6 +75,26 @@ que crea `gmr_prep.py` en un PC; `tools/test_gmr.py` lo comprueba en un Chromium
 con un juego sintético (`tools/gmr_fixture.py`) o con juegos reales. Un `.7z` se rechaza
 (`py7zr` no está en Pyodide).
 
+### Mega-CD / Sega CD
+
+El único juego de aquí sin herramienta de su port: el core lee un disco como un `.cue` con sus
+archivos o como un `.chd` (el formato de MAME), pero no tiene memoria para los bloques de 8
+sectores que hace `chdman` por su cuenta. Admite bloques de 2, los de `chdman createcd -hs 4896 -c
+cdzl,cdfl`, y de esa clase es el archivo que escribe la página. `js/disc.js` lee el `.cue` y busca sus
+archivos (sueltos o en un `.zip`), y `js/chd.js` escribe el `.chd`: los sectores de datos con
+deflate, sin la corrección de errores que se puede volver a calcular, la música en FLAC, cada
+bloque por su cuenta, y el SHA-1 del disco en la cabecera como lo pone `chdman`. Los dos
+compresores son propios de la página, en JavaScript puro, así que el archivo sale igual en
+cualquier navegador; están escritos para bloques de 4,7 KB, con los que el `CompressionStream` del
+navegador no es más rápido, y no tiene FLAC. Los archivos se leen a trozos, nunca enteros, y los
+bloques se reparten entre tantos workers como hilos tenga el ordenador, hasta 8
+(`js/chd-worker.js`).
+
+El archivo ocupa un poco más que el de `chdman` con todos sus códecs, porque no usa LZMA, que la
+consola abre despacio. Lo que hace se comprobó contra los discos de los que sale, sector a sector,
+con libchdr (el lector que usan los emuladores): `tools/make_chd.mjs JUEGO.cue` ejecuta el código
+de la página en Node, y `tools/test_chd.py JUEGO.cue JUEGO.chd` compara.
+
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit
 
 Estos ports empaquetan los datos con un script de Python (`wf_pack.py`, `vv_pack.py`) que
@@ -154,7 +174,7 @@ copia de `games/`. Entonces:
 
 ```bash
 git -C /ruta/al/port pull && git -C /ruta/al/port submodule update --init
-tools/vendor.py smw /ruta/a/smw-retro-go-sd      # o zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz recompilan su .wasm, gmr su sndfile.wasm
+tools/vendor.py smw /ruta/a/smw-retro-go-sd      # o zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz recompilan su .wasm, gmr su sndfile.wasm, megacd solo comprueba
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 

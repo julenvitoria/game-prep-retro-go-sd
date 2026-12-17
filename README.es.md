@@ -25,6 +25,7 @@ incluye ningún dato de los juegos.
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | los archivos del juego DOS (completo, shareware o Holiday Hare; a la vez, o en un `.zip`) | `/homebrews/Jazz.jj` |
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
 | Juegos de GameMaker Studio 1.x | [gmrunner-retro-go-sd](https://github.com/julenvitoria/gmrunner-retro-go-sd) | el juego tal como viene (`.zip`, `.apk` de Android, `.exe` de Windows), o su `data.win` con los archivos de su lado | `/roms/gmr/<nombre>.gmr` + `<nombre>.keys` |
+| Discos de Mega-CD / Sega CD | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | el `.cue` del disco junto con todos sus archivos (`.bin`, `.iso` o `.wav`), o un `.zip` con ellos | `/roms/megacd/<nombre>.chd` |
 
 ## Cómo usarla
 
@@ -63,6 +64,13 @@ incluye ningún dato de los juegos.
   elegido junto con los archivos de su lado; un `.7z` no (descomprímelo antes). Los juegos de
   GameMaker Studio 2 (bytecode 17) se rechazan, porque el core no los ejecuta. Un juego
   grande tarda unos minutos, y la primera vez el navegador descarga además numpy (12 MB).
+- **Mega-CD / Sega CD:** el disco entero en un solo `.chd`, que ocupa más o menos la mitad, para
+  la versión 0.3.0 o posterior del core. El `.chd` que hace `chdman` por su cuenta no le vale al
+  core: sus bloques son demasiado grandes para la memoria de la consola. Los de aquí son los de
+  `chdman createcd -hs 4896 -c cdzl,cdfl`. Elige los discos de uno en uno, el `.cue` y todo lo
+  que nombra; la música en MP3 u OGG no vale. No necesita Python. Un disco tarda menos de un
+  minuto en un portátil de 2015 y ocupa hasta 1 GB de memoria: mejor en un ordenador que en un
+  móvil.
 - **Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit:** la página
   ofrece las opciones de música de los scripts de cada port. El pack de VVVVVV tiene que ir con
   el `VVVVVV.bin` que uses: coge la última release del port. Prince of Persia: no se admiten

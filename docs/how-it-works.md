@@ -65,6 +65,25 @@ much (float rounding). The pack is otherwise the same file, chunk by chunk, as `
 makes on a PC; `tools/test_gmr.py` checks this in a headless Chromium, on a synthetic game
 (`tools/gmr_fixture.py`) or on real ones. A `.7z` is refused (`py7zr` is not in Pyodide).
 
+### Mega-CD / Sega CD
+
+The one game here with no tool of its port's: the core reads a disc as a `.cue` with its files or
+as a `.chd` (MAME's format), but it has no memory for the blocks of 8 sectors that `chdman` makes
+by itself. It takes blocks of 2, what `chdman createcd -hs 4896 -c cdzl,cdfl` makes, and that is
+the kind of file the page writes. `js/disc.js` reads the `.cue` and finds its files (loose or in a
+`.zip`), and `js/chd.js` writes the `.chd`: data sectors deflated, without the error correction
+that can be computed again, music as FLAC, every block on its own, and the disc's SHA-1 in the
+header as `chdman` puts it. Both compressors are the page's own, in plain JavaScript, so the file
+is the same in every browser; they are written for blocks of 4.7 KB, with which the browser's own
+`CompressionStream` is no faster, and it has no FLAC. The files are read by pieces, never whole,
+and the blocks are shared out among as many workers as the computer has threads, up to 8
+(`js/chd-worker.js`).
+
+The file is a little larger than `chdman`'s with all its codecs, as it does not use LZMA, which is
+slow to open on the console. What it makes was checked against the discs it was made from, sector
+by sector, with libchdr (the reader that emulators use): `tools/make_chd.mjs GAME.cue` runs the
+page's code in Node, and `tools/test_chd.py GAME.cue GAME.chd` compares.
+
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback and Jazz Jackrabbit
 
 These ports pack the game's data with a Python script (`wf_pack.py`, `vv_pack.py`) that runs a
@@ -152,7 +171,7 @@ copy in `games/`. Then:
 
 ```bash
 git -C /path/to/port pull && git -C /path/to/port submodule update --init
-tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz rebuild their .wasm, gmr its sndfile.wasm
+tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz rebuild their .wasm, gmr its sndfile.wasm, megacd only checks
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 

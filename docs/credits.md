@@ -27,6 +27,9 @@ The SNES extractors are by [snesrev](https://github.com/snesrev) and contributor
 `games/<id>/LICENSE.txt`). EarthBound's converter comes from Brian Pugh's port (MIT, `games/earthbound/LICENSE.txt`). `games/doom/whd_gen.wasm` is built from
 [rp2040-doom](https://github.com/sylverb/rp2040-doom) (GPL-2.0, `games/doom/LICENSE.txt`);
 its source is that repository at the commit `games/doom/game.json` records, plus
-`tools/whd_gen/`. This page's own code is MIT (`LICENSE`). [Pyodide](https://github.com/pyodide/pyodide)
+`tools/whd_gen/`. This page's own code is MIT (`LICENSE`). Its `.chd` writer (`js/chd.js`)
+follows the format of MAME's `chd.cpp` and `cdrom.cpp` (BSD-3-Clause, Aaron Giles) and the way
+libFLAC chooses (BSD-3-Clause, Josh Coalson and the Xiph.Org Foundation), without code of theirs,
+and uses MurmurHash3 (Austin Appleby, public domain). [Pyodide](https://github.com/pyodide/pyodide)
 (MPL 2.0) is included unmodified. Not affiliated with Nintendo or id Software; use games you
 own.
