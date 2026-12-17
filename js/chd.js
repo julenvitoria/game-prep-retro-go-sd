@@ -3,20 +3,21 @@
  * has no memory for chdman's usual blocks of eight.
  *
  *   encodeJob(files, job)          some hunks (blocks) of a disc, compressed; in any order
- *   new ChdFile(disc)              .add(result), in the disc's order; .finish(sha1) -> Blob
- *   hashDisc(files, disc, tick)    the SHA-1 of the whole disc as the .chd sees it
+ *   new ChdFile(disc, store)       .add(result), in the disc's order; .finish() -> Blob
  *
  * A disc is {tracks: [{number, type, frames, pregap, pregapInFile, postgap}], runs: [...]}, from
  * js/disc.js. A run is a track's sectors in a file: {file, offset, frames, size, audio, big}
- * (size: 2352 bytes a sector, or 2048; big: samples in big endian). `files` are Blobs: they are
- * read by pieces, a disc does not fit in memory everywhere.
+ * (size: 2352 bytes a sector, or 2048; big: samples in big endian). `files` are Blobs, or what
+ * reads as one (js/mp3.js): they are read by pieces, a disc does not fit in memory everywhere.
  *
- * No dependencies and nothing of the page in here: tools/make_chd.mjs runs it in Node. The
+ * Nothing of the page in here: tools/make_chd.mjs runs it in Node. The
  * compressors are plain JavaScript, so the file is the same in every browser, and written for
  * blocks this small: the browser's own CompressionStream is no faster with them. After MAME's
  * chd.cpp, chdcodec.cpp and cdrom.cpp (BSD-3-Clause, Aaron Giles) and libFLAC's way of choosing
  * (BSD-3-Clause, Josh Coalson, Xiph.Org); no code of theirs.
  */
+
+import { Store } from "./scratch.js";
 
 export const SECTOR = 2352;
 const SUBCODE = 96, FRAME = SECTOR + SUBCODE;
@@ -694,8 +695,9 @@ export function* jobs(disc, size = 128) {
   }
 }
 
-// -> {data, sizes, kinds, crcs, marks}: the hunks one after another, and of each its size, its
-// kind, the CRC of what it holds and a mark by which an equal one is known
+// -> {data, sizes, kinds, crcs, marks, raw}: the hunks one after another, and of each its size,
+// its kind, the CRC of what it holds and a mark by which an equal one is known; and the sectors
+// they were made of
 export async function encodeJob(files, job) {
   const raw = await readSectors(files, job.run, job.from, job.hunks * HUNK_SECTORS);
   const data = new Uint8Array(job.hunks * HUNK_BYTES + 1024);
@@ -709,17 +711,7 @@ export async function encodeJob(files, job) {
     mark(data, o, end, marks, 4 * h);
     o = end;
   }
-  return { data: data.slice(0, o), sizes, kinds, crcs, marks };
-}
-
-export async function hashDisc(files, disc, tick = () => {}) {
-  const s = new Sha1(), none = new Uint8Array(SUBCODE);
-  for (const job of jobs(disc)) {
-    const n = job.hunks * HUNK_SECTORS, b = await readSectors(files, job.run, job.from, n);
-    for (let i = 0; i < n; i++) s.add(b.subarray(i * SECTOR, (i + 1) * SECTOR)).add(none);
-    tick(job.hunks);
-  }
-  return s.done();
+  return { data: data.slice(0, o), sizes, kinds, crcs, marks, raw };
 }
 
 // ---------------------------------------------------------------------------- the file
@@ -737,20 +729,22 @@ const join = (...parts) => { const b = new Uint8Array(parts.reduce((n, p) => n +
 const bitLength = (v) => 32 - Math.clz32(v);
 
 export class ChdFile {
-  constructor(disc) {
+  constructor(disc, store = new Store()) {
     this.disc = disc;
+    this.store = store;
     const n = discHunks(disc);
     this.kinds = new Uint8Array(n);
     this.sizes = new Uint32Array(n);                // (of one that is as another: which)
     this.crcs = new Uint16Array(n);
     this.seen = new Map();
-    this.parts = [];
     this.hunks = 0;
-    this.bytes = 124;                               // (the header, written at the end)
+    this.sha = new Sha1();                          // of the whole disc, as the .chd sees it
+    store.write(new Uint8Array(124));               // (the header, known at the end)
   }
 
-  // The next job's result. Its bytes go in a Blob at once, which the browser may keep on disk.
-  add({ data, sizes, kinds, crcs, marks }) {
+  // The next job's result
+  add({ data, sizes, kinds, crcs, marks, raw }) {
+    for (let s = 0; s < raw.length; s += SECTOR) this.sha.add(raw.subarray(s, s + SECTOR)).add(NOTHING);
     const pieces = [];
     let o = 0, from = 0;
     for (let h = 0; h < sizes.length; h++, this.hunks++) {
@@ -765,12 +759,11 @@ export class ChdFile {
         this.kinds[this.hunks] = kinds[h];
         this.sizes[this.hunks] = sizes[h];
         this.crcs[this.hunks] = crcs[h];
-        this.bytes += sizes[h];
       }
       o += sizes[h];
     }
     if (o > from) pieces.push(data.subarray(from, o));
-    this.parts.push(new Blob(pieces));
+    if (pieces.length) this.store.write(...pieces);
   }
 
   // The map (chd.cpp, compress_v5_map): for every hunk how it is kept, in a Huffman code with
@@ -845,14 +838,13 @@ export class ChdFile {
     return join(be(bytes.length, 4), be(124, 6), be(c, 2), [sizeBits, sameBits, 0, 0], bytes);
   }
 
-  // rawSha1: hashDisc()'s
-  finish(rawSha1) {
+  finish() {
     const meta = this.disc.tracks.map((t) => {
       // ("V": the pause is in the file, the first sectors of the track)
       const pause = t.pregap ? (t.pregapInFile ? "V" : "") + t.type : "MODE1";
       return ascii(`TRACK:${t.number} TYPE:${t.type} SUBTYPE:NONE FRAMES:${t.frames} PREGAP:${t.pregap} PGTYPE:${pause} PGSUB:NONE POSTGAP:${t.postgap}\0`);
     });
-    const metaAt = this.bytes;
+    const metaAt = this.store.size, rawSha1 = this.sha.done();
     let mapAt = metaAt;
     const entries = meta.map((m, i) => {
       mapAt += 16 + m.length;
@@ -862,6 +854,7 @@ export class ChdFile {
     const header = join(ascii("MComprHD"), be(124, 4), be(5, 4), ascii("cdzlcdfl"), be(0, 8),
       be(this.hunks * HUNK_BYTES, 8), be(mapAt, 8), be(metaAt, 8), be(HUNK_BYTES, 4), be(FRAME, 4),
       rawSha1, sha1(join(rawSha1, ...sums)), new Uint8Array(20));
-    return new Blob([header, ...this.parts, ...entries, this.map()], { type: "application/octet-stream" });
+    this.store.write(...entries, this.map());
+    return this.store.end(header);
   }
 }

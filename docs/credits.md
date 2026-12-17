@@ -30,6 +30,8 @@ its source is that repository at the commit `games/doom/game.json` records, plus
 `tools/whd_gen/`. This page's own code is MIT (`LICENSE`). Its `.chd` writer (`js/chd.js`)
 follows the format of MAME's `chd.cpp` and `cdrom.cpp` (BSD-3-Clause, Aaron Giles) and the way
 libFLAC chooses (BSD-3-Clause, Josh Coalson and the Xiph.Org Foundation), without code of theirs,
-and uses MurmurHash3 (Austin Appleby, public domain). [Pyodide](https://github.com/pyodide/pyodide)
+and uses MurmurHash3 (Austin Appleby, public domain). Its MP3 decoder (`js/mp3.js`) follows
+[minimp3](https://github.com/lieff/minimp3) (lieff, CC0), and its `.7z` one (`js/7z.js`) the LZMA
+SDK (Igor Pavlov, public domain). [Pyodide](https://github.com/pyodide/pyodide)
 (MPL 2.0) is included unmodified. Not affiliated with Nintendo or id Software; use games you
 own.

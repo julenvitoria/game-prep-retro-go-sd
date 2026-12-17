@@ -6,6 +6,8 @@
 import { LANGS, initialLang, saveLang, setLang as setI18n, t, applyTexts } from "./i18n.js";
 import { applyPatch, unzip, isPatchName, isZipName } from "./patch.js";
 import { findDisc, makeChd } from "./disc.js";
+import { unpacked } from "./archive.js";
+import { forget, sweep } from "./scratch.js";
 
 // Zelda 3's languages, named in the page's language ("fr-c" -> zl_frc).
 const langName = (code) => t("zl_" + code.replace("-", ""));
@@ -15,7 +17,9 @@ let games = [];            // the manifests
 let current = null;        // {game, rom, sha1, name, langs: [{code, rom, name}], ignored: [names]}
 let lastStatus = null, lastError = null, lastDone = null;
 let worker = null, timer = null;
-let disc = null;           // a disc's .chd being made, or the last one: {stop, percent, url}
+let disc = null;           // a disc's .chd being made, or the last one: {stop, url}
+let opening = null;        // a .7z being opened: what stops it
+let percent = 0;           // of what is being done
 
 function useLang(l) {
   setI18n(l);
@@ -91,8 +95,10 @@ async function sha1(buf) {
 
 function reset() {
   dropDisc();
-  ["picked", "unknown", "busy", "done", "failed"].forEach((id) => { $(id).hidden = true; });
-  lastError = lastDone = lastStatus = null;
+  forget();                                        // (what was made for the last choice)
+  endBusy();
+  ["picked", "unknown", "done", "failed"].forEach((id) => { $(id).hidden = true; });
+  lastError = lastDone = null;
   $("log").textContent = "";
   logLines = [];
   $("logBox").hidden = true;
@@ -133,7 +139,7 @@ async function pickGm(g, loose) {
   const [lo, hi] = g.gm.bytecode;
   const head = (h) => h && (h.bytecode < lo || h.bytecode > hi)
     ? { error: "gmBytecode", errorArgs: [h.bytecode], items: loose, bases: [], langs: [], ignored: [] } : null;
-  const plain = loose.filter((it) => !gmArchive(g, it.name) && !/\.7z$/i.test(it.name));
+  const plain = loose.filter((it) => !gmArchive(g, it.name));
   const datas = plain.map((it) => ({ it, h: gmHead(it.rom) })).filter((x) => x.h);
   if (datas.length) {
     const { it, h } = datas.reduce((a, x) => (x.it.rom.byteLength > a.it.rom.byteLength ? x : a));
@@ -163,10 +169,9 @@ async function pickGm(g, loose) {
     const bad = head(h);
     if (bad) return bad;
     return { game: g, parts: [{ name: it.name, rom: it.rom }], name: it.name,
-             label: t(ui(g, "label"), h.name || stemOf(it.name), h.bytecode), shown: `${it.name} › ${data.name}`,
+             label: t(ui(g, "label"), h.name || stemOf(it.name), h.bytecode), shown: `${it.from || it.name} › ${data.name}`,
              items: loose, bases: [], langs: [], ignored: loose.filter((x) => x !== it) };
   }
-  if (loose.some((x) => /\.7z$/i.test(x.name))) return { error: "gm7z", items: loose, bases: [], langs: [], ignored: [] };
   if (loose.length === 1 && /\.exe$/i.test(loose[0].name)) return { error: "gmExe", items: loose, bases: [], langs: [], ignored: [] };
   return null;
 }
@@ -207,16 +212,45 @@ async function dropped(dt) {
 }
 
 async function pick(fileList) {
-  const files = [...(fileList || [])];
-  if (!files.length) return;
+  const chosen = [...(fileList || [])];
+  if (!chosen.length) return;
+  if (opening) opening.abort();
+  const mine = opening = new AbortController();
   reset();
   current = null;
+  // A .7z: from here on, the .zip of what it has
+  let files, bad, busy = false;
+  try {
+    ({ files, bad } = await unpacked(chosen, (p) => {
+      if (opening !== mine) return;
+      percent = Math.floor(100 * p);
+      if (busy) status("opening7z"); else startBusy("opening7z", false);
+      busy = true;
+    }, mine.signal));
+  } catch (err) {
+    if (mine.signal.aborted) return;
+    throw err;
+  }
+  if (opening !== mine) return;                    // (others were chosen meanwhile)
+  try {
+    if (files.length) await tell(files);
+    if (bad.length && (!files.length || (current && current.error))) {
+      current = { error: "cannotOpen", errorArgs: [bad[0]], items: [], bases: [], langs: [], ignored: [] };
+      showPicked();
+    }
+  } finally {
+    if (busy && opening === mine) endBusy();
+  }
+}
+
+// Which game the files are: `current`
+async function tell(files) {
   const cd = games.find((x) => x.disc);
   const cdPick = cd && await pickDisc(cd, files);
   if (cdPick && !cdPick.maybe) { current = cdPick; showPicked(); return; }
   if (!(window.crypto && crypto.subtle)) { $("unknown").textContent = t("noCrypto"); $("unknown").hidden = false; return; }
   // A game made of several files (Another World's DOS folder): chosen together, or in a .zip
-  const all = await Promise.all(files.map(async (f) => ({ name: f.name, path: f.gwxPath || f.name, deep: !!f.gwxDeep, rom: await f.arrayBuffer() })));
+  const all = await Promise.all(files.map(async (f) => ({ name: f.name, from: f.gwxFrom || f.name, path: f.gwxPath || f.name, deep: !!f.gwxDeep, rom: await f.arrayBuffer() })));
   let loose = all.filter((x) => !x.deep);
   // A .zip inside the .zip (a download that wraps the game's own zip: tyrian21.zip, VVVVVV's
   // data.zip...): taken out beside it, one level down.
@@ -383,10 +417,10 @@ function showPicked() {
     else if (c.error === "needsBase") {
       const g = c.langs[0].game;
       msg = t("needsBase", g.name, Object.values(g.sha1).join(", "));
-    } else if (["pwad", "notDoom", "neoAsIs", "gm7z", "gmExe"].includes(c.error) || /Needs$/.test(c.error)) {
+    } else if (["pwad", "notDoom", "neoAsIs", "gmExe"].includes(c.error) || /Needs$/.test(c.error)) {
       msg = t(c.error);
     } else if (c.items.length === 1 && isZipName(c.items[0].name)) {
-      msg = t("unknownZip", c.items[0].name, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
+      msg = t("unknownZip", c.items[0].from || c.items[0].name, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
     } else if (c.items.length === 1) {
       msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
     } else msg = t("unknownMany", c.items.map((i) => i.name).join(", "));
@@ -482,15 +516,17 @@ async function addLangs(fileList) {
     }
     c.langBad.push(`${name} (${last})`);
   };
-  for (const f of [...(fileList || [])]) {
-    const data = await f.arrayBuffer();
+  const { files, bad } = await unpacked([...(fileList || [])], () => {}, new AbortController().signal);
+  for (const n of bad) c.langBad.push(t("cannotOpen", n));
+  for (const f of files) {
+    const data = await f.arrayBuffer(), called = f.gwxFrom || f.name;
     try {
       if (isZipName(f.name)) {
         const inside = (await unzip(data)).filter((e) => isPatchName(e.name) || /\.(sfc|smc)$/i.test(e.name));
-        if (!inside.length) { c.langBad.push(`${f.name} (${t("noPatch")})`); continue; }
+        if (!inside.length) { c.langBad.push(`${called} (${t("noPatch")})`); continue; }
         const before = added, bad = c.langBad.length;
         for (const e of inside) {
-          const n = `${f.name} › ${e.name.split("/").pop()}`;
+          const n = `${called} › ${e.name.split("/").pop()}`;
           if (isPatchName(e.name)) await tryPatch(n, e.data); else await tryRom(n, e.data);
         }
         // (a zip often has one patch per kind of base ROM: one that works is enough)
@@ -498,7 +534,7 @@ async function addLangs(fileList) {
       } else if (isPatchName(f.name)) await tryPatch(f.name, new Uint8Array(data));
       else await tryRom(f.name, data);
     } catch (e) {
-      c.langBad.push(`${f.name} (${e.message})`);
+      c.langBad.push(`${called} (${e.message})`);
     }
   }
   langsChanged();
@@ -526,8 +562,36 @@ function status(key) {
   // (a WAD is converted, not extracted)
   // (a file is converted, not extracted: the game names its own texts)
   const g = current && current.game;
-  $("busyText").textContent = t(key === "extracting" ? ui(g, "working", key) : key === "reading" ? ui(g, "reading", key) : key, disc ? disc.percent : 0);
+  $("busyText").textContent = t(key === "extracting" ? ui(g, "working", key) : key === "reading" ? ui(g, "reading", key) : key, percent);
 }
+
+// The box with what is being done and for how long (firstTime: and that the first time takes more)
+function startBusy(key, firstTime) {
+  const t0 = Date.now();
+  $("busy").hidden = false;
+  $("firstTime").hidden = !firstTime;
+  $("busyTime").textContent = "";
+  clearInterval(timer);
+  timer = setInterval(() => { $("busyTime").textContent = `${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
+  status(key);
+  stayAwake(true);
+}
+function endBusy() {
+  clearInterval(timer);
+  $("busy").hidden = true;
+  lastStatus = null;
+  $("goBtn").disabled = false;
+  stayAwake(false);
+}
+
+// A phone soon puts its screen out, and the page sleeps with it: not while there is work.
+// (The lock is lost each time the page is out of sight, and asked for again on coming back.)
+let awake = null;
+function stayAwake(on) {
+  if (awake) awake.then((lock) => lock && lock.release()).catch(() => {});
+  awake = on && navigator.wakeLock ? navigator.wakeLock.request("screen").catch(() => null) : null;
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("busy").hidden) stayAwake(true); });
 
 function showError(msg) {
   lastError = msg;
@@ -562,16 +626,11 @@ async function generate() {
   $("goBtn").disabled = true;
   ["done", "failed"].forEach((id) => { $(id).hidden = true; });
   lastError = lastDone = null;
-  $("busy").hidden = false;
-  $("firstTime").hidden = !!game.disc;             // (a disc's .chd needs no Python,)
-  $("logBox").hidden = !!game.disc;                // (and no extractor)
-  status("reading");
-  const t0 = Date.now();
-  clearInterval(timer);
-  timer = setInterval(() => { $("busyTime").textContent = `${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
+  $("logBox").hidden = !!game.disc;                // (a disc's .chd needs no extractor,)
+  startBusy("reading", !game.disc);                // (and no Python)
 
   const finish = () => {
-    clearInterval(timer); $("busy").hidden = true; lastStatus = null; $("goBtn").disabled = false;
+    endBusy();
     $("optBox").querySelectorAll("select").forEach((x) => { x.disabled = false; });
   };
   if (game.disc) { await generateDisc(finish); return; }
@@ -604,12 +663,14 @@ async function generate() {
 // A disc's .chd: made by workers of its own (js/disc.js), without Python. Minutes of work and
 // hundreds of MB: it is stopped and let go when something else is chosen.
 async function generateDisc(finish) {
-  const { game, found } = current, stop = new AbortController(), mine = { stop, percent: 0, url: null };
+  const { game, found } = current, stop = new AbortController(), mine = { stop, url: null };
   disc = mine;
+  percent = 0;
   try {
     const chd = await makeChd(found, (p) => {
-      mine.percent = Math.floor(100 * p);
-      if (disc === mine) status("extracting");
+      if (disc !== mine) return;
+      percent = Math.floor(100 * p);
+      status("extracting");
     }, stop.signal);
     mine.url = URL.createObjectURL(chd);
     finish();
@@ -709,6 +770,7 @@ async function main() {
     }).catch(() => {});
   }
   saveOffline();
+  sweep();
   const sel = $("lang");
   for (const [code, label] of Object.entries(LANGS)) sel.add(new Option(label, code));
   sel.addEventListener("change", () => { saveLang(sel.value); useLang(sel.value); });

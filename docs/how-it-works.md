@@ -10,6 +10,15 @@ given commit of the port (the one its release is built from), which `game.json` 
 ## The page's files
 
 - `index.html`, `js/app.js`: the page. `js/patch.js`: IPS / BPS / UPS and .zip, in the browser.
+- `js/archive.js`, `js/7z.js`, `js/7z-worker.js`: a `.7z` turned into a `.zip` before anything
+  else, so that every game may come in one. The decoder is plain JavaScript and knows what 7-Zip
+  makes unless told otherwise: LZMA and LZMA2, with or without the filters for programs (BCJ,
+  BCJ2) and Delta, or stored; each file is checked against its CRC. The `.zip` is not
+  compressed: the page reads the files where they are. `tools/test_7z.py` checks it.
+- `js/scratch.js`: what is too big for a phone's memory (a disc out of its `.7z`, the `.chd`) is
+  written to the private folder a browser gives each site on the device's disk, and deleted when
+  something else is chosen or the page is closed. A browser without it keeps it in memory.
+- While it works, the page asks for the screen to stay on: a phone would put it out, and stop.
 - `js/i18n.js`, `js/lang/*.js`: its 12 languages, as in [gnw-catalog](https://github.com/julenvitoria/gnw-catalog) (browser language first, the choice remembered, English for a missing text). A new language is one file in `js/lang/` and a line in `js/i18n.js`. `worker.js`: runs Pyodide off the page's thread.
 - `pyodide/`: Pyodide itself (core + the wheels the games need, about 29 MB, of which GameMaker alone uses numpy's 12), served by this
   site rather than a CDN; `tools/fetch_pyodide.py` brings it from Pyodide's GitHub release,
@@ -63,7 +72,7 @@ calls `soundfile` makes, in its order). Decoded sounds match a PC's to the last 
 about 0.05% of samples, off by one: two PC builds of libsndfile differ between themselves as
 much (float rounding). The pack is otherwise the same file, chunk by chunk, as `gmr_prep.py`
 makes on a PC; `tools/test_gmr.py` checks this in a headless Chromium, on a synthetic game
-(`tools/gmr_fixture.py`) or on real ones. A `.7z` is refused (`py7zr` is not in Pyodide).
+(`tools/gmr_fixture.py`) or on real ones.
 
 ### Mega-CD / Sega CD
 
@@ -77,7 +86,13 @@ header as `chdman` puts it. Both compressors are the page's own, in plain JavaSc
 is the same in every browser; they are written for blocks of 4.7 KB, with which the browser's own
 `CompressionStream` is no faster, and it has no FLAC. The files are read by pieces, never whole,
 and the blocks are shared out among as many workers as the computer has threads, up to 8
-(`js/chd-worker.js`).
+(`js/chd-worker.js`); one more puts the file together.
+
+Music in `.mp3` (many discs are kept so) is decoded by `js/mp3.js`, at the moment each block needs
+it. It is the page's own too, with only sums and products, which every browser rounds alike, and its
+samples are ffmpeg's give or take 1 (of 32768). An encoder adds silence at both ends; LAME notes
+how much in the file, and then the track has the disc's exact length. Without that note it cannot
+be known, and the track begins 25 ms late, as in a player. `tools/test_mp3.py` checks it.
 
 The file is a little larger than `chdman`'s with all its codecs, as it does not use LZMA, which is
 slow to open on the console. What it makes was checked against the discs it was made from, sector

@@ -1,5 +1,5 @@
-/* A Mega-CD disc as its owner has it, a .cue with its .bin, .iso or .wav files (or a .zip of
- * them), made into the .chd the Mega-CD core takes (js/chd.js has the format).
+/* A Mega-CD disc as its owner has it, a .cue with its .bin, .iso, .wav or .mp3 files (or a .zip
+ * of them), made into the .chd the Mega-CD core takes (js/chd.js has the format).
  *
  *   findDisc(files)                   null if there is no disc among the chosen files;
  *                                     {error, args, maybe}: a text's key, why not (maybe: it may
@@ -8,9 +8,11 @@
  *   makeChd(found, progress, signal)  -> the .chd, a Blob. progress(0..1); an AbortSignal stops it
  *
  * The files are never read whole: a disc is 300 to 700 MB. The work is shared out among
- * workers (js/chd-worker.js), and one more reads the disc from beginning to end for its SHA-1.
+ * workers (js/chd-worker.js), and one more puts together what they make, in order.
  */
-import { SECTOR, jobs, discHunks, ChdFile } from "./chd.js";
+import { SECTOR, jobs, discHunks } from "./chd.js";
+import { mp3Index, Mp3 } from "./mp3.js";
+import { kept } from "./scratch.js";
 
 const latin = (b) => String.fromCharCode(...b);
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
@@ -118,9 +120,14 @@ function wavData(b, size) {
 async function layOut(cue, items) {
   const tracks = [], runs = [], starts = [];
   for (const it of items) {
-    const music = !/^(BINARY|MOTOROLA)$/.test(it.type), wav = music && wavData(await it.head(1 << 16), it.size);
-    if (music && !wav) return { error: "mcdMusic", args: [it.name] };
-    starts.push(wav || { start: 0, size: it.size });
+    const raw = /^(BINARY|MOTOROLA)$/.test(it.type), wav = !raw && wavData(await it.head(1 << 16), it.size);
+    if (raw || wav) { starts.push(wav || { start: 0, size: it.size }); continue; }
+    // (anything else is an .mp3, which is read from here on as the samples it has)
+    const blob = await it.blob(), index = await mp3Index(blob);
+    if (!index) return { error: "mcdMusic", args: [it.name] };
+    const mp3 = new Mp3(blob, index);
+    it.blob = async () => mp3;
+    starts.push({ start: 0, size: mp3.size });
   }
   let at = 0;                                       // (in the file, where the track begins)
   for (let i = 0; i < cue.tracks.length; i++) {
@@ -181,9 +188,10 @@ async function readDisc(cueFile, items) {
   const cue = parseCue(cueText(await cueFile.head(1 << 16)));
   if (!cue.tracks.length) return { error: "mcdCue", args: [cueFile.name] };
   const used = cue.files.map(({ name, type }) => {
-    const n = nameOf(name), same = (x) => x.normalize("NFC").toLowerCase();
+    const n = nameOf(name), same = (x) => x.normalize("NFC").toLowerCase(), stem = (x) => same(x).replace(/\.(wav|mp3)$/, "");
     const it = items.find((x) => x.name === n) || items.find((x) => same(x.name) === same(n))
-      // (one file, renamed since the .cue was made)
+      // (its music turned from one kind to the other since the .cue was made; or one file, renamed)
+      || (type.match(/^(WAVE|MP3)$/) && items.find((x) => stem(x.name) !== same(x.name) && stem(x.name) === stem(n)))
       || (cue.files.length === 1 && items.length === 1 ? items[0] : null);
     return it ? { ...it, type } : { missing: n };
   });
@@ -205,25 +213,28 @@ async function readDisc(cueFile, items) {
 export async function makeChd({ disc, files }, progress = () => {}, signal = null) {
   const blobs = [];
   for (const f of files) blobs.push(await f.blob());
-  const list = [...jobs(disc)], chd = new ChdFile(disc), total = 2 * discHunks(disc), workers = [];
+  return kept((place) => compress(disc, blobs, place, progress, signal));
+}
+
+async function compress(disc, files, place, progress, signal) {
+  const list = [...jobs(disc)], total = discHunks(disc), workers = [];
   const count = Math.max(1, Math.min(8, navigator.hardwareConcurrency || 2, list.length));
-  let given = 0, added = 0, done = 0, sum = null;
-  const ready = new Map();
+  let given = 0, next = 0, added = 0, hunks = 0;    // (jobs: given out, passed on in order, in the file)
+  const ready = new Map(), idle = [];
   try {
-    await new Promise((ok, fail) => {
+    return await new Promise((ok, fail) => {
       if (signal) {
         signal.throwIfAborted();
         signal.addEventListener("abort", () => fail(signal.reason), { once: true });
       }
-      const start = (first) => {
+      const start = (first, got) => {
         const w = new Worker(new URL("./chd-worker.js", import.meta.url), { type: "module" });
         workers.push(w);
         w.onerror = (e) => fail(new Error(e.message || "chd-worker.js"));
-        w.postMessage({ files: blobs, ...first });
+        w.onmessage = ({ data: m }) => { if (m.error) fail(new Error(m.error)); else got(m, w); };
+        w.postMessage(first);
         return w;
       };
-      const tick = (n) => { done += n; progress(done / total); if (sum && added === list.length) ok(); };
-      const idle = [];
       // (not too far ahead of the one that is missing: what is ready waits in memory)
       const give = () => {
         while (idle.length && given < list.length && given - added < 4 * count) {
@@ -231,27 +242,26 @@ export async function makeChd({ disc, files }, progress = () => {}, signal = nul
           given++;
         }
       };
-      start({ hash: disc }).onmessage = ({ data: m }) => {
-        if (m.error) fail(new Error(m.error));
-        if (m.sum) sum = m.sum;
-        tick(m.tick || 0);
-      };
+      const writer = start({ disc, place }, (m) => {
+        if (m.chd) { ok(new Blob([m.chd], { type: m.chd.type })); return; }
+        hunks += m.added;
+        progress(hunks / total);
+        if (++added === list.length) writer.postMessage({ end: true }); else give();
+      });
       for (let i = 0; i < count; i++) {
-        const w = start({});
-        w.onmessage = ({ data: m }) => {
-          if (m.error) { fail(new Error(m.error)); return; }
+        idle.push(start({ files }, (m, w) => {
           ready.set(m.n, m.result);
-          for (; ready.has(added); added++) { chd.add(ready.get(added)); ready.delete(added); }
+          for (let r; (r = ready.get(next)); next++) {
+            writer.postMessage({ add: r }, [r.data.buffer, r.raw.buffer]);
+            ready.delete(next);
+          }
           idle.push(w);
           give();
-          tick(list[m.n].hunks);
-        };
-        idle.push(w);
+        }));
       }
       give();
     });
   } finally {
     for (const w of workers) w.terminate();
   }
-  return chd.finish(sum);
 }

@@ -24,14 +24,15 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | the DOS game's files (full game, shareware or Holiday Hare; together, or a `.zip`) | `/homebrews/Jazz.jj` |
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
 | GameMaker Studio 1.x games | [gmrunner-retro-go-sd](https://github.com/julenvitoria/gmrunner-retro-go-sd) | the game as it comes (`.zip`, Android `.apk`, Windows `.exe`), or its `data.win` with the files beside it | `/roms/gmr/<name>.gmr` + `<name>.keys` |
-| Mega-CD / Sega CD discs | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | the disc's `.cue` together with all its files (`.bin`, `.iso` or `.wav`), or a `.zip` of them | `/roms/megacd/<name>.chd` |
+| Mega-CD / Sega CD discs | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | the disc's `.cue` together with all its files (`.bin`, `.iso`, `.wav` or `.mp3`), or a `.zip` or `.7z` of them | `/roms/megacd/<name>.chd` |
 
 ## How to use it
 
 1. Install the port from its release (e.g. `/homebrews/Super Mario World.bin`).
 2. Open the page and drop your ROM or the game's files on it, loose, in their folder or in a
-   `.zip` (even a `.zip` inside another one): it finds in it what each game needs, and tells
-   the game from it.
+   `.zip` or `.7z` (even a `.zip` inside another one): it finds in it what each game needs, and
+   tells the game from it. A `.7z` may be in parts (`.7z.001`…: choose them all); one with a
+   password, or a `.rar`, has to be extracted first.
 3. Press the button, wait (seconds; the first time the browser also downloads Python,
    about 17 MB) and download the file. After that first time, it also works offline.
 4. Copy it where the page says on the SD card. The ROM itself is not needed there.
@@ -59,15 +60,17 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 - **GameMaker Studio 1.x:** the port's `gmr_prep.py` makes the `.gmr` pack and a `.keys` file
   (the console's buttons, plain text you can edit), in a `.zip` to unzip at the root of the
   card. The game as it comes, or its folder dragged onto the page (subfolders and all: many
-  games read texts and fonts from there); a `data.win` alone gets a warning saying so; not a `.7z` (extract it first). GameMaker Studio 2 games
-  (bytecode 17) are refused, as the core does not run them. A large game takes a few minutes,
-  and the first time the browser also downloads numpy (12 MB).
+  games read texts and fonts from there); a `data.win` alone gets a warning saying so. GameMaker
+  Studio 2 games (bytecode 17) are refused, as the core does not run them. A large game takes a
+  few minutes, and the first time the browser also downloads numpy (12 MB).
 - **Mega-CD / Sega CD:** the whole disc in one `.chd` of about half the size, for version 0.3.0
   or later of the core. The `.chd` that `chdman` makes by itself is refused by the core: its
   blocks are too large for the console's memory. These are the ones of `chdman createcd -hs 4896
-  -c cdzl,cdfl`. Choose one disc at a time, its `.cue` and everything it names; music in MP3 or
-  OGG is not taken. It needs no Python. A disc takes under a minute on a laptop of 2015, and up
-  to 1 GB of memory: better on a computer than on a phone.
+  -c cdzl,cdfl`. Choose one disc at a time, its `.cue` and everything it names. Music in `.mp3`
+  (44.1 kHz) is turned back into the disc's, so the `.chd` is some three times the size of those
+  files; OGG is not taken. It needs no Python. A disc takes under a minute on a laptop of 2015,
+  and one in a `.7z` up to another minute to open. They are put together on the device's own
+  disk, which needs room for them, and it takes some 300 MB of memory.
 - **Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback and Jazz Jackrabbit:** the
   page offers the music options of the ports' scripts. VVVVVV's pack must match the
   `VVVVVV.bin` you use: take the port's latest release. Prince of Persia: no mods or SDLPoP

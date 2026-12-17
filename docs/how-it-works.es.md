@@ -11,6 +11,16 @@ que queda anotado en `game.json`.
 ## Los archivos de la página
 
 - `index.html`, `js/app.js`: la página. `js/patch.js`: IPS / BPS / UPS y .zip, en el navegador.
+- `js/archive.js`, `js/7z.js`, `js/7z-worker.js`: un `.7z` se convierte en un `.zip` antes que
+  nada, así que cualquier juego puede venir en uno. El descompresor es JavaScript puro y conoce
+  lo que hace 7-Zip si no se le pide otra cosa: LZMA y LZMA2, con o sin los filtros para
+  programas (BCJ, BCJ2) y Delta, o sin comprimir; cada archivo se comprueba con su CRC. El
+  `.zip` va sin comprimir: la página lee los archivos donde están. Lo prueba `tools/test_7z.py`.
+- `js/scratch.js`: lo que es demasiado grande para la memoria de un móvil (un disco sacado de su
+  `.7z`, el `.chd`) se escribe en la carpeta privada que el navegador da a cada web en el disco
+  del aparato, y se borra al elegir otra cosa o cerrar la página. Un navegador que no la tenga lo
+  guarda en memoria.
+- Mientras trabaja, la página pide que la pantalla siga encendida: un móvil la apagaría, y pararía.
 - `js/i18n.js`, `js/lang/*.js`: sus 12 idiomas, como en [gnw-catalog](https://github.com/julenvitoria/gnw-catalog)
   (primero el idioma del navegador, la elección se recuerda, inglés para un texto que falte).
   Un idioma nuevo es un archivo en `js/lang/` y una línea en `js/i18n.js`. `worker.js`:
@@ -72,8 +82,7 @@ sonidos decodificados coinciden con los de un PC hasta el último bit salvo en u
 muestras, que difieren en uno: dos compilaciones de libsndfile para PC difieren entre sí lo
 mismo (redondeo de coma flotante). Por lo demás el pack es el mismo archivo, bloque a bloque,
 que crea `gmr_prep.py` en un PC; `tools/test_gmr.py` lo comprueba en un Chromium sin ventana,
-con un juego sintético (`tools/gmr_fixture.py`) o con juegos reales. Un `.7z` se rechaza
-(`py7zr` no está en Pyodide).
+con un juego sintético (`tools/gmr_fixture.py`) o con juegos reales.
 
 ### Mega-CD / Sega CD
 
@@ -88,7 +97,14 @@ compresores son propios de la página, en JavaScript puro, así que el archivo s
 cualquier navegador; están escritos para bloques de 4,7 KB, con los que el `CompressionStream` del
 navegador no es más rápido, y no tiene FLAC. Los archivos se leen a trozos, nunca enteros, y los
 bloques se reparten entre tantos workers como hilos tenga el ordenador, hasta 8
-(`js/chd-worker.js`).
+(`js/chd-worker.js`); uno más monta el archivo.
+
+La música en `.mp3` (muchos discos se guardan así) la decodifica `js/mp3.js`, cuando cada bloque la
+necesita. También es propio de la página, solo con sumas y productos, que todos los navegadores
+redondean igual, y sus muestras son las de ffmpeg, uno arriba o abajo (de 32768). Un codificador
+añade silencio en los dos extremos; LAME anota cuánto en el archivo, y entonces la pista tiene la
+longitud exacta del disco. Sin esa nota no se puede saber, y la pista empieza 25 ms tarde, como en
+un reproductor. Lo prueba `tools/test_mp3.py`.
 
 El archivo ocupa un poco más que el de `chdman` con todos sus códecs, porque no usa LZMA, que la
 consola abre despacio. Lo que hace se comprobó contra los discos de los que sale, sector a sector,
