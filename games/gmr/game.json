@@ -1,0 +1,77 @@
+{
+  "id": "gmr",
+  "kind": "gmr",
+  "name": "GameMaker Studio 1.x (gmrunner)",
+  "port": "https://github.com/julenvitoria/gmrunner-retro-go-sd",
+  "port_commit": "f25c22cfb8c72a1f138c7087747ed74d3fc02857",
+  "core_repo": "https://github.com/julenvitoria/gmrunner-retro-go-sd",
+  "core_commit": "f25c22cfb8c72a1f138c7087747ed74d3fc02857",
+  "sha1": {},
+  "cwd": "tools",
+  "dirs": [
+    "tools",
+    "tools/game",
+    "tools/out"
+  ],
+  "files": [
+    "tools/gmr_prep.py",
+    "tools/pack.py",
+    "tools/gmwin.py",
+    "tools/gmkeys.py",
+    "tools/disasm.py",
+    "tools/soundfile.py"
+  ],
+  "sndfile_sources_sha256": "3e22039eece0920d0955b5d8c5a56b0f5ca25feab52861abd158cb4d46c26363",
+  "packages": [
+    "numpy",
+    "pillow"
+  ],
+  "gm": {
+    "dir": "game",
+    "data": [
+      "data.win",
+      "game.droid",
+      "game.unx",
+      "game.ios"
+    ],
+    "archives": [
+      ".zip",
+      ".apk",
+      ".exe"
+    ],
+    "bytecode": [
+      14,
+      16
+    ]
+  },
+  "steps": [
+    {
+      "python": [
+        "gmr_prep.py",
+        "{input}",
+        "--out-dir",
+        "out"
+      ],
+      "tools": [
+        "sndfile.wasm"
+      ],
+      "outs": "^out/[^/]+\\.(gmr|keys)$",
+      "zipDir": "roms/gmr"
+    }
+  ],
+  "output": "{stem}.gmr.zip",
+  "sd_path": "/roms/gmr/",
+  "also": [
+    "/cores/gmr.bin"
+  ],
+  "ui": {
+    "button": "generateGm",
+    "reading": "readingGm",
+    "working": "packingGm",
+    "copyStep": "stepUnzipGm",
+    "romStep": "stepGm",
+    "coreStep": "stepCoreGm",
+    "any": "gmAny",
+    "label": "gmLabel"
+  }
+}

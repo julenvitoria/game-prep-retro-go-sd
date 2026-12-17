@@ -18,6 +18,7 @@ version and commit the result.
   tools/vendor.py prince /path/to/prince-of-persia-gnw    (builds pop_render.wasm)
   tools/vendor.py flashback /path/to/flashback-gnw        (builds fb_render.wasm)
   tools/vendor.py jazz /path/to/jazz-jackrabbit-gnw       (builds jj_render.wasm, with wasi-sdk 33)
+  tools/vendor.py gmr /path/to/gmrunner-retro-go-sd      (builds sndfile.wasm: tools/sndfile/)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -638,6 +639,108 @@ def vendor_file(gid, port):
     return manifest
 
 
+# GameMaker Studio 1.x (gmrunner): the game as it comes (its .zip, Android .apk or Windows .exe,
+# or its data.win with the files beside it), made into a .gmr pack and its .keys by the port's
+# tools/gmr_prep.py, which runs pack.py (numpy, Pillow) and gmkeys.py. pack.py decodes and
+# encodes Ogg with `soundfile` (libsndfile), which Pyodide lacks: the page's own soundfile.py
+# (tools/sndfile/) stands in for it, over libsndfile built as WebAssembly (sndfile.wasm).
+GM_GAMES = {
+    "gmr": {
+        "port": "https://github.com/julenvitoria/gmrunner-retro-go-sd",
+        "scripts": ["tools/gmr_prep.py", "tools/pack.py", "tools/gmwin.py", "tools/gmkeys.py", "tools/disasm.py"],
+        "readme_has": ["gmr_prep.py", "/roms/gmr/", "/cores/gmr.bin"],
+        "license": "COPYING",
+        "manifest": {
+            "kind": "gmr",
+            "name": "GameMaker Studio 1.x (gmrunner)",
+            "packages": ["numpy", "pillow"],
+            # the data file's names (gmr_prep.py's DATA_NAMES), the archives it opens, and the
+            # bytecode versions it takes (GameMaker Studio 1.x)
+            "gm": {"dir": "game", "data": ["data.win", "game.droid", "game.unx", "game.ios"],
+                   "archives": [".zip", ".apk", ".exe"], "bytecode": [14, 16]},
+            "steps": [{"python": ["gmr_prep.py", "{input}", "--out-dir", "out"], "tools": ["sndfile.wasm"],
+                       "outs": "^out/[^/]+\\.(gmr|keys)$", "zipDir": "roms/gmr"}],
+            "output": "{stem}.gmr.zip",
+            "sd_path": "/roms/gmr/",
+            "also": ["/cores/gmr.bin"],
+            "ui": {"button": "generateGm", "reading": "readingGm", "working": "packingGm", "copyStep": "stepUnzipGm",
+                   "romStep": "stepGm", "coreStep": "stepCoreGm", "any": "gmAny", "label": "gmLabel"},
+        },
+    },
+}
+
+
+def vendor_gm(gid, port):
+    g = GM_GAMES[gid]
+    readme = open(os.path.join(port, "README.md")).read() + open(os.path.join(port, "port", "README.md")).read()
+    if any(not os.path.exists(os.path.join(port, s)) for s in g["scripts"]) or any(x not in readme for x in g["readme_has"]):
+        sys.exit(f"{gid}: the port's preparation step changed (README / {', '.join(g['scripts'])}): check it")
+    # every module of the port's tools/ these import (at any depth: gmkeys imports disasm)
+    import re
+    local = {os.path.splitext(n)[0] for n in os.listdir(os.path.join(port, "tools")) if n.endswith(".py")}
+    have = {os.path.splitext(os.path.basename(s))[0] for s in g["scripts"]}
+    for s in g["scripts"]:
+        used = set(re.findall(r"^\s*(?:from|import)\s+(\w+)", open(os.path.join(port, s)).read(), re.M)) & local
+        if used - have:
+            sys.exit(f"{gid}: {s} imports {', '.join(sorted(used - have))}: add it to GM_GAMES' scripts")
+    prep = open(os.path.join(port, "tools", "gmr_prep.py")).read()
+    for name in g["manifest"]["gm"]["data"]:
+        if f'"{name}"' not in prep:
+            sys.exit(f"{gid}: gmr_prep.py no longer looks for {name}: check DATA_NAMES")
+    dst = os.path.join(ROOT, "games", gid)
+    wasm = os.path.join(dst, "tools", "sndfile.wasm")
+    keep = open(wasm, "rb").read() if os.environ.get("VENDOR_NO_WASM") and os.path.exists(wasm) else None
+    libs = ("libsndfile", "vorbis", "ogg")
+    old_lic = {lib: open(os.path.join(dst, f"LICENSE-{lib}.txt"), "rb").read() for lib in libs
+               if keep is not None and os.path.exists(os.path.join(dst, f"LICENSE-{lib}.txt"))}
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(os.path.join(dst, "tools"))
+    for s in g["scripts"]:
+        shutil.copy2(os.path.join(port, s), os.path.join(dst, s))
+    shutil.copy2(os.path.join(HERE, "sndfile", "soundfile.py"), os.path.join(dst, "tools", "soundfile.py"))
+    if keep is not None:
+        open(wasm, "wb").write(keep)
+    else:
+        subprocess.check_call([sys.executable, os.path.join(HERE, "sndfile", "build.py"), wasm])
+    shutil.copy2(os.path.join(port, g["license"]), os.path.join(dst, "LICENSE.txt"))
+    # the libraries in sndfile.wasm, with their licences: from the sources it was built from
+    # (build/sndfile/src), or as they were (VENDOR_NO_WASM: the build kept)
+    src = os.path.join(ROOT, "build", "sndfile", "src")
+    for lib in libs:
+        p = os.path.join(src, lib, "COPYING")
+        if lib in old_lic:
+            open(os.path.join(dst, f"LICENSE-{lib}.txt"), "wb").write(old_lic[lib])
+        elif os.path.exists(p):
+            shutil.copy2(p, os.path.join(dst, f"LICENSE-{lib}.txt"))
+        else:
+            sys.exit(f"{gid}: {p} missing (tools/sndfile/build.py fetches it)")
+    import hashlib
+    h = hashlib.sha256()
+    for f in ("build.py", "main.c", "stub.c"):
+        h.update(open(os.path.join(HERE, "sndfile", f), "rb").read())
+    commit = git(port, "rev-parse", "HEAD")
+    m = g["manifest"]
+    manifest = {
+        "id": gid,
+        "kind": m["kind"],
+        "name": m["name"],
+        "port": g["port"],
+        "port_commit": commit,
+        "core_repo": g["port"],
+        "core_commit": commit,
+        "sha1": {},
+        "cwd": "tools",
+        "dirs": ["tools", f"tools/{m['gm']['dir']}", "tools/out"],
+        "files": g["scripts"] + ["tools/soundfile.py"],
+        "sndfile_sources_sha256": h.hexdigest(),
+        **{k: v for k, v in m.items() if k not in ("kind", "name")},
+    }
+    with open(os.path.join(dst, "game.json"), "w") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    return manifest
+
+
 def add_to_index(gid):
     index = os.path.join(ROOT, "games", "index.json")
     ids = json.load(open(index)) if os.path.exists(index) else []
@@ -649,9 +752,14 @@ def add_to_index(gid):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in {**GAMES, **WAD_GAMES, **FILE_GAMES}:
+    if len(sys.argv) != 3 or sys.argv[1] not in {**GAMES, **WAD_GAMES, **FILE_GAMES, **GM_GAMES}:
         sys.exit(__doc__)
     gid, port = sys.argv[1], os.path.abspath(sys.argv[2])
+    if gid in GM_GAMES:
+        m = vendor_gm(gid, port)
+        add_to_index(gid)
+        print(f"{gid}: {', '.join(os.path.basename(f) for f in m['files'])} + sndfile.wasm from {m['port']} @ {m['port_commit'][:10]}")
+        return
     if gid in FILE_GAMES:
         m = vendor_file(gid, port)
         add_to_index(gid)

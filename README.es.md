@@ -24,6 +24,7 @@ incluye ningún dato de los juegos.
 | Flashback | [flashback-gnw](https://github.com/landsat77/flashback-gnw) | la carpeta `DATA` del juego DOS (sus archivos, o el `.zip` del juego: solo se toma su carpeta `DATA`) | `/homebrews/Flashback.fb` |
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | los archivos del juego DOS (completo, shareware o Holiday Hare; a la vez, o en un `.zip`) | `/homebrews/Jazz.jj` |
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
+| Juegos de GameMaker Studio 1.x | [gmrunner-retro-go-sd](https://github.com/julenvitoria/gmrunner-retro-go-sd) | el juego tal como viene (`.zip`, `.apk` de Android, `.exe` de Windows), o su `data.win` con los archivos de su lado | `/roms/gmr/<nombre>.gmr` + `<nombre>.keys` |
 
 ## Cómo usarla
 
@@ -56,6 +57,12 @@ incluye ningún dato de los juegos.
   junto a `AnotherWorld.bin`.
 - **Tomb Raider:** sale un `.zip` con una carpeta `openlara/` de niveles. Las cinemáticas,
   `TITLE.SCR` y `TRACKS.AD4` no se crean aquí (mira el README del port).
+- **GameMaker Studio 1.x:** el `gmr_prep.py` del port crea el pack `.gmr` y un archivo `.keys`
+  (los botones de la consola, texto que puedes editar), en un `.zip` para descomprimir en la
+  raíz de la tarjeta. El juego tal como viene, o su `data.win` (`game.droid`, `game.unx`…)
+  elegido junto con los archivos de su lado; un `.7z` no (descomprímelo antes). Los juegos de
+  GameMaker Studio 2 (bytecode 17) se rechazan, porque el core no los ejecuta. Un juego
+  grande tarda unos minutos, y la primera vez el navegador descarga además numpy (12 MB).
 - **Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit:** la página
   ofrece las opciones de música de los scripts de cada port. El pack de VVVVVV tiene que ir con
   el `VVVVVV.bin` que uses: coge la última release del port. Prince of Persia: no se admiten

@@ -15,7 +15,7 @@ que queda anotado en `game.json`.
   (primero el idioma del navegador, la elección se recuerda, inglés para un texto que falte).
   Un idioma nuevo es un archivo en `js/lang/` y una línea en `js/i18n.js`. `worker.js`:
   ejecuta Pyodide fuera del hilo de la página.
-- `pyodide/`: el propio Pyodide (el núcleo y los paquetes que usan los juegos, unos 17 MB),
+- `pyodide/`: el propio Pyodide (el núcleo y los paquetes que usan los juegos, unos 29 MB, de los que solo GameMaker usa los 12 de numpy),
   servido desde esta web y no desde un CDN; `tools/fetch_pyodide.py` lo trae de la release de
   Pyodide en GitHub, comprobando el SHA-256 de cada paquete. jsDelivr, misma versión, es solo
   un respaldo.
@@ -30,6 +30,10 @@ que queda anotado en `game.json`.
   wasi-sdk 22, descargado de su release en GitHub).
 - `tools/run_local.py ROM [ROM_DE_IDIOMA...]`: lo mismo con el Python de este equipo
   (`pip install -r requirements.txt`), para comparar con lo que genera el `make` del port.
+- `tools/sndfile/`: libsndfile en WebAssembly y el módulo `soundfile` sobre él, para el
+  empaquetador de GameMaker. `tools/test_gmr.py [JUEGO...]`: la ficha de GameMaker en un
+  Chromium sin ventana frente a `gmr_prep.py` aquí; `tools/gmr_fixture.py`: un juego sintético
+  para ello.
 
 ## Juego por juego
 
@@ -45,6 +49,31 @@ de Rust que fija su CI, y anota los commits en `games/earthbound/game.json`: el 
 ir con el `EarthBound.bin` y el `earthbound.ro` de esa misma release. Busca releases nuevas cada
 lunes. La página del propio port, https://brianpugh.github.io/retro-go-sd-earthbound/, hace lo
 mismo y está enlazada desde la ficha del juego.
+
+### GameMaker Studio 1.x
+
+El core de GameMaker juega packs `.gmr`, que el `tools/gmr_prep.py` del port crea a partir del
+juego tal como viene: busca el archivo de datos (`data.win`, `game.droid`…) en el `.zip`, el
+`.apk` o el `.exe`, o entre los archivos elegidos, y ejecuta `pack.py` (imágenes a 8 bits,
+sonidos a IMA ADPCM, la música a ADPCM o a un Ogg más pequeño según quepa) y `gmkeys.py` (el
+archivo `.keys`, los botones de la consola como las teclas que lee el juego). La página ejecuta
+esos scripts sin cambios con el numpy y el Pillow de Pyodide, y devuelve el pack y su `.keys`
+en un `.zip` con su sitio en la tarjeta (`roms/gmr/`). Los archivos sueltos van en una carpeta
+con el nombre del juego (el que lleva el archivo de datos), que da nombre al pack; un archivo
+comprimido conserva el suyo.
+
+`pack.py` decodifica y codifica Ogg Vorbis con el `soundfile` de Python, que es libsndfile, y
+Pyodide no tiene libsndfile. Así que `games/gmr/tools/soundfile.py` (de `tools/sndfile/`) ocupa
+su lugar: las mismas llamadas que hace `pack.py` (`read`, `info`, `SoundFile` para escribir),
+cada una una ejecución de `sndfile.wasm`, que es libsndfile 1.2.2 con libvorbis 1.3.7 y libogg
+1.3.5 (las versiones que traen las wheels de `soundfile`), compiladas sin cambios por
+`tools/sndfile/build.py` (su `main.c` hace las llamadas que hace `soundfile`, en su orden). Los
+sonidos decodificados coinciden con los de un PC hasta el último bit salvo en un 0,05 % de las
+muestras, que difieren en uno: dos compilaciones de libsndfile para PC difieren entre sí lo
+mismo (redondeo de coma flotante). Por lo demás el pack es el mismo archivo, bloque a bloque,
+que crea `gmr_prep.py` en un PC; `tools/test_gmr.py` lo comprueba en un Chromium sin ventana,
+con un juego sintético (`tools/gmr_fixture.py`) o con juegos reales. Un `.7z` se rechaza
+(`py7zr` no está en Pyodide).
 
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit
 
@@ -125,7 +154,7 @@ copia de `games/`. Entonces:
 
 ```bash
 git -C /ruta/al/port pull && git -C /ruta/al/port submodule update --init
-tools/vendor.py smw /ruta/a/smw-retro-go-sd      # o zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz recompilan su .wasm
+tools/vendor.py smw /ruta/a/smw-retro-go-sd      # o zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz recompilan su .wasm, gmr su sndfile.wasm
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 

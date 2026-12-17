@@ -137,6 +137,13 @@ export async function unzip(buf, keep = () => true) {
   if (e < 0) throw new Error("not a zip file");
   const count = b[e + 10] | b[e + 11] << 8;
   let c = u32le(b, e + 16);
+  // (a zip after something else, as a self-extracting .exe: offsets from the zip's own start)
+  const cdSize = u32le(b, e + 12);
+  let shift = 0;
+  if (u32le(b, c) !== 0x02014b50 && e >= cdSize && u32le(b, e - cdSize) === 0x02014b50) {
+    shift = e - cdSize - c;
+    c = e - cdSize;
+  }
   const out = [];
   for (let k = 0; k < count; k++) {
     if (u32le(b, c) !== 0x02014b50) throw new Error("zip: damaged directory");
@@ -160,6 +167,7 @@ export async function unzip(buf, keep = () => true) {
         x += 4 + len;
       }
     }
+    local += shift;
     const name = new TextDecoder().decode(b.subarray(c + 46, c + 46 + nlen));
     c += 46 + nlen + xlen + clen;
     if (name.endsWith("/") || !keep(name)) continue;

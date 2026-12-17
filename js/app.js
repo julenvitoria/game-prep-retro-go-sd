@@ -52,7 +52,7 @@ function classifyWad(g, buf, h) {
   return { error: "notDoom" };
 }
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
-const isFileGame = (g) => !!(g.magic || g.folder || g.zip);
+const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm);
 const hasMagic = (g, buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, g.magic.length))) === g.magic;
 const magicOf = (buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, 4)));
 const ui = (g, k, fallback) => (g && g.ui && g.ui[k]) || fallback;
@@ -107,6 +107,60 @@ async function isNeoSet(buf) {
   return kinds.has("p") && kinds.has("c") && kinds.has("m");
 }
 
+// GameMaker Studio (gmrunner): a data file is a FORM whose first chunk is GEN8 (any name:
+// data.win, game.droid...), its bytecode at byte 17 and the game's name at GEN8 + 0x28, as
+// gmr_prep.py and gmwin.py read them. -> {bytecode, name} or null
+function gmHead(buf) {
+  if (buf.byteLength < 0x60) return null;
+  const b = new Uint8Array(buf), v = new DataView(buf);
+  const tag = (o) => String.fromCharCode(...b.subarray(o, o + 4));
+  if (tag(0) !== "FORM" || tag(8) !== "GEN8") return null;
+  let name = "";
+  const p = v.getUint32(16 + 0x28, true);
+  for (let i = p; p && i < Math.min(b.length, p + 64) && b[i]; i++) name += String.fromCharCode(b[i]);
+  return { bytecode: b[17], name };
+}
+const gmArchive = (g, n) => g.gm.archives.some((e) => n.toLowerCase().endsWith(e));
+
+// A GameMaker game among the chosen files: its data file loose (with the files beside it, the
+// game's included files), or its archive as it is (.zip, Android .apk, Windows .exe), told by
+// the data file's name inside. -> a `current`, or null if none is one
+async function pickGm(g, loose) {
+  const names = new Set(g.gm.data);
+  const [lo, hi] = g.gm.bytecode;
+  const head = (h) => h && (h.bytecode < lo || h.bytecode > hi)
+    ? { error: "gmBytecode", errorArgs: [h.bytecode], items: loose, bases: [], langs: [], ignored: [] } : null;
+  const plain = loose.filter((it) => !gmArchive(g, it.name) && !/\.7z$/i.test(it.name));
+  const datas = plain.map((it) => ({ it, h: gmHead(it.rom) })).filter((x) => x.h);
+  if (datas.length) {
+    const { it, h } = datas.reduce((a, x) => (x.it.rom.byteLength > a.it.rom.byteLength ? x : a));
+    const bad = head(h);
+    if (bad) return bad;
+    const stem = h.name || stemOf(it.name);
+    return { game: g, parts: plain.map((x) => ({ name: x.name, rom: x.rom })), name: it.name, stem,
+             label: t(ui(g, "label"), stem, h.bytecode), shown: plain.length > 1 ? `${it.name} + ${plain.length - 1}` : it.name,
+             items: loose, bases: [], langs: [], ignored: loose.filter((x) => !plain.includes(x)) };
+  }
+  for (const it of loose.filter((x) => gmArchive(g, x.name))) {
+    // the data file(s) in it (an .apk's in assets/), the largest taken, as gmr_prep.py does
+    const inside = await unzip(it.rom, (n) => names.has(n.split("/").pop().toLowerCase())).catch(() => null);
+    if (!inside || !inside.length) continue;
+    const apk = /\.apk$/i.test(it.name) && inside.filter((e) => e.name.startsWith("assets/"));
+    const pool = apk && apk.length ? apk : inside;
+    const data = pool.reduce((a, e) => (e.data.length > a.data.length ? e : a));
+    const h = gmHead(data.data.buffer.slice(data.data.byteOffset, data.data.byteOffset + Math.min(data.data.length, 1 << 16)));
+    if (!h) continue;
+    const bad = head(h);
+    if (bad) return bad;
+    return { game: g, parts: [{ name: it.name, rom: it.rom }], name: it.name,
+             label: t(ui(g, "label"), h.name || stemOf(it.name), h.bytecode), shown: `${it.name} › ${data.name}`,
+             items: loose, bases: [], langs: [], ignored: loose.filter((x) => x !== it) };
+  }
+  if (loose.some((x) => /\.7z$/i.test(x.name))) return { error: "gm7z", items: loose, bases: [], langs: [], ignored: [] };
+  if (loose.length === 1 && /\.exe$/i.test(loose[0].name)) return { error: "gmExe", items: loose, bases: [], langs: [], ignored: [] };
+  return null;
+}
+
 async function pick(fileList) {
   const files = [...(fileList || [])];
   if (!files.length) return;
@@ -137,6 +191,14 @@ async function pick(fileList) {
     const roms = await unzip(it.rom, (n) => romIn(n)).catch(() => []);
     return roms.length ? roms.map((e) => ({ name: e.name.split("/").pop(), rom: ab(e.data) })) : [it];
   }))).flat();
+  const gm = games.find((x) => x.gm);
+  const gmPick = gm && await pickGm(gm, loose);
+  if (gmPick) {
+    current = gmPick;
+    showPicked();
+    if (current.game) preload(current.game);
+    return;
+  }
   // A game whose packer takes a .zip as it is (VVVVVV's data.zip): told by the names in it
   for (const g of games.filter((x) => x.zip)) {
     for (const it of loose.filter((x) => isZipName(x.name))) {
@@ -267,11 +329,12 @@ function showPicked() {
   $("unknown").hidden = $("picked").hidden = true;
   if (c.error) {
     let msg;
-    if (c.error === "twoGames") msg = t("twoGames");
+    if (c.errorArgs) msg = t(c.error, ...c.errorArgs);
+    else if (c.error === "twoGames") msg = t("twoGames");
     else if (c.error === "needsBase") {
       const g = c.langs[0].game;
       msg = t("needsBase", g.name, Object.values(g.sha1).join(", "));
-    } else if (["pwad", "notDoom", "neoAsIs"].includes(c.error) || /Needs$/.test(c.error)) {
+    } else if (["pwad", "notDoom", "neoAsIs", "gm7z", "gmExe"].includes(c.error) || /Needs$/.test(c.error)) {
       msg = t(c.error);
     } else if (c.items.length === 1 && isZipName(c.items[0].name)) {
       msg = t("unknownZip", c.items[0].name, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
@@ -481,7 +544,7 @@ async function generate() {
   const copy = rom ? rom.slice(0) : null;          // (the originals stay for another try)
   const lcopies = langs.map((l) => ({ code: l.code, rom: l.rom.slice(0) }));
   const pcopies = (parts || []).map((p) => ({ name: p.name, data: p.rom.slice(0) }));
-  worker.postMessage({ type: "run", gid: game.id, rom: copy, langs: lcopies, parts: pcopies, stem: stemOf(current.name),
+  worker.postMessage({ type: "run", gid: game.id, rom: copy, langs: lcopies, parts: pcopies, stem: current.stem || stemOf(current.name),
     args: optionArgs(current) },
     [...(copy ? [copy] : []), ...lcopies.map((l) => l.rom), ...pcopies.map((p) => p.data)]);
 }

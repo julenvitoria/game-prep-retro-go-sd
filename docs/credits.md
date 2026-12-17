@@ -16,6 +16,12 @@ Tyrian's `ty_pack.py` and `ty_render` are landsat77's port of OpenTyrian (GPL-2.
 Flashback's `fb_pack.py` and `fb_render` are landsat77's port of REminiscence (its licence,
 `games/flashback/LICENSE.txt`). Jazz Jackrabbit's `jj_pack.py` and `jj_render` are landsat77's
 port of OpenJazz with libxmp (`games/jazz/LICENSE.txt`).
+The GameMaker scripts (`gmr_prep.py`, `pack.py`, `gmwin.py`, `gmkeys.py`, `disasm.py`) are
+gmrunner's (GPL-2.0, `games/gmr/LICENSE.txt`). `games/gmr/tools/sndfile.wasm` is
+[libsndfile](https://github.com/libsndfile/libsndfile) (LGPL-2.1, `games/gmr/LICENSE-libsndfile.txt`)
+with [libvorbis](https://github.com/xiph/vorbis) and [libogg](https://github.com/xiph/ogg)
+(BSD-3-Clause, `games/gmr/LICENSE-vorbis.txt`, `LICENSE-ogg.txt`), unmodified, built by
+`tools/sndfile/build.py` from their release tags; it can be rebuilt, or replaced, from those.
 The SNES extractors are by [snesrev](https://github.com/snesrev) and contributors, adapted by
 [sylverb](https://github.com/sylverb) for the Game & Watch, under the MIT licence (each
 `games/<id>/LICENSE.txt`). EarthBound's converter comes from Brian Pugh's port (MIT, `games/earthbound/LICENSE.txt`). `games/doom/whd_gen.wasm` is built from

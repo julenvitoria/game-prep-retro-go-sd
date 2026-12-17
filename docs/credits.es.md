@@ -18,6 +18,12 @@ VVVVVV Source Code License v1.0 (no comercial; `games/vvvvvv/LICENSE.txt`).
 REminiscence de landsat77 (con su licencia, `games/flashback/LICENSE.txt`). `jj_pack.py` y
 `jj_render` de Jazz Jackrabbit son el port de OpenJazz con libxmp de landsat77
 (`games/jazz/LICENSE.txt`).
+Los scripts de GameMaker (`gmr_prep.py`, `pack.py`, `gmwin.py`, `gmkeys.py`, `disasm.py`) son
+de gmrunner (GPL-2.0, `games/gmr/LICENSE.txt`). `games/gmr/tools/sndfile.wasm` es
+[libsndfile](https://github.com/libsndfile/libsndfile) (LGPL-2.1, `games/gmr/LICENSE-libsndfile.txt`)
+con [libvorbis](https://github.com/xiph/vorbis) y [libogg](https://github.com/xiph/ogg)
+(BSD-3-Clause, `games/gmr/LICENSE-vorbis.txt`, `LICENSE-ogg.txt`), sin modificar, compilados por
+`tools/sndfile/build.py` desde sus tags de release; se pueden recompilar o sustituir a partir de ellos.
 
 Los extractores de SNES son de [snesrev](https://github.com/snesrev) y colaboradores,
 adaptados por [sylverb](https://github.com/sylverb) para la Game & Watch, con licencia MIT

@@ -11,7 +11,7 @@ given commit of the port (the one its release is built from), which `game.json` 
 
 - `index.html`, `js/app.js`: the page. `js/patch.js`: IPS / BPS / UPS and .zip, in the browser.
 - `js/i18n.js`, `js/lang/*.js`: its 12 languages, as in [gnw-catalog](https://github.com/julenvitoria/gnw-catalog) (browser language first, the choice remembered, English for a missing text). A new language is one file in `js/lang/` and a line in `js/i18n.js`. `worker.js`: runs Pyodide off the page's thread.
-- `pyodide/`: Pyodide itself (core + the wheels the games need, about 17 MB), served by this
+- `pyodide/`: Pyodide itself (core + the wheels the games need, about 29 MB, of which GameMaker alone uses numpy's 12), served by this
   site rather than a CDN; `tools/fetch_pyodide.py` brings it from Pyodide's GitHub release,
   checking each wheel's SHA-256. jsDelivr, same version, is only a fallback.
 - `sw.js`: offline support. The page and the extractors are kept on the first visit, Pyodide
@@ -25,6 +25,9 @@ given commit of the port (the one its release is built from), which `game.json` 
   fetched from its GitHub release).
 - `tools/run_local.py ROM [LANGUAGE_ROM...]`: the same run with this machine's Python
   (`pip install -r requirements.txt`), to compare against the port's own `make` output.
+- `tools/sndfile/`: libsndfile as WebAssembly and the `soundfile` module over it, for
+  GameMaker's packer. `tools/test_gmr.py [GAME...]`: the GameMaker card in a headless
+  Chromium against `gmr_prep.py` here; `tools/gmr_fixture.py`: a synthetic game for it.
 
 ## Per game
 
@@ -39,6 +42,28 @@ Rust version the port's CI pins, and records the commits in `games/earthbound/ga
 `.dat` must match that release's `EarthBound.bin` and `earthbound.ro`. It checks for a new release
 every Monday. The port's own page, https://brianpugh.github.io/retro-go-sd-earthbound/, does the
 same and is linked from the game's card.
+
+### GameMaker Studio 1.x
+
+The GameMaker core plays `.gmr` packs, which the port's `tools/gmr_prep.py` makes from a game
+as it comes: it finds the data file (`data.win`, `game.droid`…) in the `.zip`, `.apk` or
+`.exe`, or among the files chosen, and runs `pack.py` (pictures to 8-bit images, sounds to
+IMA ADPCM, the music to ADPCM or a smaller Ogg as it fits) and `gmkeys.py` (the `.keys` file,
+the console's buttons as the keys the game reads). The page runs those scripts unchanged with
+Pyodide's numpy and Pillow, and returns the pack and its `.keys` in a `.zip` with their place
+on the card (`roms/gmr/`). The loose files go in a folder named for the game (its name in the
+data file), which names the pack; an archive keeps its own name.
+
+`pack.py` decodes and encodes Ogg Vorbis with Python's `soundfile`, which is libsndfile, and
+Pyodide has no libsndfile. So `games/gmr/tools/soundfile.py` (from `tools/sndfile/`) stands in
+for it: the same calls `pack.py` makes (`read`, `info`, `SoundFile` for writing), each a run of
+`sndfile.wasm`, which is libsndfile 1.2.2 with libvorbis 1.3.7 and libogg 1.3.5 (the versions the
+`soundfile` wheels bundle), built unchanged by `tools/sndfile/build.py` (its `main.c` makes the
+calls `soundfile` makes, in its order). Decoded sounds match a PC's to the last bit except for
+about 0.05% of samples, off by one: two PC builds of libsndfile differ between themselves as
+much (float rounding). The pack is otherwise the same file, chunk by chunk, as `gmr_prep.py`
+makes on a PC; `tools/test_gmr.py` checks this in a headless Chromium, on a synthetic game
+(`tools/gmr_fixture.py`) or on real ones. A `.7z` is refused (`py7zr` is not in Pyodide).
 
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback and Jazz Jackrabbit
 
@@ -127,7 +152,7 @@ copy in `games/`. Then:
 
 ```bash
 git -C /path/to/port pull && git -C /path/to/port submodule update --init
-tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz rebuild their .wasm
+tools/vendor.py smw /path/to/smw-retro-go-sd      # or zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz rebuild their .wasm, gmr its sndfile.wasm
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 
