@@ -175,6 +175,26 @@ async function pickDisc(g, files) {
            shown: `${d.stem}.cue + ${new Set(d.files.map((f) => f.name)).size}`, ignored: d.others.map((name) => ({ name })) };
 }
 
+// What was dropped: its files, and those of a folder (a disc, or a DOS game, is one). The folders
+// are only there while the event lasts: they are noted before anything is waited for.
+async function dropped(dt) {
+  const files = [], folders = [];
+  for (const i of dt.items) {
+    const e = i.kind === "file" && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null, f = i.getAsFile();
+    if (e && e.isDirectory) folders.push(e); else if (f) files.push(f);
+  }
+  for (const folder of folders) {
+    const reader = folder.createReader();            // (gives them by parts; what cannot be read is left out)
+    for (let some; (some = await new Promise((ok) => reader.readEntries(ok, () => ok([])))).length;) {
+      for (const e of some.filter((x) => x.isFile && !x.name.startsWith("."))) {
+        const f = await new Promise((ok) => e.file(ok, () => ok(null)));
+        if (f) files.push(f);
+      }
+    }
+  }
+  return files;
+}
+
 async function pick(fileList) {
   const files = [...(fileList || [])];
   if (!files.length) return;
@@ -619,7 +639,7 @@ async function main() {
   file.addEventListener("change", () => { pick(file.files); file.value = ""; });
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); pick(e.dataTransfer.files); });
+  drop.addEventListener("drop", async (e) => { e.preventDefault(); drop.classList.remove("over"); pick(await dropped(e.dataTransfer)); });
   $("goBtn").addEventListener("click", generate);
   const ld = $("langDrop"), lf = $("langFile");
   ld.addEventListener("click", () => lf.click());
