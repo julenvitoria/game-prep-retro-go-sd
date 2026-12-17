@@ -616,6 +616,73 @@ function dropDisc() {
   disc = null;
 }
 
+// Offline use: on the first visit everything the page can need is fetched once, through
+// sw.js, which keeps it -- every game's files and programs, Python and the libraries the
+// games use -- with a bar while it goes. Later visits fetch only what is missing (a new
+// game, a new Python); a file already kept is refreshed by sw.js when it is used online.
+const PYODIDE_CORE = ["pyodide.js", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"];
+async function offlineList() {
+  const urls = [];
+  for (const m of games) {
+    const base = `games/${m.id}/`, cwd = m.cwd ? m.cwd + "/" : "";
+    urls.push(base + "game.json", ...m.files.map((f) => base + f));
+    for (const s of m.steps || []) {
+      if (s.wasm || s.processor) urls.push(base + (s.wasm || s.processor));
+      for (const t of s.tools || []) urls.push(base + cwd + t);
+    }
+  }
+  urls.push(...PYODIDE_CORE.map((f) => "pyodide/" + f));
+  // the libraries the games ask for, with what they need (pyodide-lock.json)
+  const lock = (await (await fetch("pyodide/pyodide-lock.json")).json()).packages;
+  const want = new Set(), todo = games.flatMap((m) => m.packages || []).map((n) => n.toLowerCase());
+  while (todo.length) {
+    const n = todo.pop();
+    if (want.has(n) || !lock[n]) continue;
+    want.add(n);
+    todo.push(...(lock[n].depends || []).map((d) => d.toLowerCase()));
+  }
+  for (const n of want) urls.push("pyodide/" + lock[n].file_name);
+  return [...new Set(urls)].map((u) => new URL(encodeURI(u), location.href).href);
+}
+
+async function saveOffline() {
+  if (!("serviceWorker" in navigator) || !("caches" in window)) return;
+  await swReady;
+  if (!navigator.serviceWorker.controller) return;     // (not under sw.js yet: next visit)
+  let missing;
+  try {
+    const all = await offlineList();
+    missing = [];
+    for (const u of all) if (!(await caches.match(u))) missing.push(u);
+  } catch { return; }
+  if (!missing.length) return;
+  const box = $("offline"), bar = $("offlineBar"), text = $("offlineText");
+  let done = 0, bytes = 0, failed = 0;
+  const show = () => {
+    bar.max = missing.length;
+    bar.value = done;
+    text.textContent = t("offlineSaving", (bytes / 1e6).toFixed(1), done, missing.length);
+  };
+  box.hidden = false;
+  show();
+  const queue = [...missing];
+  const one = async () => {
+    for (let u; (u = queue.shift()); ) {
+      try {
+        const res = await fetch(u);
+        if (!res.ok) throw new Error(res.status);
+        const r = res.body.getReader();
+        for (let c; !(c = await r.read()).done; ) { bytes += c.value.length; show(); }
+      } catch { failed++; }
+      done++;
+      show();
+    }
+  };
+  await Promise.all([one(), one(), one(), one()]);
+  text.textContent = failed ? t("offlineIncomplete", failed) : t("offlineReady");
+  if (!failed) setTimeout(() => { box.hidden = true; }, 6000);
+}
+
 async function main() {
   const ids = await (await fetch("games/index.json", { cache: "no-cache" })).json();
   games = await Promise.all(ids.map(async (id) => (await fetch(`games/${id}/game.json`, { cache: "no-cache" })).json()));
@@ -629,6 +696,7 @@ async function main() {
       });
     }).catch(() => {});
   }
+  saveOffline();
   const sel = $("lang");
   for (const [code, label] of Object.entries(LANGS)) sel.add(new Option(label, code));
   sel.addEventListener("change", () => { saveLang(sel.value); useLang(sel.value); });

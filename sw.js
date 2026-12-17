@@ -1,7 +1,8 @@
-/* Offline support: every file of this site is kept in the browser as it is fetched, so once
- * the page has made a file once, it works again without a connection.
+/* Offline support: every file of this site is kept in the browser as it is fetched. On the
+ * first visit the page (js/app.js, saveOffline) fetches everything it can need once, with a
+ * bar, so it all works without a connection from then on; later visits fetch what is missing.
  *
- * - pyodide/ (about 17 MB, never changes for one version): served from the cache first.
+ * - pyodide/ (about 29 MB, never changes for one version): served from the cache first.
  *   Bump PYODIDE when tools/fetch_pyodide.py brings another version.
  * - everything else (the page, the games' extractors): from the network first, so updates
  *   show up at once, and from the cache when offline.

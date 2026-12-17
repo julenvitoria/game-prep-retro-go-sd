@@ -5,6 +5,7 @@
  *     module  a WebAssembly.Module (wasm32-wasi, exports _start and memory)
  *     args    argv, without the program name
  *     files   {"name": Uint8Array} the tool can open; files it writes come back in .files
+ *             (new ones, and given ones it wrote to or emptied)
  *     opts    {stdout(text), stderr(text)}: line callbacks (optional)
  *
  * Only what such a tool needs: args, a flat in-memory folder, read / pread / write / seek /
@@ -95,7 +96,7 @@
           f = { data: new Uint8Array(0), size: 0 };
           fsys.set(n, f);
         }
-        if (oflags & O.TRUNC) f.size = 0;
+        if (oflags & O.TRUNC) { f.size = 0; f.dirty = true; }
         const fd = nextFd++;
         fds.set(fd, { file: f, pos: 0, append: !!(fdflags & 1) });
         view().setUint32(fdOut, fd, true);
@@ -146,6 +147,7 @@
           const o = fds.get(fd);
           if (!o || !o.file) return E.BADF;
           if (o.append) o.pos = o.file.size;
+          o.file.dirty = true;
           for (const [p, len] of iovs(iov, n)) {
             grow(o.file, o.pos + len);
             o.file.data.set(bytes().subarray(p, p + len), o.pos);
@@ -179,7 +181,7 @@
     try { inst.exports._start(); } catch (e) { if (e instanceof Exit) code = e.code; else throw e; }
     for (const fd of [1, 2]) if (lines[fd]) sink[fd](lines[fd]);
     const out = {};
-    for (const [n, f] of fsys) if (!(n in files)) out[n] = f.data.slice(0, f.size);
+    for (const [n, f] of fsys) if (!(n in files) || f.dirty) out[n] = f.data.slice(0, f.size);
     return { code, files: out };
   }
 

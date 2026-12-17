@@ -203,4 +203,7 @@ export default {
   "mcdChdGood": "{0} 已經是 .chd，其資料區塊大小符合核心的要求：直接複製到 /roms/megacd/ 即可。",
   "mcdChdLarge": "{0} 已經是 .chd，但它的資料區塊對主機來說太大，核心無法開啟。本頁面需要 .cue 及其檔案，可用「chdman extractcd」從 .chd 中取出。",
   "up_megacd": "光碟的 .cue 及其全部檔案（.bin、.iso 或 .wav），或包含它們的 .zip",
+  "offlineSaving": "正在儲存頁面以便離線使用… {0} MB（{1}/{2} 個檔案）",
+  "offlineReady": "已可離線使用。",
+  "offlineIncomplete": "已儲存以便離線使用，但有 {0} 個檔案除外：下次造訪時會重試。",
 };

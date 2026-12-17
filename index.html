@@ -81,6 +81,8 @@
 
   .err { color: var(--danger); overflow-wrap: anywhere; }
   .note { margin: 10px 0 0; background: #2a2414; border: 1px solid #5c4b1d; color: var(--gw-cream); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .offline { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+  .offline progress { flex: none; width: 160px; height: 8px; accent-color: var(--gw-cream); }
   .muted { color: var(--text-muted); font-size: 14px; overflow-wrap: anywhere; }
   code { background: var(--bg-input); border: 1px solid var(--border); padding: 0 5px; border-radius: 5px;
          font: 12.5px ui-monospace, monospace; word-break: break-all; }
@@ -133,6 +135,7 @@
 </header>
 <main class="main">
   <p class="lead" data-i18n="lead"></p>
+  <p id="offline" class="muted offline" hidden><progress id="offlineBar" value="0" max="1"></progress><span id="offlineText"></span></p>
 
   <section class="card">
     <div id="drop" class="drop" tabindex="0" role="button">

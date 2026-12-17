@@ -203,4 +203,7 @@ export default {
   "mcdChdGood": "{0}은(는) 이미 코어가 읽을 수 있는 블록 크기의 .chd입니다. 그대로 /roms/megacd/에 복사하세요.",
   "mcdChdLarge": "{0}은(는) 이미 .chd이지만 블록이 콘솔에는 너무 커서 코어가 열지 못합니다. 이 페이지에는 .cue와 그 파일들이 필요하며, \"chdman extractcd\"로 .chd에서 꺼낼 수 있습니다.",
   "up_megacd": "디스크의 .cue와 그 파일 전부(.bin, .iso 또는 .wav), 또는 그것들의 .zip",
+  "offlineSaving": "오프라인으로 쓰도록 페이지를 저장하는 중… {0} MB ({1}/{2}개 파일)",
+  "offlineReady": "오프라인으로 사용할 수 있습니다.",
+  "offlineIncomplete": "오프라인용으로 저장했습니다. 단, {0}개 파일은 다음 방문 때 다시 시도합니다.",
 };

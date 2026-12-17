@@ -203,4 +203,7 @@ export default {
   "mcdChdGood": "{0} è già un .chd con i blocchi che il core accetta: copialo così com'è in /roms/megacd/.",
   "mcdChdLarge": "{0} è già un .chd, ma i suoi blocchi sono troppo grandi per la console: il core non lo aprirà. Questa pagina parte dal .cue e dai suoi file, che \"chdman extractcd\" estrae dal .chd.",
   "up_megacd": "Il .cue del disco insieme a tutti i suoi file (.bin, .iso o .wav), o uno .zip che li contiene",
+  "offlineSaving": "Salvataggio della pagina per l'uso offline… {0} MB ({1} di {2} file)",
+  "offlineReady": "Pronta per l'uso offline.",
+  "offlineIncomplete": "Salvata per l'uso offline, tranne {0} file: si riproverà alla prossima visita.",
 };
