@@ -183,8 +183,9 @@ async function pickDisc(g, files) {
   if (!d) return null;
   const none = { items: [], bases: [], langs: [], ignored: [] };
   if (d.error) return { ...none, error: d.error, errorArgs: d.args, maybe: d.maybe };
-  return { ...none, game: g, found: d, name: `${d.stem}.cue`, stem: d.stem, labelArgs: [d.title || d.stem, d.tracks],
-           shown: `${d.stem}.cue + ${new Set(d.files.map((f) => f.name)).size}`, ignored: d.others.map((name) => ({ name })) };
+  // (or a .chd, made again: d.source is its name)
+  return { ...none, game: g, found: d, name: d.source || `${d.stem}.cue`, stem: d.stem, labelArgs: [d.title || d.stem, d.tracks],
+           shown: d.source || `${d.stem}.cue + ${new Set(d.files.map((f) => f.name)).size}`, ignored: d.others.map((name) => ({ name })) };
 }
 
 // What was dropped: its files, and those of a folder (a disc, or a DOS game, is one). The folders
@@ -612,7 +613,7 @@ function showDone(d) {
   const steps = [t(ui(g, "copyStep", "stepCopy"), name, sdPath(g, stem)),
     t(ui(g, "coreStep", "stepAlso"), also, g.port + "/releases", extra)];
   if (d.langs) steps.push(t("stepLang"));
-  steps.push(t(ui(g, "romStep", "stepRom"), stem));
+  if (!d.fromChd) steps.push(t(ui(g, "romStep", "stepRom"), stem));     // (a .chd made again: its saves already have its name)
   $("steps").innerHTML = steps.map((s) => `<li>${s}</li>`).join("");
   $("done").hidden = false;
   $("goBtn").hidden = true;                       // (done: the download is the next step)
@@ -674,7 +675,7 @@ async function generateDisc(finish) {
     }, stop.signal);
     mine.url = URL.createObjectURL(chd);
     finish();
-    showDone({ game, name: game.output.replace("{stem}", found.stem), url: mine.url });
+    showDone({ game, name: game.output.replace("{stem}", found.stem), url: mine.url, fromChd: !!found.source });
   } catch (err) {
     if (stop.signal.aborted) return;
     finish();

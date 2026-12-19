@@ -278,6 +278,21 @@ function lzma(read, from, to, props, size, sink) {
   d.flush();
 }
 
+// A block of a .chd (js/chdread.js): `size` bytes packed as raw LZMA, without the five bytes of
+// its settings, which are given (props: lc + 9 * (lp + 5 * pb)) and without an end mark
+export function lzmaBlock(packed, props, size) {
+  const out = new Uint8Array(size);
+  let o = 0;
+  const d = new Lzma((from, to) => packed.subarray(from, to), 0, packed.length, size, size, { write: (b) => { out.set(b, o); o += b.length; } });
+  d.props(props);
+  d.reset();
+  d.start();
+  d.run(size);
+  d.flush();
+  if (o !== size) throw damaged();
+  return out;
+}
+
 function lzma2(read, from, to, props, size, sink) {
   const v = props[0], d = new Lzma(read, from, to, v >= 40 ? 0xffffffff : (2 | v & 1) * 2 ** ((v >> 1) + 11), size, sink);
   for (let left = size; ;) {

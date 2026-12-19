@@ -31,8 +31,8 @@ adaptados por [sylverb](https://github.com/sylverb) para la Game & Watch, con li
 `games/doom/whd_gen.wasm` se compila desde [rp2040-doom](https://github.com/sylverb/rp2040-doom)
 (GPL-2.0, `games/doom/LICENSE.txt`); su código fuente es ese repositorio en el commit que
 indica `games/doom/game.json`, más `tools/whd_gen/`. El código propio de esta página es MIT
-(`LICENSE`). Lo que escribe los `.chd` (`js/chd.js`) sigue el formato de `chd.cpp` y `cdrom.cpp` de
-MAME (BSD-3-Clause, Aaron Giles) y la forma de elegir de libFLAC (BSD-3-Clause, Josh Coalson y la
+(`LICENSE`). Lo que escribe y lee los `.chd` (`js/chd.js`, `js/chdread.js`) sigue el formato de `chd.cpp`,
+`huffman.cpp` y `cdrom.cpp` de MAME (BSD-3-Clause, Aaron Giles) y la forma de elegir de libFLAC (BSD-3-Clause, Josh Coalson y la
 Xiph.Org Foundation), sin código suyo, y usa MurmurHash3 (Austin Appleby, dominio público). El decodificador de MP3 (`js/mp3.js`) sigue a
 [minimp3](https://github.com/lieff/minimp3) (lieff, CC0), y el de `.7z` (`js/7z.js`), al LZMA SDK
 (Igor Pavlov, dominio público). [Pyodide](https://github.com/pyodide/pyodide) (MPL 2.0) se incluye sin

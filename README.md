@@ -24,7 +24,7 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | the DOS game's files (full game, shareware or Holiday Hare; together, or a `.zip`) | `/homebrews/Jazz.jj` |
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
 | GameMaker Studio 1.x games | [gmrunner-retro-go-sd](https://github.com/julenvitoria/gmrunner-retro-go-sd) | the game as it comes (`.zip`, Android `.apk`, Windows `.exe`), or its `data.win` with the files beside it | `/roms/gmr/<name>.gmr` + `<name>.keys` |
-| Mega-CD / Sega CD discs | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | the disc's `.cue` together with all its files (`.bin`, `.iso`, `.wav` or `.mp3`), or a `.zip` or `.7z` of them | `/roms/megacd/<name>.chd` |
+| Mega-CD / Sega CD discs | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | the disc's `.cue` together with all its files (`.bin`, `.iso`, `.wav` or `.mp3`), or a `.zip` or `.7z` of them, or a `.chd` | `/roms/megacd/<name>.chd` |
 
 ## How to use it
 
@@ -66,7 +66,8 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 - **Mega-CD / Sega CD:** the whole disc in one `.chd` of about half the size, for version 0.3.0
   or later of the core. The `.chd` that `chdman` makes by itself is refused by the core: its
   blocks are too large for the console's memory. These are the ones of `chdman createcd -hs 4896
-  -c cdzl,cdfl`. Choose one disc at a time, its `.cue` and everything it names. Music in `.mp3`
+  -c cdzl,cdfl`. Choose one disc at a time, its `.cue` and everything it names; or a `.chd` of
+  `chdman`'s, which is made again with the small blocks (the same file as from its `.cue`). Music in `.mp3`
   (44.1 kHz) is turned back into the disc's, so the `.chd` is some three times the size of those
   files; OGG is not taken. It needs no Python. A disc takes under a minute on a laptop of 2015,
   and one in a `.7z` up to another minute to open. They are put together on the device's own

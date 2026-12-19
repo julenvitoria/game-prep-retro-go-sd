@@ -2,13 +2,14 @@
  * is given, or puts the compressed ones together in the file. */
 import { ChdFile, encodeJob } from "./chd.js";
 import { Mp3 } from "./mp3.js";
+import { ChdDisc } from "./chdread.js";
 import { openStore } from "./scratch.js";
 
 let files = null, chd = null;
 
 async function doing(m) {
-  // (the disc's files, once. An .mp3 comes as what js/mp3.js knows of it)
-  if (m.files) files = m.files.map((f) => (f instanceof Blob ? f : new Mp3(f.blob, f.index)));
+  // (the disc's files, once. An .mp3 comes as what js/mp3.js knows of it, a .chd as js/chdread.js's)
+  if (m.files) files = m.files.map((f) => (f instanceof Blob ? f : f.info ? new ChdDisc(f.blob, f.info) : new Mp3(f.blob, f.index)));
   if (m.job) {
     const result = await encodeJob(files, m.job);
     postMessage({ n: m.n, result }, [result.data.buffer, result.raw.buffer]);

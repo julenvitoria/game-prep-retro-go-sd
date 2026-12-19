@@ -106,10 +106,19 @@ añade silencio en los dos extremos; LAME anota cuánto en el archivo, y entonce
 longitud exacta del disco. Sin esa nota no se puede saber, y la pista empieza 25 ms tarde, como en
 un reproductor. Lo prueba `tools/test_mp3.py`.
 
+Un `.chd` con bloques más grandes (el que hace `chdman` por su cuenta, como suelen circular los
+discos) lo lee `js/chdread.js` y se rehace: su mapa, sus pistas y sus bloques, abiertos con el
+LZMA propio de la página (el de `js/7z.js`), deflate y FLAC, y la corrección de errores de los
+sectores de datos calculada de nuevo. Cada bloque se comprueba con su CRC, y el disco se le da a
+`js/chd.js` como si fuera un `.bin`: el archivo nuevo es igual, byte a byte, que el que sale del
+`.cue` del disco. Versión 5 del formato (`chdman` desde 2012); no uno comprimido con Zstandard ni
+uno que necesite un padre.
+
 El archivo ocupa un poco más que el de `chdman` con todos sus códecs, porque no usa LZMA, que la
 consola abre despacio. Lo que hace se comprobó contra los discos de los que sale, sector a sector,
 con libchdr (el lector que usan los emuladores): `tools/make_chd.mjs JUEGO.cue` ejecuta el código
-de la página en Node, y `tools/test_chd.py JUEGO.cue JUEGO.chd` compara.
+de la página en Node (`tools/make_chd.mjs OTRO.chd JUEGO.chd` rehace un `.chd`), y
+`tools/test_chd.py JUEGO.cue JUEGO.chd` compara.
 
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit
 

@@ -1,5 +1,6 @@
 /* A Mega-CD disc as its owner has it, a .cue with its .bin, .iso, .wav or .mp3 files (or a .zip
- * of them), made into the .chd the Mega-CD core takes (js/chd.js has the format).
+ * of them), or a .chd with blocks too big for the console (chdman's usual ones), made into the
+ * .chd the Mega-CD core takes (js/chd.js has the format; js/chdread.js reads the other).
  *
  *   findDisc(files)                   null if there is no disc among the chosen files;
  *                                     {error, args, maybe}: a text's key, why not (maybe: it may
@@ -13,6 +14,7 @@
 import { SECTOR, jobs, discHunks } from "./chd.js";
 import { mp3Index, Mp3 } from "./mp3.js";
 import { kept } from "./scratch.js";
+import { openChd, ChdDisc } from "./chdread.js";
 
 const latin = (b) => String.fromCharCode(...b);
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
@@ -158,12 +160,32 @@ const coreOpens = (b) => { const v = new DataView(b.buffer, b.byteOffset); retur
 
 // A Mega-CD's data track without its .cue, or a .chd: told by their first bytes
 async function imageIn(items) {
-  for (const it of items.filter((x) => x.size > 1 << 20)) {
+  for (const it of items.filter((x) => x.size > 1 << 20 || /\.chd$/i.test(x.name))) {
     const b = await it.head(64);
     if (isDiscImage(b)) return { error: "mcdNeeds", args: [] };
-    if (latin(b.subarray(0, 8)) === "MComprHD") return { error: coreOpens(b) ? "mcdChdGood" : "mcdChdLarge", args: [it.name] };
+    if (latin(b.subarray(0, 8)) === "MComprHD") return coreOpens(b) ? { error: "mcdChdGood", args: [it.name] } : readChd(it);
   }
   return null;
+}
+
+// A .chd, as the disc it holds: its tracks as they are, all in one "file" of 2352-byte sectors
+export async function readChd(it) {
+  const image = await it.blob(), info = await openChd(image).catch((e) => ({ error: e.message }));
+  if (info.error) return { error: "mcdChdCannot", args: [it.name, info.error] };
+  const known = Object.values(TYPES).map(([type]) => type), odd = info.tracks.find((t) => !known.includes(t.type));
+  if (odd) return { error: "mcdMode", args: [odd.number, odd.type] };
+  const disc = new ChdDisc(image, info), tracks = info.tracks;
+  const runs = tracks.map((t, i) => ({ file: 0, offset: info.starts[i] * SECTOR, frames: t.frames, size: SECTOR, audio: t.type === "AUDIO", big: true }));
+  // the first sector says what disc it is, and its name (as for a .cue)
+  const skip = runs[0].offset + (/_RAW$/.test(tracks[0].type) ? 16 : 0);
+  let sector = new Uint8Array(0);
+  if (!runs[0].audio) {
+    try { sector = new Uint8Array(await disc.slice(skip, skip + 0x200).arrayBuffer()); } catch (e) { return { error: "mcdChdCannot", args: [it.name, e.message] }; }
+  }
+  if (!/^SEGA(DISC|BOOT|DATA)/.test(latin(sector.subarray(0, 12)))) return { error: "mcdNot", args: [it.name] };
+  const text = (o) => latin(sector.subarray(o, o + 48)).replace(/[^ -~]+/g, " ").replace(/ +/g, " ").trim();
+  return { stem: it.name.replace(/\.chd$/i, ""), title: text(0x150) || text(0x120), tracks: tracks.length, source: it.name,
+           disc: { tracks: tracks.map((t) => ({ ...t })), runs }, files: [{ name: it.name, size: disc.size, blob: async () => disc }], others: [] };
 }
 
 // What goes with a disc, of any console. Anything else beside a .cue that is not a Mega-CD's, and

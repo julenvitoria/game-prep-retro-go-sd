@@ -25,7 +25,7 @@ incluye ningún dato de los juegos.
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | los archivos del juego DOS (completo, shareware o Holiday Hare; a la vez, o en un `.zip`) | `/homebrews/Jazz.jj` |
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
 | Juegos de GameMaker Studio 1.x | [gmrunner-retro-go-sd](https://github.com/julenvitoria/gmrunner-retro-go-sd) | el juego tal como viene (`.zip`, `.apk` de Android, `.exe` de Windows), o su `data.win` con los archivos de su lado | `/roms/gmr/<nombre>.gmr` + `<nombre>.keys` |
-| Discos de Mega-CD / Sega CD | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | el `.cue` del disco junto con todos sus archivos (`.bin`, `.iso`, `.wav` o `.mp3`), o un `.zip` o `.7z` con ellos | `/roms/megacd/<nombre>.chd` |
+| Discos de Mega-CD / Sega CD | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | el `.cue` del disco junto con todos sus archivos (`.bin`, `.iso`, `.wav` o `.mp3`), o un `.zip` o `.7z` con ellos, o un `.chd` | `/roms/megacd/<nombre>.chd` |
 
 ## Cómo usarla
 
@@ -70,7 +70,8 @@ incluye ningún dato de los juegos.
   la versión 0.3.0 o posterior del core. El `.chd` que hace `chdman` por su cuenta no le vale al
   core: sus bloques son demasiado grandes para la memoria de la consola. Los de aquí son los de
   `chdman createcd -hs 4896 -c cdzl,cdfl`. Elige los discos de uno en uno, el `.cue` y todo lo
-  que nombra. La música en `.mp3` (44,1 kHz) se vuelve a convertir en la del disco, así que el
+  que nombra; o un `.chd` de `chdman`, que se rehace con los bloques pequeños (el mismo archivo
+  que desde su `.cue`). La música en `.mp3` (44,1 kHz) se vuelve a convertir en la del disco, así que el
   `.chd` ocupa unas tres veces lo que esos archivos; en OGG no vale. No necesita Python. Un disco
   tarda menos de un minuto en un portátil de 2015, y abrirlo de un `.7z`, hasta un minuto más. Se
   monta en el disco del propio aparato, que necesita sitio para ello, y ocupa unos 300 MB de

@@ -51,6 +51,9 @@ function crc16(tables, b, i, to, c) {
   return c;
 }
 
+// CRC-16 as a .chd's map has it, of b[from, to) after the bytes that gave c
+export const crcCcitt = (b, from = 0, to = b.length, c = 0xffff) => crc16(CCITT, b, from, to, c);
+
 // The CRC of a hunk with its subcode (zeros: a .cue has none)
 const NOTHING = new Uint8Array(SUBCODE);
 function hunkCrc(b) {
@@ -158,6 +161,29 @@ function parityRight(b, s, columns, rows, step, down, at) {
     if (b[at + c] !== x || b[at + columns + c] !== (x ^ y)) return false;
   }
   return true;
+}
+// The same, made: a data sector's sync, P and Q from the rest (what a .chd leaves out, js/chdread.js)
+function parityMake(b, s, columns, rows, step, down, at) {
+  const size = columns * rows, skip = b[s + 15] === 2 ? 4 : 0;
+  for (let c = 0; c < columns; c++) {
+    let i = (c >> 1) * step + (c & 1), x = 0, y = 0;
+    for (let r = 0; r < rows; r++) {
+      const v = i < skip ? 0 : b[s + 12 + i];
+      i += down;
+      if (i >= size) i -= size;
+      y ^= v;
+      x = ECC_LO[x ^ v];
+    }
+    x = ECC_HI[ECC_LO[x] ^ y];
+    b[at + c] = x;
+    b[at + columns + c] = x ^ y;
+  }
+}
+export function eccMake(b, s) {
+  b[s] = b[s + 11] = 0;
+  b.fill(0xff, s + 1, s + 11);
+  parityMake(b, s, 86, 24, 2, 86, s + 2076);        // (Q is of P too: P first)
+  parityMake(b, s, 52, 43, 86, 88, s + 2248);
 }
 function eccRight(b, s) {
   if (b[s] || b[s + 11]) return false;

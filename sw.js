@@ -14,7 +14,7 @@ const CACHE_SITE = "gwx-site-v2";
 
 // The page itself and the games' extractors (small) are kept on install, so the page opens
 // offline even if it was only visited once; Pyodide is kept as it is fetched.
-const SHELL = ["./", "index.html", "img/logo.svg", "js/app.js", "js/i18n.js", "js/patch.js", "js/disc.js", "js/chd.js", "js/chd-worker.js", "js/mp3.js",
+const SHELL = ["./", "index.html", "img/logo.svg", "js/app.js", "js/i18n.js", "js/patch.js", "js/disc.js", "js/chd.js", "js/chdread.js", "js/chd-worker.js", "js/mp3.js",
   "js/archive.js", "js/7z.js", "js/7z-worker.js", "js/scratch.js",
   "worker.js", "wasi.js", "zipw.js", "processor.js", "runner.py",
   "games/index.json", "js/lang/es.js", "js/lang/en.js", "js/lang/fr.js", "js/lang/de.js", "js/lang/it.js",

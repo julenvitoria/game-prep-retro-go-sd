@@ -94,10 +94,19 @@ samples are ffmpeg's give or take 1 (of 32768). An encoder adds silence at both 
 how much in the file, and then the track has the disc's exact length. Without that note it cannot
 be known, and the track begins 25 ms late, as in a player. `tools/test_mp3.py` checks it.
 
+A `.chd` with larger blocks (what `chdman` makes by itself, as discs are often passed around) is
+read by `js/chdread.js` and made again: its map, its tracks and its blocks, opened with the page's
+own LZMA (the one of `js/7z.js`), deflate and FLAC, and the error correction of its data sectors
+computed again. Every block is checked against its CRC, and the disc is given to `js/chd.js` as
+if it were a `.bin`: the new file is the same, byte for byte, as the one made from the disc's
+`.cue`. Version 5 of the format (`chdman` since 2012); not one compressed with Zstandard, nor one
+that needs a parent.
+
 The file is a little larger than `chdman`'s with all its codecs, as it does not use LZMA, which is
 slow to open on the console. What it makes was checked against the discs it was made from, sector
 by sector, with libchdr (the reader that emulators use): `tools/make_chd.mjs GAME.cue` runs the
-page's code in Node, and `tools/test_chd.py GAME.cue GAME.chd` compares.
+page's code in Node (`tools/make_chd.mjs OTHER.chd GAME.chd` makes a `.chd` again), and
+`tools/test_chd.py GAME.cue GAME.chd` compares.
 
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback and Jazz Jackrabbit
 
