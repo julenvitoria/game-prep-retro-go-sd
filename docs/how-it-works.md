@@ -187,6 +187,17 @@ added as its patch (`.ips`, `.bps`, `.ups`, or the `.zip` it comes in): the page
 to the USA ROM, with and without a copier header, and takes the result if its SHA-1 is in
 that list.
 
+### C64 ROMs
+
+`js/c64rom.js`, on its own, without Python: each file's SHA-1 (`crypto.subtle`) and CRC32
+against the table of the C64 core's [`docs/roms.md`](https://github.com/julenvitoria/c64-retro-go-sd/blob/main/docs/roms.md)
+and `tools/check_roms.py` (BASIC, the KERNALs, the character sets, the 1541 DOS and its
+halves; "tested" with the core or known from MAME's lists). For each of `basic.rom`,
+`kernal.rom`, `chargen.rom` and `1541.rom` it offers the best one found; a C64C's
+251913-01 is cut at 8 KB, and the 1541's lower half (325302-01) joined with an upper one
+(901229-xx, -05 first). Its texts, in the 12 languages, are in the file itself; it repaints
+when `<html lang>` changes.
+
 ## When a port changes its extractor
 
 A workflow (`.github/workflows/check-extractors.yml`) checks this once a month with

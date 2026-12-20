@@ -37,6 +37,12 @@ never uploaded, stored or sent anywhere, and no game data is included here.
    about 17 MB) and download the file. After that first time, it also works offline.
 4. Copy it where the page says on the SD card. The ROM itself is not needed there.
 
+**C64 ROMs.** The [Commodore 64 core](https://github.com/julenvitoria/c64-retro-go-sd)
+needs the C64's own ROMs in `/bios/c64`. The page's *C64 ROMs* section checks yours: it
+tells which ROM each file is, whether the core can use it and the name it needs on the card,
+and offers them to save with those names (a C64C's combined chip split, the 1541's two halves
+joined). Nothing is converted and nothing is uploaded.
+
 ## Notes per game
 
 - **EarthBound:** made by the port's own converter, so the `.dat` matches the port's latest

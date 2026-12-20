@@ -191,6 +191,17 @@ traducción también se puede añadir como parche (`.ips`, `.bps`, `.ups`, o el 
 viene): la página lo aplica a la ROM USA, con y sin cabecera de copión, y usa el resultado
 si su SHA-1 está en esa lista.
 
+### ROM del C64
+
+`js/c64rom.js`, por su cuenta, sin Python: el SHA-1 de cada archivo (`crypto.subtle`) y su
+CRC32 contra la tabla de [`docs/roms.es.md`](https://github.com/julenvitoria/c64-retro-go-sd/blob/main/docs/roms.es.md)
+y `tools/check_roms.py` del núcleo de C64 (el BASIC, las KERNAL, los juegos de caracteres, el
+DOS de la 1541 y sus mitades; «probada» con el núcleo o conocida por las listas de MAME).
+Para cada uno de `basic.rom`, `kernal.rom`, `chargen.rom` y `1541.rom` ofrece el mejor que
+encuentra; el 251913-01 del C64C se corta en los 8 KB, y la mitad de abajo de la 1541
+(325302-01) se une con una de arriba (901229-xx, primero la -05). Sus textos, en los 12
+idiomas, van en el propio archivo; se vuelve a pintar cuando cambia `<html lang>`.
+
 ## Cuando un port cambia su extractor
 
 Un workflow (`.github/workflows/check-extractors.yml`) lo comprueba una vez al mes con

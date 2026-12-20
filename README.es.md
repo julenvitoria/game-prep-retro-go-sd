@@ -39,6 +39,12 @@ incluye ningún dato de los juegos.
    sin conexión.
 4. Cópialo donde indica la página en la tarjeta SD. La ROM no hace falta en la tarjeta.
 
+**ROM del C64.** El [núcleo de Commodore 64](https://github.com/julenvitoria/c64-retro-go-sd)
+necesita las ROM del propio C64 en `/bios/c64`. La sección *ROM del C64* de la página
+comprueba las tuyas: dice qué ROM es cada archivo, si el núcleo puede usarlo y qué nombre
+lleva en la tarjeta, y te las ofrece para guardar con ese nombre (el chip combinado del C64C
+dividido, las dos mitades de la 1541 unidas). No se convierte ni se sube nada.
+
 ## Notas por juego
 
 - **EarthBound:** lo genera el conversor del propio port, así que el `.dat` va con la última

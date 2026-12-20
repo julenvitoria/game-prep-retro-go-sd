@@ -36,4 +36,6 @@ indica `games/doom/game.json`, más `tools/whd_gen/`. El código propio de esta 
 Xiph.Org Foundation), sin código suyo, y usa MurmurHash3 (Austin Appleby, dominio público). El decodificador de MP3 (`js/mp3.js`) sigue a
 [minimp3](https://github.com/lieff/minimp3) (lieff, CC0), y el de `.7z` (`js/7z.js`), al LZMA SDK
 (Igor Pavlov, dominio público). [Pyodide](https://github.com/pyodide/pyodide) (MPL 2.0) se incluye sin
-modificar. Sin relación con Nintendo ni id Software; usa juegos de tu propiedad.
+modificar. La lista de ROM del C64 (`js/c64rom.js`) es solo de hashes, sacados del juego de
+VICE y de las listas de MAME; no se incluye ninguna ROM de Commodore. Sin relación con
+Nintendo, id Software ni Commodore; usa juegos de tu propiedad.

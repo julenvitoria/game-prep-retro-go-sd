@@ -80,6 +80,10 @@
   .btn:disabled { opacity: .5; cursor: progress; }
 
   .err { color: var(--danger); overflow-wrap: anywhere; }
+  .c64list { padding-left: 18px; margin: 12px 0; } .c64list li { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .c64-best { background: var(--gw-green); color: #fff; } .c64-ok { background: #2f6f4a; color: #fff; }
+  .c64-poor { background: #5c4b1d; color: var(--gw-cream); } .c64-no { background: var(--gw-red); color: #fff; }
+  .c64-part { background: #3a4862; color: #fff; }
   .note { margin: 10px 0 0; background: #2a2414; border: 1px solid #5c4b1d; color: var(--gw-cream); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
   .offline { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
   .offline progress { flex: none; width: 160px; height: 8px; accent-color: var(--gw-cream); }
@@ -182,6 +186,18 @@
     <details id="logBox" hidden><summary data-i18n="log"></summary><pre id="log"></pre></details>
   </section>
 
+  <section class="card" id="c64">
+    <h2 id="c64Title"></h2>
+    <p class="muted" id="c64Intro" style="margin:0 0 12px"></p>
+    <div id="c64Drop" class="drop" tabindex="0" role="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v2h2v2h2v4h-2v4h2v4h-2v2h-2v2H7v-2H5v-2H3v-4h2v-4H3V6h2V4h2V2Zm0 4v12h10V6H7Zm2 2h6v8H9V8Z"/></svg>
+      <strong id="c64DropTitle"></strong>
+      <span id="c64DropHint"></span>
+    </div>
+    <input id="c64File" type="file" multiple hidden>
+    <div id="c64Out"></div>
+  </section>
+
   <section class="card">
     <h2 data-i18n="gamesTitle"></h2>
     <table>
@@ -198,5 +214,6 @@
   · <a href="https://github.com/julenvitoria/game-prep-retro-go-sd">GitHub</a>
 </footer>
 <script type="module" src="js/app.js"></script>
+<script type="module" src="js/c64rom.js"></script>
 </body>
 </html>
