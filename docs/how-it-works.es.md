@@ -40,6 +40,9 @@ que queda anotado en `game.json`.
   wasi-sdk 22, descargado de su release en GitHub).
 - `tools/run_local.py ROM [ROM_DE_IDIOMA...]`: lo mismo con el Python de este equipo
   (`pip install -r requirements.txt`), para comparar con lo que genera el `make` del port.
+- `tools/lua/`: Lua en WebAssembly y el módulo `lupa` sobre él, para la herramienta de
+  cartuchos de TIC-80. `tools/test_tic.py PORT`: la ficha de TIC-80 en un Chromium sin ventana
+  frente a `tic_prep.py` aquí.
 - `tools/sndfile/`: libsndfile en WebAssembly y el módulo `soundfile` sobre él, para el
   empaquetador de GameMaker. `tools/test_gmr.py [JUEGO...]`: la ficha de GameMaker en un
   Chromium sin ventana frente a `gmr_prep.py` aquí; `tools/gmr_fixture.py`: un juego sintético
@@ -119,6 +122,26 @@ consola abre despacio. Lo que hace se comprobó contra los discos de los que sal
 con libchdr (el lector que usan los emuladores): `tools/make_chd.mjs JUEGO.cue` ejecuta el código
 de la página en Node (`tools/make_chd.mjs OTRO.chd JUEGO.chd` rehace un `.chd`), y
 `tools/test_chd.py JUEGO.cue JUEGO.chd` compara.
+
+### TIC-80
+
+El core de TIC-80 lee los cartuchos tal como los escribe el `tools/tic_prep.py` del port: el Lua
+del cartucho compilado a bytecode en el formato de la consola, sus datos donde el core los lee
+de la flash, y una portada. Admite `.tic`, cartuchos `.png` y proyectos de texto; los de Fennel y
+MoonScript se pasan antes a Lua con sus propios compiladores (el `third_party/` del port). La
+página lo ejecuta sin cambios con el Pillow de Pyodide, con todos los cartuchos elegidos en una
+sola ejecución, y devuelve un `.zip` con `roms/tic80/` y `covers/tic80/`; si alguno no se puede
+crear, lo nombra con el motivo que da la herramienta.
+
+`tic_prep.py` ejecuta Lua con lupa, que Pyodide no tiene. `games/tic80/tools/lupa.py` (de
+`tools/lua/`) ocupa su lugar: las llamadas que hace la herramienta a un `LuaRuntime`
+(`execute`, `eval`, `globals()` y llamar a lo que devuelven) se guardan como sentencias de Lua y
+se ejecutan de una vez en `lua.wasm`: Lua 5.3.6, la versión que trae lupa, compilado sin cambios
+por `tools/lua/build.py` (como C++, para que los errores de Lua sean excepciones: el compilador
+de MoonScript los lanza y los captura). Los valores que entran y salen van por archivos. Cada
+`.tic` sale idéntico al que escribe `tic_prep.py` con lupa en un PC; una portada es un JPEG, y el
+Pillow de Pyodide escribe otros bytes, igual de cerca de la imagen. `tools/test_tic.py` lo
+comprueba en un Chromium sin ventana.
 
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit
 
@@ -210,7 +233,7 @@ copia de `games/`. Entonces:
 
 ```bash
 git -C /ruta/al/port pull && git -C /ruta/al/port submodule update --init
-tools/vendor.py smw /ruta/a/smw-retro-go-sd      # o zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz recompilan su .wasm, gmr su sndfile.wasm, megacd solo comprueba
+tools/vendor.py smw /ruta/a/smw-retro-go-sd      # o zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz recompilan su .wasm, gmr su sndfile.wasm, tic80 su lua.wasm, megacd solo comprueba
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 

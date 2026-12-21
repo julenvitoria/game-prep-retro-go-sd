@@ -19,6 +19,7 @@ version and commit the result.
   tools/vendor.py flashback /path/to/flashback-gnw        (builds fb_render.wasm)
   tools/vendor.py jazz /path/to/jazz-jackrabbit-gnw       (builds jj_render.wasm, with wasi-sdk 33)
   tools/vendor.py gmr /path/to/gmrunner-retro-go-sd      (builds sndfile.wasm: tools/sndfile/)
+  tools/vendor.py tic80 /path/to/tic80-retro-go-sd       (builds lua.wasm: tools/lua/)
   tools/vendor.py megacd /path/to/megacd-retro-go-sd     (copies nothing: checks what the port asks for)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
@@ -786,6 +787,97 @@ def vendor_disc(gid, port):
     return manifest
 
 
+# TIC-80 (tic80-retro-go-sd): carts (.tic, .png, or .lua / .fnl / .moon projects) made into the
+# .tic the core reads, and their covers, by the port's tools/tic_prep.py (Pillow for PNG carts
+# and covers). It runs Lua through lupa -- the cart's code compiled to bytecode, Fennel's and
+# MoonScript's compilers (the port's third_party/) -- which Pyodide lacks: the page's own
+# lupa.py (tools/lua/) stands in for it, over Lua 5.3.6 built as WebAssembly (lua.wasm).
+TIC_GAMES = {
+    "tic80": {
+        "port": "https://github.com/julenvitoria/tic80-retro-go-sd",
+        "scripts": ["tools/tic_prep.py"],
+        "data": ["third_party/fennel/fennel.lua", "third_party/moonscript/moonscript.lua",
+                 "third_party/lulpeg/lulpeg.lua"],
+        "licences": {"LICENSE.txt": "COPYING", "LICENSE-moonscript.txt": "third_party/moonscript/LICENSE",
+                     "LICENSE-lulpeg.txt": "third_party/lulpeg/LICENSE"},
+        "readme_has": ["tic_prep.py", "/roms/tic80/", "/cores/tic80.bin"],
+        "manifest": {
+            "kind": "tic",
+            "name": "TIC-80 (tic80-retro-go-sd)",
+            "packages": ["pillow"],
+            # the carts go in tools/carts; the text projects' extensions the page takes (the
+            # languages the core runs: Lua, and Fennel and MoonScript turned into it)
+            "tic": {"dir": "carts", "text": ["lua", "fnl", "moon"]},
+            "steps": [{"python": ["tic_prep.py", "{inputs}", "--out-dir", "out/roms/tic80"], "tools": ["lua.wasm"],
+                       "outs": "^out/(roms|covers)/", "zipFrom": "out/", "partial": True}],
+            "output": "{stem}-tic80.zip",
+            "sd_path": "/roms/tic80/",
+            "also": ["/cores/tic80.bin"],
+            "ui": {"button": "generateTic", "reading": "readingTic", "working": "packingTic", "copyStep": "stepUnzipTic",
+                   "romStep": "stepTic", "coreStep": "stepCoreTic", "any": "ticAny", "label": "ticLabel",
+                   "labelMany": "ticLabelMany"},
+        },
+    },
+}
+
+
+def vendor_tic(gid, port):
+    import hashlib
+    import re
+    g = TIC_GAMES[gid]
+    readme = open(os.path.join(port, "README.md")).read()
+    if any(not os.path.exists(os.path.join(port, f)) for f in g["scripts"] + g["data"]) or any(x not in readme for x in g["readme_has"]):
+        sys.exit(f"{gid}: the port's preparation step changed (README / {', '.join(g['scripts'] + g['data'])}): check it")
+    prep = open(os.path.join(port, "tools", "tic_prep.py")).read()
+    local = {os.path.splitext(n)[0] for n in os.listdir(os.path.join(port, "tools")) if n.endswith(".py")}
+    used = set(re.findall(r"^\s*(?:from|import)\s+(\w+)", prep, re.M)) & local
+    if used:
+        sys.exit(f"{gid}: tic_prep.py now imports {', '.join(sorted(used))}: add it to TIC_GAMES' scripts")
+    for f in g["data"]:
+        if os.path.basename(f) not in prep:
+            sys.exit(f"{gid}: tic_prep.py no longer reads {f}: check TIC_GAMES' data")
+    dst = os.path.join(ROOT, "games", gid)
+    wasm = os.path.join(dst, "tools", "lua.wasm")
+    keep = open(wasm, "rb").read() if os.environ.get("VENDOR_NO_WASM") and os.path.exists(wasm) else None
+    lua_lic = os.path.join(dst, "LICENSE-lua.txt")
+    keep_lic = open(lua_lic, "rb").read() if keep is not None and os.path.exists(lua_lic) else None
+    shutil.rmtree(dst, ignore_errors=True)
+    for f in g["scripts"] + g["data"]:
+        os.makedirs(os.path.join(dst, os.path.dirname(f)), exist_ok=True)
+        shutil.copy2(os.path.join(port, f), os.path.join(dst, f))
+    shutil.copy2(os.path.join(HERE, "lua", "lupa.py"), os.path.join(dst, "tools", "lupa.py"))
+    if keep is not None:
+        open(wasm, "wb").write(keep)
+    else:
+        subprocess.check_call([sys.executable, os.path.join(HERE, "lua", "build.py"), wasm])
+    for to, frm in g["licences"].items():
+        shutil.copy2(os.path.join(port, frm), os.path.join(dst, to))
+    # Lua's licence: the notice at the end of lua.h (the sources lua.wasm was built from)
+    if keep_lic is not None:
+        open(lua_lic, "wb").write(keep_lic)
+    else:
+        h = open(os.path.join(ROOT, "build", "lua", "src", "lua.h")).read()
+        open(lua_lic, "w").write(h[h.rindex("/****"):])
+    hh = hashlib.sha256()
+    for f in ("build.py", "main.c", "stub.c"):
+        hh.update(open(os.path.join(HERE, "lua", f), "rb").read())
+    commit = git(port, "rev-parse", "HEAD")
+    m = g["manifest"]
+    manifest = {
+        "id": gid, "kind": m["kind"], "name": m["name"], "port": g["port"],
+        "port_commit": commit, "core_repo": g["port"], "core_commit": commit, "sha1": {},
+        "cwd": "tools",
+        "dirs": ["tools", f"tools/{m['tic']['dir']}", "tools/out/roms/tic80"] + sorted({os.path.dirname(f) for f in g["data"]}),
+        "files": g["scripts"] + ["tools/lupa.py"] + g["data"],
+        "lua_sources_sha256": hh.hexdigest(),
+        **{k: v for k, v in m.items() if k not in ("kind", "name")},
+    }
+    with open(os.path.join(dst, "game.json"), "w") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    return manifest
+
+
 def add_to_index(gid):
     index = os.path.join(ROOT, "games", "index.json")
     ids = json.load(open(index)) if os.path.exists(index) else []
@@ -797,13 +889,18 @@ def add_to_index(gid):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in {**GAMES, **WAD_GAMES, **FILE_GAMES, **GM_GAMES, **DISC_GAMES}:
+    if len(sys.argv) != 3 or sys.argv[1] not in {**GAMES, **WAD_GAMES, **FILE_GAMES, **GM_GAMES, **DISC_GAMES, **TIC_GAMES}:
         sys.exit(__doc__)
     gid, port = sys.argv[1], os.path.abspath(sys.argv[2])
     if gid in DISC_GAMES:
         m = vendor_disc(gid, port)
         add_to_index(gid)
         print(f"{gid}: {m['port']} @ {m['port_commit'][:10]} still takes the .chd js/chd.js makes")
+        return
+    if gid in TIC_GAMES:
+        m = vendor_tic(gid, port)
+        add_to_index(gid)
+        print(f"{gid}: {', '.join(os.path.basename(f) for f in m['files'])} + lua.wasm from {m['port']} @ {m['port_commit'][:10]}")
         return
     if gid in GM_GAMES:
         m = vendor_gm(gid, port)

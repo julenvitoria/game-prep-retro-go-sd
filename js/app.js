@@ -58,7 +58,7 @@ function classifyWad(g, buf, h) {
   return { error: "notDoom" };
 }
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
-const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm || g.disc);
+const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm || g.disc || g.tic);
 const hasMagic = (g, buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, g.magic.length))) === g.magic;
 const magicOf = (buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, 4)));
 const ui = (g, k, fallback) => (g && g.ui && g.ui[k]) || fallback;
@@ -178,6 +178,40 @@ async function pickGm(g, loose) {
 
 // A Mega-CD disc among the chosen files (js/disc.js): its .cue with the files it names. Looked for
 // first, as its files are too big to be read whole, which is how the other games are told.
+// TIC-80 carts (tic80-retro-go-sd's tic_prep.py): a .tic, a .png cart (its "caRt" chunk),
+// or a text project (.lua, .fnl, .moon), loose or in a .zip (taken out); several at once.
+// -> a `current`, or null if none is one
+function pngCart(buf) {
+  const b = new Uint8Array(buf);
+  if (b.length < 16 || b[0] !== 0x89 || b[1] !== 0x50 || b[2] !== 0x4e || b[3] !== 0x47) return false;
+  const v = new DataView(buf);
+  for (let p = 8; p + 8 <= b.length;) {
+    const n = v.getUint32(p), kind = String.fromCharCode(...b.subarray(p + 4, p + 8));
+    if (kind === "caRt") return true;
+    if (kind === "IEND") return false;
+    p += 12 + n;
+  }
+  return false;
+}
+async function pickTic(g, loose) {
+  const text = new RegExp(`\\.(${g.tic.text.join("|")})$`, "i");
+  const isCart = (n, rom) => text.test(n) || /\.tic$/i.test(n) || (/\.png$/i.test(n) && pngCart(rom));
+  const ab = (d) => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
+  const carts = [], used = [];
+  for (const it of loose) {
+    if (isCart(it.name, it.rom)) { carts.push({ name: it.name, rom: it.rom }); used.push(it); continue; }
+    if (!isZipName(it.name)) continue;
+    const inside = await unzip(it.rom, (n) => /\.(tic|png|lua|fnl|moon)$/i.test(n) && !n.startsWith("__MACOSX/")).catch(() => []);
+    const mine = inside.filter((e) => isCart(e.name, ab(e.data)));
+    if (mine.length) { carts.push(...mine.map((e) => ({ name: e.name.split("/").pop(), rom: ab(e.data) }))); used.push(it); }
+  }
+  if (!carts.length) return null;
+  const stem = carts.length === 1 ? stemOf(carts[0].name) : "carts";
+  return { game: g, parts: carts, name: carts[0].name, stem,
+           label: carts.length === 1 ? t(ui(g, "label"), carts[0].name) : t(ui(g, "labelMany"), carts.length),
+           shown: carts.map((c) => c.name).join(", "), items: loose, bases: [], langs: [], ignored: loose.filter((x) => !used.includes(x)) };
+}
+
 async function pickDisc(g, files) {
   const d = await findDisc(files).catch(() => null);
   if (!d) return null;
@@ -347,6 +381,14 @@ async function tell(files) {
   if (folderError) {
     current = { error: folderError, items: loose, bases: [], langs: [], ignored: [] };
     showPicked();
+    return;
+  }
+  const tic = games.find((x) => x.tic);
+  const ticPick = tic && await pickTic(tic, loose);
+  if (ticPick) {
+    current = ticPick;
+    showPicked();
+    preload(current.game);
     return;
   }
   const items = await Promise.all(loose.map(async (it) => ({ ...it, sha1: await sha1(stripHeader(it.rom)) })));
@@ -615,6 +657,10 @@ function showDone(d) {
   if (d.langs) steps.push(t("stepLang"));
   if (!d.fromChd) steps.push(t(ui(g, "romStep", "stepRom"), stem));     // (a .chd made again: its saves already have its name)
   $("steps").innerHTML = steps.map((s) => `<li>${s}</li>`).join("");
+  // (some of what was chosen could not be made: which, and why, as the tool said)
+  const note = $("doneNote");
+  note.hidden = !d.note;
+  note.textContent = d.note ? t("someFailed", d.note.replace(/(^|\n)[^\n:]*\//g, "$1")) : "";
   $("done").hidden = false;
   $("goBtn").hidden = true;                       // (done: the download is the next step)
 }
@@ -643,7 +689,7 @@ async function generate() {
     else if (m.type === "done") {
       finish();
       const url = URL.createObjectURL(new Blob([m.data], { type: "application/octet-stream" }));
-      showDone({ game, name: m.name, url, langs: langs.length });
+      showDone({ game, name: m.name, url, langs: langs.length, note: m.note });
     } else if (m.type === "error") {
       finish();
       addLog("\n" + m.detail);

@@ -22,6 +22,11 @@ gmrunner's (GPL-2.0, `games/gmr/LICENSE.txt`). `games/gmr/tools/sndfile.wasm` is
 with [libvorbis](https://github.com/xiph/vorbis) and [libogg](https://github.com/xiph/ogg)
 (BSD-3-Clause, `games/gmr/LICENSE-vorbis.txt`, `LICENSE-ogg.txt`), unmodified, built by
 `tools/sndfile/build.py` from their release tags; it can be rebuilt, or replaced, from those.
+`tic_prep.py` and the Fennel, MoonScript and LuLPeg files beside it come from tic80-retro-go-sd
+(GPL-2.0, `games/tic80/LICENSE.txt`; Fennel MIT, in its file; MoonScript and LuLPeg MIT,
+`games/tic80/LICENSE-moonscript.txt`, `LICENSE-lulpeg.txt`). `games/tic80/tools/lua.wasm` is
+[Lua](https://www.lua.org) 5.3.6 (MIT, `games/tic80/LICENSE-lua.txt`), unmodified, built by
+`tools/lua/build.py` from its tag.
 The SNES extractors are by [snesrev](https://github.com/snesrev) and contributors, adapted by
 [sylverb](https://github.com/sylverb) for the Game & Watch, under the MIT licence (each
 `games/<id>/LICENSE.txt`). EarthBound's converter comes from Brian Pugh's port (MIT, `games/earthbound/LICENSE.txt`). `games/doom/whd_gen.wasm` is built from

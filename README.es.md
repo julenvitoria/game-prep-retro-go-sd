@@ -25,6 +25,7 @@ incluye ningún dato de los juegos.
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | los archivos del juego DOS (completo, shareware o Holiday Hare; a la vez, o en un `.zip`) | `/homebrews/Jazz.jj` |
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
 | Juegos de GameMaker Studio 1.x | [gmrunner-retro-go-sd](https://github.com/julenvitoria/gmrunner-retro-go-sd) | el juego tal como viene (`.zip`, `.apk` de Android, `.exe` de Windows), o su `data.win` con los archivos de su lado | `/roms/gmr/<nombre>.gmr` + `<nombre>.keys` |
+| Cartuchos de TIC-80 | [tic80-retro-go-sd](https://github.com/julenvitoria/tic80-retro-go-sd) | `.tic`, cartuchos `.png` o proyectos `.lua` / `.fnl` / `.moon`, uno o varios, o en un `.zip` | `/roms/tic80/<nombre>.tic` + `/covers/tic80/<nombre>.img` |
 | Discos de Mega-CD / Sega CD | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | el `.cue` del disco junto con todos sus archivos (`.bin`, `.iso`, `.wav` o `.mp3`), o un `.zip` o `.7z` con ellos, o un `.chd` | `/roms/megacd/<nombre>.chd` |
 
 ## Cómo usarla
@@ -65,6 +66,10 @@ dividido, las dos mitades de la 1541 unidas). No se convierte ni se sube nada.
   junto a `AnotherWorld.bin`.
 - **Tomb Raider:** sale un `.zip` con una carpeta `openlara/` de niveles. Las cinemáticas,
   `TITLE.SCR` y `TRACKS.AD4` no se crean aquí (mira el README del port).
+- **TIC-80:** el `tic_prep.py` del port convierte cada cartucho en el `.tic` que lee el core (su
+  Lua compilado; los de Fennel y MoonScript, pasados antes a Lua) y escribe su portada, en un
+  `.zip` para descomprimir en la raíz de la tarjeta. Varios cartuchos a la vez; si alguno no se
+  puede crear, la página lo nombra y los demás salen igual.
 - **GameMaker Studio 1.x:** el `gmr_prep.py` del port crea el pack `.gmr` y un archivo `.keys`
   (los botones de la consola, texto que puedes editar), en un `.zip` para descomprimir en la
   raíz de la tarjeta. El juego tal como viene, o su carpeta arrastrada a la página (con sus

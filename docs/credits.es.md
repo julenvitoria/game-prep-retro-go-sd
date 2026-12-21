@@ -24,6 +24,11 @@ de gmrunner (GPL-2.0, `games/gmr/LICENSE.txt`). `games/gmr/tools/sndfile.wasm` e
 con [libvorbis](https://github.com/xiph/vorbis) y [libogg](https://github.com/xiph/ogg)
 (BSD-3-Clause, `games/gmr/LICENSE-vorbis.txt`, `LICENSE-ogg.txt`), sin modificar, compilados por
 `tools/sndfile/build.py` desde sus tags de release; se pueden recompilar o sustituir a partir de ellos.
+`tic_prep.py` y los archivos de Fennel, MoonScript y LuLPeg de su lado vienen de tic80-retro-go-sd
+(GPL-2.0, `games/tic80/LICENSE.txt`; Fennel MIT, en su archivo; MoonScript y LuLPeg MIT,
+`games/tic80/LICENSE-moonscript.txt`, `LICENSE-lulpeg.txt`). `games/tic80/tools/lua.wasm` es
+[Lua](https://www.lua.org) 5.3.6 (MIT, `games/tic80/LICENSE-lua.txt`), sin modificar, compilado por
+`tools/lua/build.py` desde su tag.
 
 Los extractores de SNES son de [snesrev](https://github.com/snesrev) y colaboradores,
 adaptados por [sylverb](https://github.com/sylverb) para la Game & Watch, con licencia MIT

@@ -1,0 +1,70 @@
+{
+  "id": "tic80",
+  "kind": "tic",
+  "name": "TIC-80 (tic80-retro-go-sd)",
+  "port": "https://github.com/julenvitoria/tic80-retro-go-sd",
+  "port_commit": "a71c07c1e5d92041b9d6edf929ce7a2d4bdcdd4d",
+  "core_repo": "https://github.com/julenvitoria/tic80-retro-go-sd",
+  "core_commit": "a71c07c1e5d92041b9d6edf929ce7a2d4bdcdd4d",
+  "sha1": {},
+  "cwd": "tools",
+  "dirs": [
+    "tools",
+    "tools/carts",
+    "tools/out/roms/tic80",
+    "third_party/fennel",
+    "third_party/lulpeg",
+    "third_party/moonscript"
+  ],
+  "files": [
+    "tools/tic_prep.py",
+    "tools/lupa.py",
+    "third_party/fennel/fennel.lua",
+    "third_party/moonscript/moonscript.lua",
+    "third_party/lulpeg/lulpeg.lua"
+  ],
+  "lua_sources_sha256": "9d5bb41fd1b36cadc348dd6e062baa3222c98fc6dc00c4dba3396bf614c7305c",
+  "packages": [
+    "pillow"
+  ],
+  "tic": {
+    "dir": "carts",
+    "text": [
+      "lua",
+      "fnl",
+      "moon"
+    ]
+  },
+  "steps": [
+    {
+      "python": [
+        "tic_prep.py",
+        "{inputs}",
+        "--out-dir",
+        "out/roms/tic80"
+      ],
+      "tools": [
+        "lua.wasm"
+      ],
+      "outs": "^out/(roms|covers)/",
+      "zipFrom": "out/",
+      "partial": true
+    }
+  ],
+  "output": "{stem}-tic80.zip",
+  "sd_path": "/roms/tic80/",
+  "also": [
+    "/cores/tic80.bin"
+  ],
+  "ui": {
+    "button": "generateTic",
+    "reading": "readingTic",
+    "working": "packingTic",
+    "copyStep": "stepUnzipTic",
+    "romStep": "stepTic",
+    "coreStep": "stepCoreTic",
+    "any": "ticAny",
+    "label": "ticLabel",
+    "labelMany": "ticLabelMany"
+  }
+}

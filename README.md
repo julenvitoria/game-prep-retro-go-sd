@@ -24,6 +24,7 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | Jazz Jackrabbit | [jazz-jackrabbit-gnw](https://github.com/landsat77/jazz-jackrabbit-gnw) | the DOS game's files (full game, shareware or Holiday Hare; together, or a `.zip`) | `/homebrews/Jazz.jj` |
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
 | GameMaker Studio 1.x games | [gmrunner-retro-go-sd](https://github.com/julenvitoria/gmrunner-retro-go-sd) | the game as it comes (`.zip`, Android `.apk`, Windows `.exe`), or its `data.win` with the files beside it | `/roms/gmr/<name>.gmr` + `<name>.keys` |
+| TIC-80 carts | [tic80-retro-go-sd](https://github.com/julenvitoria/tic80-retro-go-sd) | `.tic`, `.png` carts or `.lua` / `.fnl` / `.moon` projects, one or many, or in a `.zip` | `/roms/tic80/<name>.tic` + `/covers/tic80/<name>.img` |
 | Mega-CD / Sega CD discs | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | the disc's `.cue` together with all its files (`.bin`, `.iso`, `.wav` or `.mp3`), or a `.zip` or `.7z` of them, or a `.chd` | `/roms/megacd/<name>.chd` |
 
 ## How to use it
@@ -63,6 +64,10 @@ joined). Nothing is converted and nothing is uploaded.
   next to `AnotherWorld.bin`.
 - **Tomb Raider:** you get a `.zip` with an `openlara/` folder of levels. Cutscenes,
   `TITLE.SCR` and `TRACKS.AD4` are not made here (see the port's README).
+- **TIC-80:** the port's `tic_prep.py` turns each cart into the `.tic` the core reads (its Lua
+  compiled; Fennel and MoonScript turned into Lua first) and writes its cover, in a `.zip` to
+  unzip at the root of the card. Several carts at once; one that cannot be made is named on the
+  page and the rest still come out.
 - **GameMaker Studio 1.x:** the port's `gmr_prep.py` makes the `.gmr` pack and a `.keys` file
   (the console's buttons, plain text you can edit), in a `.zip` to unzip at the root of the
   card. The game as it comes, or its folder dragged onto the page (subfolders and all: many

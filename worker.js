@@ -29,6 +29,7 @@ importScripts("wasi.js", "zipw.js", "processor.js");
 
 let ready = null;           // the Python being started (a promise), shared by preload and run
 let lastErr = "";           // the last line a tool wrote to stderr (gmr_prep.py says why there)
+let errLines = [];          // every line it wrote there, this step (tic_prep.py: one per cart it could not make)
 let running = false;        // status messages only while a run is on
 let runs = 0;
 
@@ -59,7 +60,7 @@ async function boot() {
   }
   const log = (text) => say({ type: "log", text });
   py.setStdout({ batched: log });
-  py.setStderr({ batched: (text) => { lastErr = text; log(text); } });
+  py.setStderr({ batched: (text) => { lastErr = text; errLines.push(text); log(text); } });
   py.FS.mkdirTree("/lib");
   py.FS.writeFile("/lib/runner.py", await fetchBytes("runner.py"));
   py.registerJsModule("gwx_wasi", { run: (path, args) => runTool(py, path, JSON.parse(args)) });
@@ -162,6 +163,9 @@ function collectOuts(py, work, step) {
   made.sort();
   if (!made.length) return null;
   const stem = made[0].split("/").pop().replace(/\.[^.]*$/, "");
+  if (step.zipFrom) {           // (their paths kept, from zipFrom on: roms/tic80/x.tic, covers/tic80/x.img)
+    return { stem, data: makeZip(made.map((r) => ({ name: r.slice(step.zipFrom.length), data: py.FS.readFile(`${work}/${r}`) }))) };
+  }
   if (!step.zipDir) return { stem, data: py.FS.readFile(`${work}/${made[0]}`) };
   return { stem, data: makeZip(made.map((r) => ({ name: `${step.zipDir}/${r.split("/").pop()}`, data: py.FS.readFile(`${work}/${r}`) }))) };
 }
@@ -175,31 +179,50 @@ async function runSteps(py, m, base, rom, stem, parts, args) {
   await Promise.all(m.files.map(async (f) => py.FS.writeFile(`${root}/${f}`, await fetchBytes(base + f))));
   const work = `${root}/${m.cwd}`;
   const dir = (m.folder || m.zip || {}).dir;       // (a zip game: its .zip, as it is, in there)
-  let input = null;
+  let input = null, inputs = [];
   if (m.gm) input = gmInput(py, m, work, stem, parts);
+  else if (m.tic) {            // (TIC-80: the carts, each a file, all in one run)
+    const used = new Set();
+    for (const p of parts) {
+      let n = p.name.split("/").pop();
+      while (used.has(n.toLowerCase())) n = "_" + n;
+      used.add(n.toLowerCase());
+      py.FS.writeFile(`${work}/${m.tic.dir}/${n}`, new Uint8Array(p.data));
+      inputs.push(`${m.tic.dir}/${n}`);
+    }
+  }
   else if (dir) for (const p of parts) py.FS.writeFile(`${work}/${dir}/${p.name}`, new Uint8Array(p.data));
   else py.FS.writeFile(`${work}/${m.input}`, new Uint8Array(rom));
   status("extracting");
-  let out = null, outName = null;
+  let out = null, outName = null, note = null;
   for (const step of m.steps) {
     if (step.python) {
       for (const t of step.tools || []) tools[t] = await wasmModule(`${base}${m.cwd ? m.cwd + "/" : ""}${t}`);
       py.globals.set("_root", root);
       py.globals.set("_manifest", JSON.stringify(m));
-      py.globals.set("_argv", JSON.stringify([...step.python.map((a) => a.replace("{input}", input)), ...args]));
+      py.globals.set("_argv", JSON.stringify([...step.python.flatMap((a) => (a === "{inputs}" ? inputs : [a.replace("{input}", input)])), ...args]));
       lastErr = "";
+      errLines = [];
       try {
         py.runPython("import json, runner\nrunner.run(_root, json.loads(_manifest), json.loads(_argv), output=False)");
       } catch (err) {
         // (gmr_prep.py stops with its reason on stderr, "gmr_prep: ...": that, not the traceback)
         const why = /^gmr_prep: (.*)/.exec(lastErr.trim());
         if (why) { const e = new Error(why[1]); e.detail = String(err && err.message || err); throw e; }
-        throw err;
+        // (a step that makes several files and goes on past one it cannot make, tic_prep.py:
+        // what it made, with its lines about the others; none made, its reason)
+        const r = step.partial && step.outs && collectOuts(py, work, step);
+        const lines = errLines.join("\n").split("\n").map((l) => l.trim().replace(/^[^:\s]*\//, "")).filter((l) => l && !/^\s*!/.test(l) && !/Traceback|^\s*File |RuntimeError|^\s+/.test(l));
+        if (!r) {
+          if (step.partial && lines.length) { const e = new Error(lines.join("\n")); e.detail = String(err && err.message || err); throw e; }
+          throw err;
+        }
+        note = lines.join("\n");
       }
       if (step.out) out = py.FS.readFile(`${work}/${step.out}`);
       if (step.outs) {
         const r = collectOuts(py, work, step);
-        if (r) { out = r.data; outName = m.output.replace("{stem}", r.stem); }
+        if (r) { out = r.data; outName = m.output.replace("{stem}", m.tic ? stem : r.stem); }
       }
     } else if (step.wasm) {
       // its files: those the step names, from the work folder
@@ -221,7 +244,7 @@ async function runSteps(py, m, base, rom, stem, parts, args) {
     }
   }
   if (!out) throw new Error("no output");
-  return { name: outName || m.output.replace("{stem}", stem), data: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
+  return { name: outName || m.output.replace("{stem}", stem), note, data: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
 }
 
 // A game whose steps are all WebAssembly (Tomb Raider): no Python, files in memory. Its tool
@@ -313,8 +336,8 @@ onmessage = async (e) => {
   if (m.type !== "run") return;
   running = true;
   try {
-    const { name, data } = await run(m.gid, m.rom, m.langs || [], m.stem || "out", m.parts || [], m.args || []);
-    say({ type: "done", name, data }, [data]);
+    const { name, data, note } = await run(m.gid, m.rom, m.langs || [], m.stem || "out", m.parts || [], m.args || []);
+    say({ type: "done", name, data, note }, [data]);
   } catch (err) {
     const detail = (err && err.detail) || String((err && err.message) || err);
     // (a Python error: its traceback, whose last line says what went wrong)
