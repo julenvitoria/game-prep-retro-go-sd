@@ -59,7 +59,8 @@ def main():
         print(f"  + {hit[0]}: {hit[1]}")
         langs.setdefault(hit[0], rom)
 
-    tmp = tempfile.mkdtemp(prefix="gwx-", dir=os.path.join(ROOT, "build") if os.path.isdir(os.path.join(ROOT, "build")) else None)
+    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)      # (never the system's /tmp)
+    tmp = tempfile.mkdtemp(prefix="gwx-", dir=os.path.join(ROOT, "build"))
     if not args.keep_temp:
         atexit.register(shutil.rmtree, tmp, True)
     for d in m["dirs"]:

@@ -34,13 +34,19 @@ def same_tree(a, b):
 
 
 def main():
-    tmp = tempfile.mkdtemp()
+    # (in build/, never the system's /tmp; left out of the repo's copy below)
+    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="check-", dir=os.path.join(ROOT, "build"))
     changed = []
     try:
         copy = os.path.join(tmp, "repo")
-        shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "pyodide", "__pycache__"))
+        shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "pyodide", "__pycache__", "build"))
         for gid in json.load(open(os.path.join(ROOT, "games", "index.json"))):
             old = json.load(open(os.path.join(ROOT, "games", gid, "game.json")))
+            if old.get("kind") == "processor":
+                # (EarthBound: its own workflow rebuilds it from each new release of the port)
+                print(f"{gid}: kept current by .github/workflows/{gid}.yml")
+                continue
             port = os.path.join(tmp, gid)
             run("git", "clone", "-q", "--depth", "1", old["port"], port)
             run("git", "submodule", "update", "-q", "--init", "--depth", "1", cwd=port)

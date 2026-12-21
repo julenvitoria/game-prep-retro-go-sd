@@ -64,7 +64,9 @@ def main():
         cc, cxx = os.path.join(bin_dir, "clang"), os.path.join(bin_dir, "clang++")
     else:
         t, cc, cxx = toolchain(), "clang", "clang++"
-    with tempfile.TemporaryDirectory() as tmp:
+    # (the objects in build/, never the system's /tmp: deleted at the end, as there)
+    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="c_tool-", dir=os.path.join(ROOT, "build")) as tmp:
         objs = []
         for g in spec["groups"]:
             for src in g["sources"]:

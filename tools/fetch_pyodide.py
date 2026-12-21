@@ -26,14 +26,16 @@ URL = "https://github.com/pyodide/pyodide/releases/download/{v}/{f}"
 def packages():
     names = set()
     for gid in json.load(open(os.path.join(ROOT, "games", "index.json"))):
-        names |= set(json.load(open(os.path.join(ROOT, "games", gid, "game.json")))["packages"])
+        names |= set(json.load(open(os.path.join(ROOT, "games", gid, "game.json"))).get("packages", []))   # (a disc game has none)
     return sorted(names)
 
 
 def main():
     worker = open(os.path.join(ROOT, "worker.js")).read()
     v = sys.argv[1] if len(sys.argv) > 1 else re.search(r'PYODIDE_VERSION = "([^"]+)"', worker).group(1)
-    tmp = tempfile.mkdtemp()
+    # (the download, 300 MB, in build/: never the system's /tmp)
+    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="pyodide-", dir=os.path.join(ROOT, "build"))
     try:
         core = os.path.join(tmp, "core.tar.bz2")
         subprocess.check_call(["curl", "-fsSL", "-o", core, URL.format(v=v, f=f"pyodide-core-{v}.tar.bz2")])
