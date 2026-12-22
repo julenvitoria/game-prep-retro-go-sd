@@ -188,7 +188,7 @@ export default {
   "generateMcd": "Die .chd erstellen",
   "readingMcd": "Disc wird gelesen…",
   "packingMcd": "Disc wird komprimiert… {0} %",
-  "stepCoreMcd": "Du brauchst außerdem den Mega-CD-Core, {0}, ab Version 0.3.0, aus dem <a href=\"{1}\">Release der Portierung</a>, und ein Mega-CD-BIOS in <code>/bios/megacd/</code>.",
+  "stepCoreMcd": "Du brauchst außerdem den Mega-CD-Core, {0}, ab Version 0.3.0, aus dem <a href=\"{1}\">Release der Portierung</a>, und ein Mega-CD-BIOS in <code>/bios/megacd/</code> (<a href=\"#mcdbios\">hier prüfen</a>).",
   "stepMcd": "Die .cue und ihre Dateien werden auf der Karte nicht gebraucht. Spielstände richten sich nach dem Dateinamen: Um die der .cue zu behalten, benenne <code>/data/megacd/{0}.cue.sram</code> in <code>{0}.chd.sram</code> um.",
   "mcdVia": "Für {0}, ab Version 0.3.0",
   "mcdAny": "eine Mega-CD-Disc (ihre .cue mit allen Dateien, oder eine .chd)",

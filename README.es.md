@@ -46,6 +46,13 @@ comprueba las tuyas: dice qué ROM es cada archivo, si el núcleo puede usarlo y
 lleva en la tarjeta, y te las ofrece para guardar con ese nombre (el chip combinado del C64C
 dividido, las dos mitades de la 1541 unidas). No se convierte ni se sube nada.
 
+**BIOS de Mega-CD.** El [núcleo de Mega-CD](https://github.com/julenvitoria/megacd-retro-go-sd)
+necesita una BIOS por región en `/bios/megacd`. La sección *BIOS de Mega-CD* comprueba las tuyas,
+sueltas o en un `.zip` o `.7z`: dice cuál es cada archivo por lo que lleva dentro, no por su nombre
+(los nombres están mal a menudo), si funciona y cuál de `bios_CD_U.bin`, `bios_CD_E.bin` y
+`bios_CD_J.bin` tiene que ser, y te ofrece la mejor de cada región para guardar con ese nombre. No
+se incluye ninguna BIOS.
+
 ## Notas por juego
 
 - **EarthBound:** lo genera el conversor del propio port, así que el `.dat` va con la última

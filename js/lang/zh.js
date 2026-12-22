@@ -188,7 +188,7 @@ export default {
   "generateMcd": "生成 .chd",
   "readingMcd": "正在读取光盘…",
   "packingMcd": "正在压缩光盘… {0}%",
-  "stepCoreMcd": "还需要 Mega-CD 核心 {0}（0.3.0 或更高版本，来自<a href=\"{1}\">移植版的发布页</a>），以及 <code>/bios/megacd/</code> 中的 Mega-CD BIOS。",
+  "stepCoreMcd": "还需要 Mega-CD 核心 {0}（0.3.0 或更高版本，来自<a href=\"{1}\">移植版的发布页</a>），以及 <code>/bios/megacd/</code> 中的 Mega-CD BIOS（<a href=\"#mcdbios\">在此检查</a>）。",
   "stepMcd": "卡上不需要 .cue 及其文件。存档按文件名保存：若要保留使用 .cue 时的存档，请把 <code>/data/megacd/{0}.cue.sram</code> 改名为 <code>{0}.chd.sram</code>。",
   "mcdVia": "适用于 {0}（0.3.0 或更高版本）",
   "mcdAny": "Mega-CD 光盘（.cue 及其全部文件，或 .chd）",

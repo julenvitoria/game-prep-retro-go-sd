@@ -188,7 +188,7 @@ export default {
   "generateMcd": ".chd 만들기",
   "readingMcd": "디스크 읽는 중…",
   "packingMcd": "디스크 압축 중… {0}%",
-  "stepCoreMcd": "Mega-CD 코어 {0}(버전 0.3.0 이상, <a href=\"{1}\">포팅 릴리스</a>에서)와 <code>/bios/megacd/</code>의 Mega-CD BIOS도 필요합니다.",
+  "stepCoreMcd": "Mega-CD 코어 {0}(버전 0.3.0 이상, <a href=\"{1}\">포팅 릴리스</a>에서)와 <code>/bios/megacd/</code>의 Mega-CD BIOS(<a href=\"#mcdbios\">여기서 확인</a>)도 필요합니다.",
   "stepMcd": ".cue와 그 파일들은 카드에 필요 없습니다. 세이브는 파일 이름을 따릅니다. .cue로 쓰던 세이브를 유지하려면 <code>/data/megacd/{0}.cue.sram</code>의 이름을 <code>{0}.chd.sram</code>(으)로 바꾸세요.",
   "mcdVia": "{0}용(버전 0.3.0 이상)",
   "mcdAny": "Mega-CD 디스크(.cue와 그 파일 전부, 또는 .chd)",

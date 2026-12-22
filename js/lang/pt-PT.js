@@ -188,7 +188,7 @@ export default {
   "generateMcd": "Criar o .chd",
   "readingMcd": "A ler o disco…",
   "packingMcd": "A comprimir o disco… {0}%",
-  "stepCoreMcd": "Também precisas do core de Mega-CD, {0}, versão 0.3.0 ou posterior, da <a href=\"{1}\">release do port</a>, e de uma BIOS de Mega-CD em <code>/bios/megacd/</code>.",
+  "stepCoreMcd": "Também precisas do core de Mega-CD, {0}, versão 0.3.0 ou posterior, da <a href=\"{1}\">release do port</a>, e de uma BIOS de Mega-CD em <code>/bios/megacd/</code> (<a href=\"#mcdbios\">verifica aqui a tua</a>).",
   "stepMcd": "O .cue e os seus ficheiros não são precisos no cartão. Os jogos gravados vão pelo nome do ficheiro: para manter os que tinhas com o .cue, muda o nome de <code>/data/megacd/{0}.cue.sram</code> para <code>{0}.chd.sram</code>.",
   "mcdVia": "Para {0}, versão 0.3.0 ou posterior",
   "mcdAny": "um disco de Mega-CD (o seu .cue com todos os ficheiros, ou um .chd)",

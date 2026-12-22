@@ -188,7 +188,7 @@ export default {
   "generateMcd": ".chd を作成",
   "readingMcd": "ディスクを読み込み中…",
   "packingMcd": "ディスクを圧縮中… {0}%",
-  "stepCoreMcd": "Mega-CD コア {0}（バージョン 0.3.0 以降、<a href=\"{1}\">移植版のリリース</a>から）と、<code>/bios/megacd/</code> の Mega-CD の BIOS も必要です。",
+  "stepCoreMcd": "Mega-CD コア {0}（バージョン 0.3.0 以降、<a href=\"{1}\">移植版のリリース</a>から）と、<code>/bios/megacd/</code> の Mega-CD の BIOS（<a href=\"#mcdbios\">ここで確認</a>）も必要です。",
   "stepMcd": ".cue とそのファイルはカードに不要です。セーブデータはファイル名ごとに保存されます。.cue で使っていたものを残すには、<code>/data/megacd/{0}.cue.sram</code> の名前を <code>{0}.chd.sram</code> に変えてください。",
   "mcdVia": "{0} 用（バージョン 0.3.0 以降）",
   "mcdAny": "Mega-CD のディスク（.cue とそのすべてのファイル、または .chd）",

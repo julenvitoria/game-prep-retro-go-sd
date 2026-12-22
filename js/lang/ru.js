@@ -188,7 +188,7 @@ export default {
   "generateMcd": "Создать .chd",
   "readingMcd": "Чтение диска…",
   "packingMcd": "Сжатие диска… {0}%",
-  "stepCoreMcd": "Также нужно ядро Mega-CD, {0}, версии 0.3.0 или новее, из <a href=\"{1}\">релиза порта</a>, и BIOS Mega-CD в <code>/bios/megacd/</code>.",
+  "stepCoreMcd": "Также нужно ядро Mega-CD, {0}, версии 0.3.0 или новее, из <a href=\"{1}\">релиза порта</a>, и BIOS Mega-CD в <code>/bios/megacd/</code> (<a href=\"#mcdbios\">проверить здесь</a>).",
   "stepMcd": "Сам .cue и его файлы на карте не нужны. Сохранения привязаны к имени файла: чтобы оставить те, что были с .cue, переименуйте <code>/data/megacd/{0}.cue.sram</code> в <code>{0}.chd.sram</code>.",
   "mcdVia": "Для {0}, версии 0.3.0 или новее",
   "mcdAny": "диск Mega-CD (его .cue со всеми файлами или .chd)",

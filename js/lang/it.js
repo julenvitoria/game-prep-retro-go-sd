@@ -188,7 +188,7 @@ export default {
   "generateMcd": "Crea il .chd",
   "readingMcd": "Lettura del disco…",
   "packingMcd": "Compressione del disco… {0}%",
-  "stepCoreMcd": "Serve anche il core Mega-CD, {0}, versione 0.3.0 o successiva, dalla <a href=\"{1}\">release del port</a>, e un BIOS Mega-CD in <code>/bios/megacd/</code>.",
+  "stepCoreMcd": "Serve anche il core Mega-CD, {0}, versione 0.3.0 o successiva, dalla <a href=\"{1}\">release del port</a>, e un BIOS Mega-CD in <code>/bios/megacd/</code> (<a href=\"#mcdbios\">controlla qui il tuo</a>).",
   "stepMcd": "Il .cue e i suoi file non servono sulla scheda. I salvataggi seguono il nome del file: per tenere quelli che avevi con il .cue, rinomina <code>/data/megacd/{0}.cue.sram</code> in <code>{0}.chd.sram</code>.",
   "mcdVia": "Per {0}, versione 0.3.0 o successiva",
   "mcdAny": "un disco Mega-CD (il suo .cue con tutti i suoi file, o un .chd)",

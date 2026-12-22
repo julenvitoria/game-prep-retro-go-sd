@@ -188,7 +188,7 @@ export default {
   "generateMcd": "產生 .chd",
   "readingMcd": "正在讀取光碟…",
   "packingMcd": "正在壓縮光碟… {0}%",
-  "stepCoreMcd": "還需要 Mega-CD 核心 {0}（0.3.0 或更新版本，來自<a href=\"{1}\">移植版的發佈頁</a>），以及 <code>/bios/megacd/</code> 中的 Mega-CD BIOS。",
+  "stepCoreMcd": "還需要 Mega-CD 核心 {0}（0.3.0 或更新版本，來自<a href=\"{1}\">移植版的發佈頁</a>），以及 <code>/bios/megacd/</code> 中的 Mega-CD BIOS（<a href=\"#mcdbios\">在此檢查</a>）。",
   "stepMcd": "卡上不需要 .cue 及其檔案。存檔依檔名儲存：若要保留使用 .cue 時的存檔，請把 <code>/data/megacd/{0}.cue.sram</code> 改名為 <code>{0}.chd.sram</code>。",
   "mcdVia": "適用於 {0}（0.3.0 或更新版本）",
   "mcdAny": "Mega-CD 光碟（.cue 及其全部檔案，或 .chd）",

@@ -225,6 +225,21 @@ encuentra; el 251913-01 del C64C se corta en los 8 KB, y la mitad de abajo de la
 (325302-01) se une con una de arriba (901229-xx, primero la -05). Sus textos, en los 12
 idiomas, van en el propio archivo; se vuelve a pintar cuando cambia `<html lang>`.
 
+### BIOS de Mega-CD
+
+`js/mcdbios.js`, de la misma forma: el CRC32 de cada archivo, tal cual y con los bytes de cada
+palabra intercambiados (como están los volcados de los chips, los de MAME entre ellos), contra su
+tabla. Los nombres son los de la lista de MAME (`mdconsole.cpp`) y los de la versión que lleva
+cada BIOS. «tested» quiere decir probada con el núcleo, en un PC y con juegos de su región; se
+distinguen las que funcionan, la mala que no arranca, las de la LaserActive (se quedan en su propia
+pantalla) y las que no se han probado. Las que se leyeron de una consola en marcha se diferencian
+de las del chip en dos bytes, en 0x72, donde la consola pone un registro: funcionan igual. Una que
+no esté en la tabla se reconoce por su cabecera (`SEGA` en 0x100, `BOOT` en su nombre) y se da por
+desconocida. Un `.7z` pasa por `js/archive.js`; los archivos de un `.zip` se descomprimen con
+`DecompressionStream`. Lo que se ofrece para guardar va siempre en el orden que lee el núcleo. El
+README del núcleo tiene la misma guía:
+[Qué BIOS poner](https://github.com/julenvitoria/megacd-retro-go-sd/blob/main/README.es.md#qué-bios-poner).
+
 ## Cuando un port cambia su extractor
 
 Un workflow (`.github/workflows/check-extractors.yml`) lo comprueba una vez al mes con

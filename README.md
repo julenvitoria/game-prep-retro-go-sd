@@ -44,6 +44,12 @@ tells which ROM each file is, whether the core can use it and the name it needs 
 and offers them to save with those names (a C64C's combined chip split, the 1541's two halves
 joined). Nothing is converted and nothing is uploaded.
 
+**Mega-CD BIOS.** The [Mega-CD core](https://github.com/julenvitoria/megacd-retro-go-sd) needs
+a BIOS for each region in `/bios/megacd`. The *Mega-CD BIOS* section checks yours, loose or in a
+`.zip` or `.7z`: it tells which one each file is by what is in it, not by its name (the names are
+often wrong), whether it works, and which of `bios_CD_U.bin`, `bios_CD_E.bin` and `bios_CD_J.bin`
+it has to be, and offers the best one of each region to save with that name. No BIOS is included.
+
 ## Notes per game
 
 - **EarthBound:** made by the port's own converter, so the `.dat` matches the port's latest

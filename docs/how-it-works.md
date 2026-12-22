@@ -218,6 +218,20 @@ halves; "tested" with the core or known from MAME's lists). For each of `basic.r
 (901229-xx, -05 first). Its texts, in the 12 languages, are in the file itself; it repaints
 when `<html lang>` changes.
 
+### Mega-CD BIOS
+
+`js/mcdbios.js`, the same way: each file's CRC32, as it is and with the bytes of each word
+swapped (as the chips' dumps are, MAME's among them), against its table. The names are those of
+MAME's list (`mdconsole.cpp`) and of the version each BIOS carries. "tested" is with the core, on
+a PC and with games of its region; the ones that work, the bad one that does not start, the
+LaserActive's (they stay in their own screen) and those not tried are told apart. The dumps read
+from a running console differ from the chip's in two bytes, at 0x72, where the hardware puts a
+register: they work the same. One the table does not have is told by its header (`SEGA` at 0x100,
+`BOOT` in its name) and named as unknown. A `.7z` goes through `js/archive.js`; the files of a
+`.zip` are inflated with `DecompressionStream`. What is offered to save is always in the order the
+core reads. The core's README has the same guide:
+[Which BIOS](https://github.com/julenvitoria/megacd-retro-go-sd#which-bios).
+
 ## When a port changes its extractor
 
 A workflow (`.github/workflows/check-extractors.yml`) checks this once a month with
