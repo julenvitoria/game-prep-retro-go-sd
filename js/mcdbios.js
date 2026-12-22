@@ -24,7 +24,7 @@ const BIOS = {
   "340b4be4": ["U", "Sega CD 2 v2.00", "no", "tested", "bad"],
   "7f7677cc": ["U", "Sega CD 2 v2.00W", "no", "", "changed"],
   "50cd3d23": ["U", "Pioneer LaserActive v1.04", "no", "tested", "laser"],
-  "3b10cf41": ["U", "Pioneer LaserActive v0.98", "no", "tested", "laser"],
+  "3b10cf41": ["J", "Pioneer LaserActive v0.98", "no", "tested", "laser"],
   "aacb851e": ["E", "Sega Multi-Mega v2.21X", "best", "tested", "quick"],
   "34d3cce1": ["E", "Sega Multi-Mega v2.21X", "ok", "tested", "ram"],
   "529ac15a": ["E", "Mega-CD 1 v1.00", "ok", "tested"],
