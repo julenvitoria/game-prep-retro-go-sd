@@ -7,7 +7,8 @@ For each game, clones its port (with its submodules) at its current default bran
 runs tools/vendor.py on it into a temporary copy of this repository, and compares the
 result with games/<id>/: the extractor's files, and the manifest without the commit ids
 (a port gets commits that do not touch its extractor). Prints what differs; exit code 1
-if anything does, 0 if all are the same. The monthly workflow opens an issue on 1.
+if anything does, 0 if all are the same, 2 if the check itself broke (a clone that failed,
+say). The monthly workflow opens an issue on 1 and fails on 2.
 """
 import filecmp
 import json
@@ -16,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COMMIT_KEYS = ("port_commit", "core_commit")
@@ -84,4 +86,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        # (Python's own exit code for this is 1, which here means "changed")
+        traceback.print_exc()
+        sys.exit(2)
