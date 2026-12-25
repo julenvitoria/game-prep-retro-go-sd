@@ -41,7 +41,7 @@ async function firstBytes(stream, n) {
   return b.subarray(0, have);
 }
 
-async function zipFiles(zip) {
+export async function zipFiles(zip) {
   const tail = await bytesOf(zip, Math.max(0, zip.size - 65557), zip.size);
   let e = tail.length - 22;
   while (e >= 0 && u32(tail, e) !== 0x06054b50) e--;

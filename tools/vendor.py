@@ -20,6 +20,7 @@ version and commit the result.
   tools/vendor.py jazz /path/to/jazz-jackrabbit-gnw       (builds jj_render.wasm, with wasi-sdk 33)
   tools/vendor.py gmr /path/to/gmrunner-retro-go-sd      (builds sndfile.wasm: tools/sndfile/)
   tools/vendor.py tic80 /path/to/tic80-retro-go-sd       (builds lua.wasm: tools/lua/)
+  tools/vendor.py openbor /path/to/openbor-retro-go-sd   (builds its two tools: tools/openbor/)
   tools/vendor.py megacd /path/to/megacd-retro-go-sd     (copies nothing: checks what the port asks for)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
@@ -878,6 +879,88 @@ def vendor_tic(gid, port):
     return manifest
 
 
+# OpenBOR (openbor-retro-go-sd): a game's .pak made into the .pak, the image and the cover the core
+# reads, by the port's tools/prepare.py and the tools it runs: scripts, which runner.py runs in the
+# same Python, and two C programs built as WebAssembly (tools/openbor/build.py).
+# known.json: the games tried on the console, by the SHA-1 of their .pak's table of names, with
+# what each was prepared with (the port's README has the same table).
+PAK_GAMES = {
+    "openbor": {
+        "port": "https://github.com/julenvitoria/openbor-retro-go-sd",
+        "scripts": ["prepare.py", "paknorm.py", "pakslim.py", "pakchunks.py", "pakcover.py"],
+        "wasm": ["openbor_mkimage.wasm", "openbor_pakmusic.wasm"],
+        "licences": {"LICENSE.txt": "COPYING", "LICENSE-OpenBOR.txt": "third_party/openbor/LICENSE"},
+        "readme_has": ["prepare.py", "--slim", "--lazy", "--tables"],
+        "manifest": {
+            "kind": "pak",
+            "name": "OpenBOR (openbor-retro-go-sd)",
+            "packages": ["pillow"],
+            "pak": {"dir": "in"},
+            "options": [{"id": "mode", "label": "borMode", "default": "lazy", "choices": [
+                {"id": "full", "args": []},
+                {"id": "slim", "args": ["--slim"]},
+                {"id": "lazy", "args": ["--slim", "--lazy"]},
+                {"id": "tables", "args": ["--slim", "--lazy", "--tables"]}]}],
+            "steps": [{"python": ["prepare.py", "{input}", "--name", "{stem}", "--out", "out"],
+                       "tools": ["openbor_mkimage.wasm", "openbor_pakmusic.wasm"],
+                       "outs": "^out/(roms|covers)/", "zipFrom": "out/", "blob": True}],
+            "output": "{stem}-openbor.zip",
+            "sd_path": "/roms/openbor/",
+            "also": ["/cores/openbor.bin", "/cores/openbor.ro"],
+            "ui": {"button": "generateBor", "working": "packingBor", "copyStep": "stepUnzipBor", "romStep": "stepBor",
+                   "coreStep": "stepCoreBor", "any": "borAny", "label": "borLabel"},
+        },
+    },
+}
+
+
+def vendor_pak(gid, port):
+    import re
+    g = PAK_GAMES[gid]
+    readme = open(os.path.join(port, "README.md")).read()
+    tools = os.path.join(port, "tools")
+    if any(not os.path.exists(os.path.join(tools, f)) for f in g["scripts"]) or any(x not in readme for x in g["readme_has"]):
+        sys.exit(f"{gid}: the port's preparation step changed (README / {', '.join(g['scripts'])}): check it")
+    # what prepare.py runs or imports must be here
+    prep = open(os.path.join(tools, "prepare.py")).read()
+    for t in re.findall(r"tool\('([\w.]+)'\)", prep):
+        if t not in g["scripts"] and t + ".wasm" not in g["wasm"]:
+            sys.exit(f"{gid}: prepare.py now runs {t}: add it to PAK_GAMES")
+    dst = os.path.join(ROOT, "games", gid)
+    # (what is not made again with VENDOR_NO_WASM: the programs and their libraries' licences)
+    built = [os.path.join("tools", w) for w in g["wasm"]] + ["LICENSE-libraries.txt"]
+    keep = {f: open(os.path.join(dst, f), "rb").read() for f in built if os.path.exists(os.path.join(dst, f))} \
+        if os.environ.get("VENDOR_NO_WASM") else {}
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(os.path.join(dst, "tools"))
+    for f in g["scripts"]:
+        shutil.copy(os.path.join(tools, f), os.path.join(dst, "tools", f))
+    for to, frm in g["licences"].items():
+        shutil.copy(os.path.join(port, frm), os.path.join(dst, to))
+    if keep:
+        for f, data in keep.items():
+            open(os.path.join(dst, f), "wb").write(data)
+    else:
+        subprocess.check_call([sys.executable, os.path.join(HERE, "openbor", "build.py"), port, os.path.join(dst, "tools"),
+                               os.path.join(dst, "LICENSE-libraries.txt")])
+    sources = subprocess.check_output([sys.executable, os.path.join(HERE, "openbor", "build.py"), "--sources", port], text=True).strip()
+    commit = git(port, "rev-parse", "HEAD")
+    m = g["manifest"]
+    manifest = {
+        "id": gid, "kind": m["kind"], "name": m["name"], "port": g["port"],
+        "port_commit": commit, "core_repo": g["port"], "core_commit": commit, "sha1": {},
+        "cwd": "tools", "dirs": ["tools", f"tools/{m['pak']['dir']}", "tools/out"],
+        "files": ["tools/" + f for f in g["scripts"]],
+        "sources_sha256": sources,
+        **{k: v for k, v in m.items() if k not in ("kind", "name")},
+        "known": json.load(open(os.path.join(HERE, "openbor", "known.json"))),
+    }
+    with open(os.path.join(dst, "game.json"), "w") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    return manifest
+
+
 def add_to_index(gid):
     index = os.path.join(ROOT, "games", "index.json")
     ids = json.load(open(index)) if os.path.exists(index) else []
@@ -889,13 +972,18 @@ def add_to_index(gid):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in {**GAMES, **WAD_GAMES, **FILE_GAMES, **GM_GAMES, **DISC_GAMES, **TIC_GAMES}:
+    if len(sys.argv) != 3 or sys.argv[1] not in {**GAMES, **WAD_GAMES, **FILE_GAMES, **GM_GAMES, **DISC_GAMES, **TIC_GAMES, **PAK_GAMES}:
         sys.exit(__doc__)
     gid, port = sys.argv[1], os.path.abspath(sys.argv[2])
     if gid in DISC_GAMES:
         m = vendor_disc(gid, port)
         add_to_index(gid)
         print(f"{gid}: {m['port']} @ {m['port_commit'][:10]} still takes the .chd js/chd.js makes")
+        return
+    if gid in PAK_GAMES:
+        m = vendor_pak(gid, port)
+        add_to_index(gid)
+        print(f"{gid}: {', '.join(os.path.basename(f) for f in m['files'])} + openbor_mkimage.wasm, openbor_pakmusic.wasm from {m['port']} @ {m['port_commit'][:10]}")
         return
     if gid in TIC_GAMES:
         m = vendor_tic(gid, port)

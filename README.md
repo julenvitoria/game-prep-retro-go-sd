@@ -25,6 +25,7 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
 | GameMaker Studio 1.x games | [gmrunner-retro-go-sd](https://github.com/julenvitoria/gmrunner-retro-go-sd) | the game as it comes (`.zip`, Android `.apk`, Windows `.exe`), or its `data.win` with the files beside it | `/roms/gmr/<name>.gmr` + `<name>.keys` |
 | TIC-80 carts | [tic80-retro-go-sd](https://github.com/julenvitoria/tic80-retro-go-sd) | `.tic`, `.png` carts or `.lua` / `.fnl` / `.moon` projects, one or many, or in a `.zip` | `/roms/tic80/<name>.tic` + `/covers/tic80/<name>.img` |
+| OpenBOR games | [openbor-retro-go-sd](https://github.com/julenvitoria/openbor-retro-go-sd) | the game's `.pak`, or a `.zip` or `.7z` with it (320x240, 8-bit colour; not `.spk`) | `/roms/openbor/<name>.pak` + `<name>.gnw` + `/covers/openbor/<name>.img` |
 | Mega-CD / Sega CD discs | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | the disc's `.cue` together with all its files (`.bin`, `.iso`, `.wav` or `.mp3`), or a `.zip` or `.7z` of them, or a `.chd` | `/roms/megacd/<name>.chd` |
 
 ## How to use it
@@ -80,6 +81,13 @@ it has to be, and offers the best one of each region to save with that name. No 
   games read texts and fonts from there); a `data.win` alone gets a warning saying so. GameMaker
   Studio 2 games (bytecode 17) are refused, as the core does not run them. A large game takes a
   few minutes, and the first time the browser also downloads numpy (12 MB).
+- **OpenBOR:** the port's `prepare.py` makes the game's `.pak` as the console wants it, its image
+  (`.gnw`) and its cover, in a `.zip` to unzip at the root of the card, for version 0.1.9 or later
+  of the core. The games tried on the console are recognised, and the menu starts with what each
+  was prepared with; for any other it starts with the choice that saves memory, and the page says
+  that it was not tried. Games with 16 or 32-bit colour or a bigger screen, `.spk` packs and
+  scripts for a newer OpenBOR are refused, with the reason. A big one (100 MB or more) takes a few
+  minutes and is better made on a computer than on a phone.
 - **Mega-CD / Sega CD:** the whole disc in one `.chd` of about half the size, for version 0.3.0
   or later of the core. The `.chd` that `chdman` makes by itself is refused by the core: its
   blocks are too large for the console's memory. These are the ones of `chdman createcd -hs 4896

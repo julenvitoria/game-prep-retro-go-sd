@@ -30,6 +30,14 @@ con [libvorbis](https://github.com/xiph/vorbis) y [libogg](https://github.com/xi
 [Lua](https://www.lua.org) 5.3.6 (MIT, `games/tic80/LICENSE-lua.txt`), sin modificar, compilado por
 `tools/lua/build.py` desde su tag.
 
+`prepare.py` y los scripts de su lado vienen de openbor-retro-go-sd (GPL-2.0,
+`games/openbor/LICENSE.txt`). `games/openbor/tools/openbor_mkimage.wasm` y `openbor_pakmusic.wasm` son
+sus herramientas en C (GPL-2.0) con código de [OpenBOR](https://github.com/DCurrent/openbor)
+(BSD-3-Clause, `games/openbor/LICENSE-OpenBOR.txt`), [libpng](https://github.com/pnggroup/libpng),
+[zlib](https://github.com/madler/zlib), libvorbis y libogg, estas cuatro sin modificar
+(`games/openbor/LICENSE-libraries.txt`), compiladas por `tools/openbor/build.py` desde el port en el commit
+que indica `games/openbor/game.json` y desde los tags de release de las bibliotecas.
+
 Los extractores de SNES son de [snesrev](https://github.com/snesrev) y colaboradores,
 adaptados por [sylverb](https://github.com/sylverb) para la Game & Watch, con licencia MIT
 (cada `games/<id>/LICENSE.txt`). El conversor de EarthBound viene del port de Brian Pugh (MIT, `games/earthbound/LICENSE.txt`).

@@ -6,6 +6,7 @@
 import { LANGS, initialLang, saveLang, setLang as setI18n, t, applyTexts } from "./i18n.js";
 import { applyPatch, unzip, isPatchName, isZipName } from "./patch.js";
 import { findDisc, makeChd } from "./disc.js";
+import { findPack } from "./openbor.js";
 import { unpacked } from "./archive.js";
 import { forget, sweep } from "./scratch.js";
 
@@ -58,7 +59,7 @@ function classifyWad(g, buf, h) {
   return { error: "notDoom" };
 }
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
-const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm || g.disc || g.tic);
+const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm || g.disc || g.tic || g.pak);
 const hasMagic = (g, buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, g.magic.length))) === g.magic;
 const magicOf = (buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, 4)));
 const ui = (g, k, fallback) => (g && g.ui && g.ui[k]) || fallback;
@@ -222,6 +223,21 @@ async function pickDisc(g, files) {
            shown: d.source || `${d.stem}.cue + ${new Set(d.files.map((f) => f.name)).size}`, ignored: d.others.map((name) => ({ name })) };
 }
 
+// An OpenBOR game (js/openbor.js): its .pak, not read whole either. One that was tried on the
+// console is known by its table of names: the menu starts with what it was prepared with.
+async function pickPack(g, files) {
+  const p = await findPack(files);
+  if (!p) return null;
+  const none = { items: [], bases: [], langs: [], ignored: [] };
+  if (p.error) return { ...none, error: p.error, errorArgs: p.args };
+  const [title, how] = (p.id && g.known[p.id]) || [];
+  // (the name the launcher shows, and the card takes: prepare.py's rule)
+  const stem = title || stemOf(p.name).replace(/[\\/:*?"<>|\0-\x1f]/g, "_").slice(0, 60).replace(/^[ .]+|[ .]+$/g, "") || "game";
+  return { ...none, game: g, parts: [{ name: p.name, rom: p.blob }], name: p.name, stem, opts: how && { [g.options[0].id]: how },
+           labelArgs: [stem], shown: `${p.name} · ${(p.blob.size / 1e6).toFixed(1)} MB`, warn: title ? null : t("borUntried"),
+           ignored: p.others.map((name) => ({ name })) };
+}
+
 // What was dropped: its files, and those of a folder (a disc, or a DOS game, is one). The folders
 // are only there while the event lasts: they are noted before anything is waited for.
 async function dropped(dt) {
@@ -283,6 +299,9 @@ async function tell(files) {
   const cd = games.find((x) => x.disc);
   const cdPick = cd && await pickDisc(cd, files);
   if (cdPick && !cdPick.maybe) { current = cdPick; showPicked(); return; }
+  const bor = games.find((x) => x.pak);
+  const borPick = bor && await pickPack(bor, files);
+  if (borPick) { current = borPick; showPicked(); if (current.game) preload(current.game); return; }
   if (!(window.crypto && crypto.subtle)) { $("unknown").textContent = t("noCrypto"); $("unknown").hidden = false; return; }
   // A game made of several files (Another World's DOS folder): chosen together, or in a .zip
   const all = await Promise.all(files.map(async (f) => ({ name: f.name, from: f.gwxFrom || f.name, path: f.gwxPath || f.name, deep: !!f.gwxDeep, rom: await f.arrayBuffer() })));
@@ -690,21 +709,23 @@ async function generate() {
       finish();
       const url = URL.createObjectURL(new Blob([m.data], { type: "application/octet-stream" }));
       showDone({ game, name: m.name, url, langs: langs.length, note: m.note });
+      // (a big game leaves its files in the worker's memory: let go with it)
+      if (game.pak) { worker.terminate(); worker = null; }
     } else if (m.type === "error") {
       finish();
       addLog("\n" + m.detail);
       // (whd_gen refusing a WAD: say it is the converter's limit, not the page's)
-      showError(m.key ? t(m.key) : /^whd_gen: /.test(m.message) ? t("doomUnsupported", m.message.slice(9)) : m.message);
+      showError(m.key ? t(m.key, ...(m.args || [])) : /^whd_gen: /.test(m.message) ? t("doomUnsupported", m.message.slice(9)) : m.message);
       worker.terminate(); worker = null;          // a fresh Python for the next try
     }
   };
   worker.onerror = (e) => { finish(); showError(e.message || "worker error"); worker = null; };
   const copy = rom ? rom.slice(0) : null;          // (the originals stay for another try)
   const lcopies = langs.map((l) => ({ code: l.code, rom: l.rom.slice(0) }));
-  const pcopies = (parts || []).map((p) => ({ name: p.name, data: p.rom.slice(0) }));
+  const pcopies = (parts || []).map((p) => ({ name: p.name, data: p.rom instanceof Blob ? p.rom : p.rom.slice(0) }));
   worker.postMessage({ type: "run", gid: game.id, rom: copy, langs: lcopies, parts: pcopies, stem: current.stem || stemOf(current.name),
     args: optionArgs(current) },
-    [...(copy ? [copy] : []), ...lcopies.map((l) => l.rom), ...pcopies.map((p) => p.data)]);
+    [...(copy ? [copy] : []), ...lcopies.map((l) => l.rom), ...pcopies.map((p) => p.data).filter((d) => !(d instanceof Blob))]);
 }
 
 // A disc's .chd: made by workers of its own (js/disc.js), without Python. Minutes of work and

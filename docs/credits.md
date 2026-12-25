@@ -27,6 +27,13 @@ with [libvorbis](https://github.com/xiph/vorbis) and [libogg](https://github.com
 `games/tic80/LICENSE-moonscript.txt`, `LICENSE-lulpeg.txt`). `games/tic80/tools/lua.wasm` is
 [Lua](https://www.lua.org) 5.3.6 (MIT, `games/tic80/LICENSE-lua.txt`), unmodified, built by
 `tools/lua/build.py` from its tag.
+`prepare.py` and the scripts beside it come from openbor-retro-go-sd (GPL-2.0,
+`games/openbor/LICENSE.txt`). `games/openbor/tools/openbor_mkimage.wasm` and `openbor_pakmusic.wasm`
+are its C tools (GPL-2.0) with code of [OpenBOR](https://github.com/DCurrent/openbor)
+(BSD-3-Clause, `games/openbor/LICENSE-OpenBOR.txt`), [libpng](https://github.com/pnggroup/libpng),
+[zlib](https://github.com/madler/zlib), libvorbis and libogg, these four unmodified
+(`games/openbor/LICENSE-libraries.txt`), built by `tools/openbor/build.py` from the port at the commit
+`games/openbor/game.json` records and from the libraries' release tags.
 The SNES extractors are by [snesrev](https://github.com/snesrev) and contributors, adapted by
 [sylverb](https://github.com/sylverb) for the Game & Watch, under the MIT licence (each
 `games/<id>/LICENSE.txt`). EarthBound's converter comes from Brian Pugh's port (MIT, `games/earthbound/LICENSE.txt`). `games/doom/whd_gen.wasm` is built from

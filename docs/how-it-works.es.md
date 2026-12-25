@@ -43,6 +43,10 @@ que queda anotado en `game.json`.
 - `tools/lua/`: Lua en WebAssembly y el módulo `lupa` sobre él, para la herramienta de
   cartuchos de TIC-80. `tools/test_tic.py PORT`: la ficha de TIC-80 en un Chromium sin ventana
   frente a `tic_prep.py` aquí.
+- `tools/openbor/`: las dos herramientas en C del port de OpenBOR en WebAssembly, y los juegos que
+  conoce (`known.json`). `tools/test_openbor.py PORT [PAK...]`: la ficha de OpenBOR en un Firefox
+  sin ventana frente al `prepare.py` del port aquí, con un juego mínimo hecho para ello o con
+  juegos de verdad.
 - `tools/sndfile/`: libsndfile en WebAssembly y el módulo `soundfile` sobre él, para el
   empaquetador de GameMaker. `tools/test_gmr.py [JUEGO...]`: la ficha de GameMaker en un
   Chromium sin ventana frente a `gmr_prep.py` aquí; `tools/gmr_fixture.py`: un juego sintético
@@ -142,6 +146,25 @@ de MoonScript los lanza y los captura). Los valores que entran y salen van por a
 `.tic` sale idéntico al que escribe `tic_prep.py` con lupa en un PC; una portada es un JPEG, y el
 Pillow de Pyodide escribe otros bytes, igual de cerca de la imagen. `tools/test_tic.py` lo
 comprueba en un Chromium sin ventana.
+
+### OpenBOR
+
+El core de OpenBOR lee el `.pak` del juego con sus nombres normalizados y una imagen a su lado
+(`.gnw`): sus dibujos ya en la forma del motor, cortada en los trozos que la consola copia a su
+flash según hacen falta. El `tools/prepare.py` del port crea las dos cosas, y la portada, ejecutando
+otros scripts y dos programas en C; la página lo ejecuta sin cambios. `runner.py` ejecuta los scripts
+que llama en el mismo Python (en Pyodide no hay procesos), y los programas son WebAssembly:
+`openbor_mkimage`, el propio motor creando la imagen, y `openbor_pakmusic`, para los juegos con
+música Ogg.
+
+Un juego puede ocupar cientos de MB. La página lee solo su tabla de nombres (`js/openbor.js`), que
+basta para rechazar lo que la consola no puede ejecutar y para conocer los juegos ya probados; el
+worker ve el archivo donde está (el WORKERFS de Emscripten), las herramientas del port lo leen por
+partes, `wasi.js` no copia los archivos que recibe, y el `.zip` vuelve como un Blob. Al acabar se
+cierra el worker, para devolver su memoria.
+
+El `.pak` y el `.gnw` son los mismos bytes que escribe `prepare.py` en un PC; una portada es un JPEG,
+como en TIC-80. `tools/test_openbor.py` lo comprueba.
 
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit
 
@@ -248,7 +271,7 @@ copia de `games/`. Entonces:
 
 ```bash
 git -C /ruta/al/port pull && git -C /ruta/al/port submodule update --init
-tools/vendor.py smw /ruta/a/smw-retro-go-sd      # o zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz recompilan su .wasm, gmr su sndfile.wasm, tic80 su lua.wasm, megacd solo comprueba
+tools/vendor.py smw /ruta/a/smw-retro-go-sd      # o zelda3, neogeo, anotherworld; doom / openlara / wolf3d / vvvvvv / tyrian / prince / flashback / jazz recompilan su .wasm, openbor sus dos herramientas, gmr su sndfile.wasm, tic80 su lua.wasm, megacd solo comprueba
 git add games && git commit -m "smw: extractor of port vX.Y"
 ```
 

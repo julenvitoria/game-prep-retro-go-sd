@@ -8,12 +8,14 @@
  *      processor.js, without Python)
  *      (parts: [{name, data}], the files of a game made of several, e.g. Another World's)
  *      (args: the chosen options' arguments, added to the game's Python step, e.g. --music 22050)
+ *      (an OpenBOR pack comes as {name, data: Blob}, read from there as it is needed, and its .zip
+ *      goes back as a Blob: they can be hundreds of MB)
  *      (stem: the input's name without extension, for a game whose output is "{stem}.whd";
  *      for a GameMaker game's loose files, the folder they go in, which names the pack)
  * Out: {type: "status", key}            loading python / packages / files, extracting
  *      {type: "log", text}              what the tool prints
  *      {type: "done", name, data}       the .dat (ArrayBuffer)
- *      {type: "error", key?, message, detail}   (key: a message the page has, e.g. noPython)
+ *      {type: "error", key?, args, message, detail}   (key: a message the page has, e.g. noPython)
  *
  * Nothing is sent anywhere: the ROM and the result stay in this tab. Pyodide is served by
  * this site (pyodide/, from tools/fetch_pyodide.py); the jsDelivr CDN, same version, is only
@@ -29,6 +31,7 @@ importScripts("wasi.js", "zipw.js", "processor.js");
 
 let ready = null;           // the Python being started (a promise), shared by preload and run
 let lastErr = "";           // the last line a tool wrote to stderr (gmr_prep.py says why there)
+let outLines = [];          // the last lines it printed, this step (prepare.py says there why it stops)
 let errLines = [];          // every line it wrote there, this step (tic_prep.py: one per cart it could not make)
 let running = false;        // status messages only while a run is on
 let runs = 0;
@@ -59,7 +62,7 @@ async function boot() {
     throw e;
   }
   const log = (text) => say({ type: "log", text });
-  py.setStdout({ batched: log });
+  py.setStdout({ batched: (text) => { outLines.push(text); if (outLines.length > 50) outLines.shift(); log(text); } });
   py.setStderr({ batched: (text) => { lastErr = text; errLines.push(text); log(text); } });
   py.FS.mkdirTree("/lib");
   py.FS.writeFile("/lib/runner.py", await fetchBytes("runner.py"));
@@ -108,6 +111,12 @@ async function wasmModule(url) {
 // A packer's native program (Wolf3D's wf_render, VVVVVV's vv_render), as WebAssembly: run by
 // runner.py's subprocess bridge, on the Pyodide files its arguments name (absolute paths);
 // what it writes goes back there. -> JSON {code, out} (out: its stdout and stderr)
+// A file's bytes where Pyodide has them (its files are in memory), without a copy: to read only
+function contents(py, path) {
+  const node = py.FS.lookupPath(path, { follow: true }).node;
+  return node.contents instanceof Uint8Array ? node.contents.subarray(0, node.usedBytes) : py.FS.readFile(path);
+}
+
 const tools = {};           // file name -> compiled module, for the step that is running
 function runTool(py, path, args) {
   const mod = tools[path.split("/").pop()];
@@ -116,13 +125,13 @@ function runTool(py, path, args) {
   for (const a of args) {
     if (!a.startsWith("/")) continue;
     const p = py.FS.analyzePath(a);
-    if (p.exists && !py.FS.isDir(p.object.mode)) files[a.slice(1)] = py.FS.readFile(a);
+    if (p.exists && !py.FS.isDir(p.object.mode)) files[a.slice(1)] = contents(py, a);
   }
   const r = runWasi(mod, args, files, { stdout: (l) => lines.push(l), stderr: (l) => lines.push(l) });
   for (const [n, d] of Object.entries(r.files)) {
     const full = "/" + n, dir = full.slice(0, full.lastIndexOf("/"));
     if (dir) py.FS.mkdirTree(dir);
-    py.FS.writeFile(full, d);
+    py.FS.writeFile(full, d, { canOwn: true });
   }
   return JSON.stringify({ code: r.code, out: lines.map((l) => l + "\n").join("") });
 }
@@ -147,6 +156,19 @@ function gmInput(py, m, work, stem, parts) {
   return folder;
 }
 
+// Why prepare.py did not make an OpenBOR game: what it printed, not the traceback. The two reasons a
+// person can do something about have a message of the page's own.
+function pakError(err) {
+  const detail = String((err && err.message) || err), said = outLines.join("\n");
+  const later = /needs a newer OpenBOR .*: its scripts use (.*)\.$/m.exec(said);
+  const why = /RuntimeError: the extractor stopped with code ([^]*)/.exec(detail);
+  const e = new Error((why ? why[1] : detail.trim().split("\n").pop()).trim());
+  if (later) { e.key = "borLater"; e.args = [later[1]]; }
+  else if (/MemoryError|out of memory|allocation failed|Invalid typed array length|cannot enlarge memory/i.test(detail)) e.key = "borMemory";
+  e.detail = `${said}\n${detail}`;
+  return e;
+}
+
 // The files a step wrote that match its `outs` (paths from the work folder): one, or a .zip
 // of them under zipDir, named for the first.
 function collectOuts(py, work, step) {
@@ -164,7 +186,7 @@ function collectOuts(py, work, step) {
   if (!made.length) return null;
   const stem = made[0].split("/").pop().replace(/\.[^.]*$/, "");
   if (step.zipFrom) {           // (their paths kept, from zipFrom on: roms/tic80/x.tic, covers/tic80/x.img)
-    return { stem, data: makeZip(made.map((r) => ({ name: r.slice(step.zipFrom.length), data: py.FS.readFile(`${work}/${r}`) }))) };
+    return { stem, data: makeZip(made.map((r) => ({ name: r.slice(step.zipFrom.length), data: contents(py, `${work}/${r}`) })), step.blob) };
   }
   if (!step.zipDir) return { stem, data: py.FS.readFile(`${work}/${made[0]}`) };
   return { stem, data: makeZip(made.map((r) => ({ name: `${step.zipDir}/${r.split("/").pop()}`, data: py.FS.readFile(`${work}/${r}`) }))) };
@@ -191,6 +213,10 @@ async function runSteps(py, m, base, rom, stem, parts, args) {
       inputs.push(`${m.tic.dir}/${n}`);
     }
   }
+  else if (m.pak) {            // (OpenBOR: the pack stays where it is, seen as a file)
+    py.FS.mount(py.FS.filesystems.WORKERFS, { blobs: [{ name: "game.pak", data: parts[0].data }] }, `${work}/${m.pak.dir}`);
+    input = `${m.pak.dir}/game.pak`;
+  }
   else if (dir) for (const p of parts) py.FS.writeFile(`${work}/${dir}/${p.name}`, new Uint8Array(p.data));
   else py.FS.writeFile(`${work}/${m.input}`, new Uint8Array(rom));
   status("extracting");
@@ -198,17 +224,21 @@ async function runSteps(py, m, base, rom, stem, parts, args) {
   for (const step of m.steps) {
     if (step.python) {
       for (const t of step.tools || []) tools[t] = await wasmModule(`${base}${m.cwd ? m.cwd + "/" : ""}${t}`);
+      // (prepare.py looks for its programs before it runs them: they are there, in name)
+      if (m.pak) for (const t of step.tools || []) py.FS.writeFile(`${work}/${t}`, "");
       py.globals.set("_root", root);
       py.globals.set("_manifest", JSON.stringify(m));
-      py.globals.set("_argv", JSON.stringify([...step.python.flatMap((a) => (a === "{inputs}" ? inputs : [a.replace("{input}", input)])), ...args]));
+      py.globals.set("_argv", JSON.stringify([...step.python.flatMap((a) => (a === "{inputs}" ? inputs : [a.replace("{input}", input).replace("{stem}", stem)])), ...args]));
       lastErr = "";
       errLines = [];
+      outLines = [];
       try {
         py.runPython("import json, runner\nrunner.run(_root, json.loads(_manifest), json.loads(_argv), output=False)");
       } catch (err) {
         // (gmr_prep.py stops with its reason on stderr, "gmr_prep: ...": that, not the traceback)
         const why = /^gmr_prep: (.*)/.exec(lastErr.trim());
         if (why) { const e = new Error(why[1]); e.detail = String(err && err.message || err); throw e; }
+        if (m.pak) throw pakError(err);
         // (a step that makes several files and goes on past one it cannot make, tic_prep.py:
         // what it made, with its lines about the others; none made, its reason)
         const r = step.partial && step.outs && collectOuts(py, work, step);
@@ -222,7 +252,7 @@ async function runSteps(py, m, base, rom, stem, parts, args) {
       if (step.out) out = py.FS.readFile(`${work}/${step.out}`);
       if (step.outs) {
         const r = collectOuts(py, work, step);
-        if (r) { out = r.data; outName = m.output.replace("{stem}", m.tic ? stem : r.stem); }
+        if (r) { out = r.data; outName = m.output.replace("{stem}", m.tic || m.pak ? stem : r.stem); }
       }
     } else if (step.wasm) {
       // its files: those the step names, from the work folder
@@ -244,6 +274,7 @@ async function runSteps(py, m, base, rom, stem, parts, args) {
     }
   }
   if (!out) throw new Error("no output");
+  if (out instanceof Blob) return { name: outName, note, data: out };
   return { name: outName || m.output.replace("{stem}", stem), note, data: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
 }
 
@@ -337,12 +368,12 @@ onmessage = async (e) => {
   running = true;
   try {
     const { name, data, note } = await run(m.gid, m.rom, m.langs || [], m.stem || "out", m.parts || [], m.args || []);
-    say({ type: "done", name, data, note }, [data]);
+    say({ type: "done", name, data, note }, data instanceof Blob ? [] : [data]);
   } catch (err) {
     const detail = (err && err.detail) || String((err && err.message) || err);
     // (a Python error: its traceback, whose last line says what went wrong)
     const lines = detail.trim().split("\n").filter((l) => l.trim());
-    say({ type: "error", key: err && err.key, message: (err && err.detail && err.message) || lines[lines.length - 1] || detail, detail });
+    say({ type: "error", key: err && err.key, args: (err && err.args) || [], message: (err && err.detail && err.message) || lines[lines.length - 1] || detail, detail });
   } finally {
     flushLog();
     running = false;

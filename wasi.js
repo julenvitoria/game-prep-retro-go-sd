@@ -8,6 +8,9 @@
  *             (new ones, and given ones it wrote to or emptied)
  *     opts    {stdout(text), stderr(text)}: line callbacks (optional)
  *
+ * The files given are used where they are, and copied only if the tool writes to them (a game's
+ * pack can be hundreds of MB).
+ *
  * Only what such a tool needs: args, a flat in-memory folder, read / pread / write / seek /
  * stat (of an open file) / close, stdout and stderr. Anything else answers ENOSYS.
  */
@@ -22,9 +25,11 @@
 
   function runWasi(module, args, files, opts = {}) {
     const enc = new TextEncoder(), dec = new TextDecoder();
-    // the folder: name -> {data, size}
+    // the folder: name -> {data, size}, and given: whether the data is the caller's
     const fsys = new Map();
-    for (const [name, data] of Object.entries(files)) fsys.set(name, { data: new Uint8Array(data), size: data.length });
+    for (const [name, data] of Object.entries(files)) {
+      fsys.set(name, { data: data instanceof Uint8Array ? data : new Uint8Array(data), size: data.length, given: true });
+    }
     const fds = new Map();          // fd -> {file, pos} | {dir: true}
     fds.set(3, { dir: true });       // the preopened "/"
     let nextFd = 4;
@@ -38,10 +43,11 @@
     const name = (ptr, len) => dec.decode(bytes().subarray(ptr, ptr + len)).replace(/^\/+/, "").replace(/^\.\//, "");
 
     function grow(f, need) {
-      if (need <= f.data.length) return;
-      const d = new Uint8Array(Math.max(need, f.data.length * 2, 4096));
+      if (need <= f.data.length && !f.given) return;
+      const d = new Uint8Array(need <= f.data.length ? f.data.length : Math.max(need, f.data.length * 2, 4096));
       d.set(f.data.subarray(0, f.size));
       f.data = d;
+      f.given = false;
     }
     function emit(fd, chunk) {
       lines[fd] += dec.decode(chunk, { stream: true });

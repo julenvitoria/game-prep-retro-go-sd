@@ -4,6 +4,8 @@ Shared by the page (worker.js loads it into Pyodide) and by tools/run_local.py, 
 run exercises exactly what the browser does. The game's files and the ROM are already in
 place under `root` (a folder in Pyodide's in-memory file system, or a temporary one).
 """
+import contextlib
+import io
 import json
 import os
 import runpy
@@ -16,14 +18,37 @@ def _wasm_bridge():
     vv_render) is given that program built for WebAssembly (`--renderer x.wasm`): its
     subprocess.run of a .wasm goes to the page's runner (worker.js registers it as the module
     gwx_wasi), which runs it on the files its arguments name and writes back what it wrote.
-    Anything else is the real subprocess.run (none in Pyodide)."""
+    One that runs another Python script of its own (OpenBOR's prepare.py) gets it run here, as
+    there are no processes in Pyodide. Anything else is the real subprocess.run (none there)."""
     try:
         import gwx_wasi
     except ImportError:
         return None
     real = subprocess.run
 
+    def script(args):
+        out, code = io.StringIO(), 0
+        before, argv, path = set(sys.modules), sys.argv, list(sys.path)
+        sys.argv = [str(x) for x in args]
+        sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0])))
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                runpy.run_path(sys.argv[0], run_name="__main__")
+        except SystemExit as e:
+            code = e.code if isinstance(e.code, int) else 0 if e.code is None else 1
+            if isinstance(e.code, str):
+                out.write(e.code + "\n")
+        finally:
+            sys.argv, sys.path[:] = argv, path
+            for name in set(sys.modules) - before:
+                if not name.startswith("PIL"):          # (Pillow does not load twice)
+                    del sys.modules[name]
+        return code, out.getvalue()
+
     def run(args, *a, **kw):
+        if isinstance(args, (list, tuple)) and len(args) > 1 and str(args[0]) == str(sys.executable) and str(args[1]).endswith(".py"):
+            code, out = script(args[1:])
+            return subprocess.CompletedProcess(list(args), code, stdout=(out if kw.get("text") else out.encode()) if kw.get("stdout") else None)
         if not (isinstance(args, (list, tuple)) and str(args[0]).endswith(".wasm")):
             return real(args, *a, **kw)
         # paths as absolute ones: the tool sees the same file system, from "/"

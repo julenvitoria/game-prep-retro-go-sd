@@ -26,6 +26,7 @@ incluye ningún dato de los juegos.
 | EarthBound | [retro-go-sd-earthbound](https://github.com/BrianPugh/retro-go-sd-earthbound) | EarthBound (USA) | `/homebrews/earthbound_assets.dat` |
 | Juegos de GameMaker Studio 1.x | [gmrunner-retro-go-sd](https://github.com/julenvitoria/gmrunner-retro-go-sd) | el juego tal como viene (`.zip`, `.apk` de Android, `.exe` de Windows), o su `data.win` con los archivos de su lado | `/roms/gmr/<nombre>.gmr` + `<nombre>.keys` |
 | Cartuchos de TIC-80 | [tic80-retro-go-sd](https://github.com/julenvitoria/tic80-retro-go-sd) | `.tic`, cartuchos `.png` o proyectos `.lua` / `.fnl` / `.moon`, uno o varios, o en un `.zip` | `/roms/tic80/<nombre>.tic` + `/covers/tic80/<nombre>.img` |
+| Juegos de OpenBOR | [openbor-retro-go-sd](https://github.com/julenvitoria/openbor-retro-go-sd) | el `.pak` del juego, o un `.zip` o `.7z` con él (320x240, color de 8 bits; no vale un `.spk`) | `/roms/openbor/<nombre>.pak` + `<nombre>.gnw` + `/covers/openbor/<nombre>.img` |
 | Discos de Mega-CD / Sega CD | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | el `.cue` del disco junto con todos sus archivos (`.bin`, `.iso`, `.wav` o `.mp3`), o un `.zip` o `.7z` con ellos, o un `.chd` | `/roms/megacd/<nombre>.chd` |
 
 ## Cómo usarla
@@ -84,6 +85,14 @@ se incluye ninguna BIOS.
   avisa de ello. Los juegos de GameMaker Studio 2 (bytecode 17) se rechazan, porque el core no
   los ejecuta. Un juego grande tarda unos minutos, y la primera vez el navegador descarga además
   numpy (12 MB).
+- **OpenBOR:** el `prepare.py` del port crea el `.pak` del juego como lo quiere la consola, su
+  imagen (`.gnw`) y su portada, en un `.zip` para descomprimir en la raíz de la tarjeta, para la
+  versión 0.1.9 o posterior del core. Los juegos probados en la consola se reconocen, y el menú
+  empieza con lo que se usó para preparar cada uno; con cualquier otro empieza en la opción que
+  ahorra memoria, y la página avisa de que no se ha probado. Los juegos con color de 16 o 32 bits
+  o una pantalla mayor, los `.spk` y los que tienen guiones para un OpenBOR más nuevo se
+  rechazan, diciendo por qué. Uno grande (100 MB o más) tarda unos minutos y es mejor hacerlo en
+  un ordenador que en un móvil.
 - **Mega-CD / Sega CD:** el disco entero en un solo `.chd`, que ocupa más o menos la mitad, para
   la versión 0.3.0 o posterior del core. El `.chd` que hace `chdman` por su cuenta no le vale al
   core: sus bloques son demasiado grandes para la memoria de la consola. Los de aquí son los de
