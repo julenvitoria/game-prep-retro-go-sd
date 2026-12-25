@@ -6,6 +6,8 @@ beside pack.py in the page (games/gmr/tools/, from tools/vendor.py) and takes it
 names, arguments and results, for what pack.py uses --
 
     soundfile.read(BytesIO, dtype="int16", always_2d=True) -> (frames x channels array, rate)
+    (or "float32". In int16 an Ogg's samples past full scale are clipped: libsndfile 1.2.2 alone
+    changes their sign, a click in a loud sound)
     soundfile.info(BytesIO).duration (and .samplerate, .channels, .frames)
     with soundfile.SoundFile(path, "w", rate, channels, format="OGG", subtype="VORBIS",
                              compression_level=level) as f: f.write(float32 frames)
@@ -79,13 +81,13 @@ def info(file, verbose=False):
 
 def read(file, frames=-1, start=0, stop=None, dtype="float64", always_2d=False, fill_value=None,
          out=None, samplerate=None, channels=None, format=None, subtype=None, endian=None, closefd=True):
-    if (frames, start, stop, out) != (-1, 0, None, None) or dtype != "int16":
-        raise NotImplementedError("the page's soundfile reads whole files as int16 only")
+    if (frames, start, stop, out) != (-1, 0, None, None) or dtype not in ("int16", "float32"):
+        raise NotImplementedError("the page's soundfile reads whole files as int16 or float32 only")
     p = _source(file)
     raw = _tmp(".raw")
     try:
-        rate, ch, got = (int(x) for x in _run("read", p, raw).split()[:3])
-        s = np.fromfile(raw, dtype="<i2")
+        rate, ch, got = (int(x) for x in _run("read" if dtype == "int16" else "readf", p, raw).split()[:3])
+        s = np.fromfile(raw, dtype="<i2" if dtype == "int16" else "<f4")
     finally:
         os.remove(p)
         if os.path.exists(raw):
