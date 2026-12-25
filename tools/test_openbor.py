@@ -8,8 +8,9 @@ Without PACKs, a tiny game made here (no game's data is in this repository), loo
 and what the page must refuse: 16-bit colour, a big screen, an .spk, scripts for a newer
 OpenBOR. With PACKs, each goes to the page and to prepare.py with the same options (MODE: full,
 slim, lazy or tables; without it, the one the page starts with). The .pak and the .gnw of the two
-must be the same bytes; the cover, the same picture but for its JPEG (Pyodide's Pillow writes it
-with other bytes).
+must be the same bytes, but for the songs that came from Ogg (the same length, header and sound: the
+last bit of a sample may differ); the cover, the same picture but for its JPEG (Pyodide's Pillow
+writes it with other bytes).
 
 Needs Firefox and geckodriver (its WebDriver is spoken to directly) and Pillow.
 """
@@ -183,9 +184,34 @@ def same_picture(page, here, port, pak):
     return off(page) <= off(here) * 1.2 + 0.5
 
 
+def adpcm(data):
+    """The samples of a mono .bor song (OpenBOR's source/adpcmlib)"""
+    last, k, out = 0, 0, []
+    steps = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97,
+             107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724,
+             796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026,
+             4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500,
+             20350, 22385, 24623, 27086, 29794, 32767]
+    for byte in data:
+        for n in (byte >> 4, byte & 15):
+            step = steps[k]
+            d = (step >> 3) + (step if n & 4 else 0) + (step >> 1 if n & 2 else 0) + (step >> 2 if n & 1 else 0)
+            last = max(-32768, last - d) if n & 8 else min(32767, last + d)
+            k = min(88, max(0, k + (-1, -1, -1, -1, 2, 4, 6, 8)[n & 7]))
+            out.append(last)
+    return out
+
+
+def same_sound(a, b):
+    """Two versions of a song: is what they differ in 25 dB below it? (a short one can differ in many
+    bytes and little sound: each of the format's steps starts from the one before)"""
+    x, y = adpcm(a), adpcm(b)
+    return sum((i - j) ** 2 for i, j in zip(x, y)) * 316 < sum(i * i for i in x)
+
+
 def songs(a, b):
-    """Two packs that differ: how many songs do, if that is all, and each in its length, its header and
-    95% of its bytes the same (an Ogg decodes to the same sound, not to the same last bit, on two
+    """Two packs that differ: how many songs do, if that is all, and each in its length and its header
+    the same, and in 95% of its bytes or its sound (an Ogg does not decode to the same last bit on two
     machines); None if they are not the same game"""
     n = struct.unpack("<I", a[-4:])[0]
     if len(a) != len(b) or a[n:] != b[n:]:
@@ -198,7 +224,9 @@ def songs(a, b):
         n += entry
         x, y = a[start:start + size], b[start:start + size]
         if x != y:
-            if x[:160] != y[:160] or x[:9] != b"BOR music" or sum(i != j for i, j in zip(x, y)) > size * 0.05:
+            if x[:160] != y[:160] or x[:9] != b"BOR music":
+                return None
+            if sum(i != j for i, j in zip(x, y)) > size * 0.05 and not same_sound(x[160:], y[160:]):
                 return None
             other += 1
     return other

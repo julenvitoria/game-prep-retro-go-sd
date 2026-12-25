@@ -147,8 +147,9 @@ sees the file where it is (Emscripten's WORKERFS), the port's tools read it in p
 does not copy the files it is given, and the `.zip` comes back as a Blob. The worker is closed
 afterwards, to give its memory back.
 
-The `.pak` and the `.gnw` are the same bytes `prepare.py` writes on a PC; a cover is a JPEG, as with
-TIC-80. `tools/test_openbor.py` checks it.
+The `.pak` and the `.gnw` are the same bytes `prepare.py` writes on a PC, except in a game with
+Ogg music: its songs are decoded to the same sound, but not to the same last bit. A cover is a JPEG,
+as with TIC-80. `tools/test_openbor.py` checks it.
 
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback and Jazz Jackrabbit
 

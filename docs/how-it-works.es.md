@@ -165,7 +165,8 @@ worker ve el archivo donde está (el WORKERFS de Emscripten), las herramientas d
 partes, `wasi.js` no copia los archivos que recibe, y el `.zip` vuelve como un Blob. Al acabar se
 cierra el worker, para devolver su memoria.
 
-El `.pak` y el `.gnw` son los mismos bytes que escribe `prepare.py` en un PC; una portada es un JPEG,
+El `.pak` y el `.gnw` son los mismos bytes que escribe `prepare.py` en un PC, salvo en un juego con
+música Ogg: sus canciones suenan igual, pero no coinciden hasta el último bit. Una portada es un JPEG,
 como en TIC-80. `tools/test_openbor.py` lo comprueba.
 
 ### Wolfenstein 3D, VVVVVV, Tyrian, Prince of Persia, Flashback y Jazz Jackrabbit
