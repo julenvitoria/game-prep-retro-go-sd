@@ -21,7 +21,7 @@
     "tools/disasm.py",
     "tools/soundfile.py"
   ],
-  "sndfile_sources_sha256": "3e22039eece0920d0955b5d8c5a56b0f5ca25feab52861abd158cb4d46c26363",
+  "sndfile_sources_sha256": "309b254cef509c66dc5801ff29b0aa08b36566bb4be7ff4d64bf242292fd4446",
   "packages": [
     "numpy",
     "pillow"

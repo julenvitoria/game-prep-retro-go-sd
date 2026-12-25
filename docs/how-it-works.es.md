@@ -83,7 +83,9 @@ cada una una ejecución de `sndfile.wasm`, que es libsndfile 1.2.2 con libvorbis
 `tools/sndfile/build.py` (su `main.c` hace las llamadas que hace `soundfile`, en su orden). Los
 sonidos decodificados coinciden con los de un PC hasta el último bit salvo en un 0,05 % de las
 muestras, que difieren en uno: dos compilaciones de libsndfile para PC difieren entre sí lo
-mismo (redondeo de coma flotante). Por lo demás el pack es el mismo archivo, bloque a bloque,
+mismo (redondeo de coma flotante). Las muestras que pasan del máximo se recortan, cosa que la
+lectura int16 de libsndfile no hace con Vorbis: les cambia el signo, un chasquido en un sonido
+alto. Por lo demás el pack es el mismo archivo, bloque a bloque,
 que crea `gmr_prep.py` en un PC; `tools/test_gmr.py` lo comprueba en un Chromium sin ventana,
 con un juego sintético (`tools/gmr_fixture.py`) o con juegos reales.
 

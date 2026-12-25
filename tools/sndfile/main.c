@@ -4,7 +4,10 @@
  *   sndfile info  IN             -> stdout "samplerate channels frames seekable"
  *                                   (soundfile.info(BytesIO))
  *   sndfile read  IN OUT.raw     -> OUT: the int16 samples, interleaved, as
- *                                   soundfile.read(BytesIO, dtype="int16") reads them
+ *                                   soundfile.read(BytesIO, dtype="int16") reads them; but
+ *                                   a Vorbis sample past full scale is clipped (see below)
+ *   sndfile readf IN OUT.f32     -> OUT: the float32 samples, interleaved and not clipped,
+ *                                   as soundfile.read(BytesIO, dtype="float32") reads them
  *   sndfile write IN.f32 OUT RATE CHANNELS FORMAT LEVEL
  *                                -> OUT: IN's float32 frames (interleaved) written as
  *                                   SoundFile(OUT, "w", RATE, CHANNELS, format=..,
@@ -14,6 +17,7 @@
  * IN is read whole and opened with sf_open_virtual over memory, as soundfile opens a BytesIO;
  * OUT of write is a file (sf_open), as pack.py names one. Exit 0 on success; else libsndfile's
  * message on stderr and exit 1. */
+#include <math.h>
 #include <sndfile.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -63,6 +67,27 @@ static SNDFILE *open_read(const char *path, Mem *m, SF_INFO *info) {
 	return f;
 }
 
+/* sf_readf_short of a Vorbis file, with the samples past full scale clipped. libsndfile 1.2.2
+ * makes them with lrintf(x * 32767) into a short, SFC_SET_CLIPPING or not, so a loud sample
+ * changes its sign: a click. The rest are the same numbers. */
+static sf_count_t read_vorbis(SNDFILE *f, short *out, sf_count_t frames, int channels) {
+	enum { BLOCK = 4096 };
+	float *buf = malloc((size_t)BLOCK * channels * sizeof(float));
+	sf_count_t done = 0;
+	if (!buf) return 0;
+	while (done < frames) {
+		sf_count_t n = sf_readf_float(f, buf, frames - done < BLOCK ? frames - done : BLOCK);
+		if (n <= 0) break;
+		for (sf_count_t i = 0; i < n * channels; i++) {
+			float x = buf[i] * 32767.0f;
+			*out++ = x >= 32767.0f ? 32767 : x <= -32768.0f ? -32768 : (short)lrintf(x);
+		}
+		done += n;
+	}
+	free(buf);
+	return done;
+}
+
 int main(int argc, char **argv) {
 	if (argc >= 3 && !strcmp(argv[1], "info")) {
 		Mem m; SF_INFO info;
@@ -72,12 +97,14 @@ int main(int argc, char **argv) {
 		sf_close(f);
 		return 0;
 	}
-	if (argc >= 4 && !strcmp(argv[1], "read")) {
+	if (argc >= 4 && (!strcmp(argv[1], "read") || !strcmp(argv[1], "readf"))) {
+		int as_float = !strcmp(argv[1], "readf");
 		Mem m; SF_INFO info;
 		SNDFILE *f = open_read(argv[2], &m, &info);
 		if (!f) return 1;
 		/* soundfile.read(): _prepare_read (seek to 0 when seekable), _check_frames (what
-		 * is left after tell()), then one sf_readf_short of that many frames */
+		 * is left after tell()), then one sf_readf_short (or _float) of that many
+		 * frames */
 		sf_count_t frames = info.frames;
 		if (info.seekable) {
 			sf_seek(f, 0, SEEK_SET);
@@ -85,12 +112,16 @@ int main(int argc, char **argv) {
 			if (frames > left) frames = left;
 		}
 		if (frames < 0) frames = 0;
-		short *buf = malloc((size_t)(frames * info.channels + 1) * sizeof(short));
-		sf_count_t got = sf_readf_short(f, buf, frames);
+		size_t size = as_float ? sizeof(float) : sizeof(short);
+		void *buf = malloc((size_t)(frames * info.channels + 1) * size);
+		if (!buf) { fprintf(stderr, "out of memory\n"); return 1; }
+		sf_count_t got = as_float ? sf_readf_float(f, buf, frames)
+			: (info.format & SF_FORMAT_SUBMASK) == SF_FORMAT_VORBIS ? read_vorbis(f, buf, frames, info.channels)
+			: sf_readf_short(f, buf, frames);
 		sf_close(f);
 		FILE *o = fopen(argv[3], "wb");
 		if (!o) { fprintf(stderr, "%s: cannot write\n", argv[3]); return 1; }
-		fwrite(buf, sizeof(short) * info.channels, (size_t)got, o);
+		fwrite(buf, size * info.channels, (size_t)got, o);
 		fclose(o);
 		printf("%d %d %lld\n", info.samplerate, info.channels, (long long)got);
 		return 0;
@@ -124,6 +155,6 @@ int main(int argc, char **argv) {
 		sf_close(f);
 		return 0;
 	}
-	fprintf(stderr, "usage: sndfile info IN | read IN OUT.raw | write IN.f32 OUT RATE CHANNELS FORMAT LEVEL\n");
+	fprintf(stderr, "usage: sndfile info IN | read IN OUT.raw | readf IN OUT.f32 | write IN.f32 OUT RATE CHANNELS FORMAT LEVEL\n");
 	return 2;
 }

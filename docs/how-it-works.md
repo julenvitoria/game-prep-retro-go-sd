@@ -72,7 +72,8 @@ for it: the same calls `pack.py` makes (`read`, `info`, `SoundFile` for writing)
 `soundfile` wheels bundle), built unchanged by `tools/sndfile/build.py` (its `main.c` makes the
 calls `soundfile` makes, in its order). Decoded sounds match a PC's to the last bit except for
 about 0.05% of samples, off by one: two PC builds of libsndfile differ between themselves as
-much (float rounding). The pack is otherwise the same file, chunk by chunk, as `gmr_prep.py`
+much (float rounding). Samples past full scale are clipped, which libsndfile's own int16 reading
+does not do for Vorbis: it changes their sign, a click in a loud sound. The pack is otherwise the same file, chunk by chunk, as `gmr_prep.py`
 makes on a PC; `tools/test_gmr.py` checks this in a headless Chromium, on a synthetic game
 (`tools/gmr_fixture.py`) or on real ones.
 
