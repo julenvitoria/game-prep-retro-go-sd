@@ -1,0 +1,196 @@
+{
+  "id": "openbor",
+  "kind": "pak",
+  "name": "OpenBOR (openbor-retro-go-sd)",
+  "port": "https://github.com/julenvitoria/openbor-retro-go-sd",
+  "port_commit": "1697b776c26e16b3280b0dcd904d2081ac3e0344",
+  "core_repo": "https://github.com/julenvitoria/openbor-retro-go-sd",
+  "core_commit": "1697b776c26e16b3280b0dcd904d2081ac3e0344",
+  "sha1": {},
+  "cwd": "tools",
+  "dirs": [
+    "tools",
+    "tools/in",
+    "tools/out"
+  ],
+  "files": [
+    "tools/prepare.py",
+    "tools/paknorm.py",
+    "tools/pakslim.py",
+    "tools/pakchunks.py",
+    "tools/pakcover.py"
+  ],
+  "sources_sha256": "2bbef764879d669c2edd1cd40b97dc2152f998cab50a282ecd014dd8e86cdbd1",
+  "packages": [
+    "pillow"
+  ],
+  "pak": {
+    "dir": "in"
+  },
+  "options": [
+    {
+      "id": "mode",
+      "label": "borMode",
+      "default": "lazy",
+      "choices": [
+        {
+          "id": "full",
+          "args": []
+        },
+        {
+          "id": "slim",
+          "args": [
+            "--slim"
+          ]
+        },
+        {
+          "id": "lazy",
+          "args": [
+            "--slim",
+            "--lazy"
+          ]
+        },
+        {
+          "id": "tables",
+          "args": [
+            "--slim",
+            "--lazy",
+            "--tables"
+          ]
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "python": [
+        "prepare.py",
+        "{input}",
+        "--name",
+        "{stem}",
+        "--out",
+        "out"
+      ],
+      "tools": [
+        "openbor_mkimage.wasm",
+        "openbor_pakmusic.wasm"
+      ],
+      "outs": "^out/(roms|covers)/",
+      "zipFrom": "out/",
+      "blob": true
+    }
+  ],
+  "output": "{stem}-openbor.zip",
+  "sd_path": "/roms/openbor/",
+  "also": [
+    "/cores/openbor.bin",
+    "/cores/openbor.ro"
+  ],
+  "ui": {
+    "button": "generateBor",
+    "working": "packingBor",
+    "copyStep": "stepUnzipBor",
+    "romStep": "stepBor",
+    "coreStep": "stepCoreBor",
+    "any": "borAny",
+    "label": "borLabel"
+  },
+  "known": {
+    "1a0167064a188db7c3ebc0d2b7ef9a519ece6cac": [
+      "Beats of Rage",
+      "full"
+    ],
+    "c2b6258f9d0048ec5b82dd9aa629a0ad94ca828e": [
+      "Double Dragon Advance",
+      "full"
+    ],
+    "e2112c8712190f7fd5f41088c143bf31d3953583": [
+      "Double Dragon 3",
+      "full"
+    ],
+    "684bd8cd54eed9b197f684eb74f57790baf2b8c5": [
+      "Rhythm of Destruction",
+      "full"
+    ],
+    "8944bc365160c06cc1a0299dbed07ace9a112db1": [
+      "Rage of the Streets",
+      "slim"
+    ],
+    "508e360edae7027bfc4d2868c1824ef655a8cb30": [
+      "Teenage Mutant Ninja Turtles",
+      "slim"
+    ],
+    "a9fbd19e82d0341bec8ccf76aa7584c3b1269e3e": [
+      "Xenozoic Tales",
+      "slim"
+    ],
+    "c8adbc0ed7d54d8754dec82381ee2e0042fb5cc3": [
+      "Night Slashers X",
+      "slim"
+    ],
+    "74b4733eddbdbac7d264ea974b863ad30fffc952": [
+      "BoR Xtra",
+      "slim"
+    ],
+    "f71c2c8f3726d7d3357ba920e5af59ffa6052821": [
+      "Battletoads",
+      "slim"
+    ],
+    "64cd257bcc977af997968d9733f9adc38659ff94": [
+      "Knights & Dragons",
+      "slim"
+    ],
+    "861606662143766db791a00699965a8640eeb6ee": [
+      "Strider",
+      "slim"
+    ],
+    "f6e990ad4637727017f002ef337120f2eaf2ac07": [
+      "Megaman Forever",
+      "slim"
+    ],
+    "73bb46cf439ece98eb25495707936e3fa90c042c": [
+      "Golden Axe",
+      "tables"
+    ],
+    "859c759504745633e32f0011873c2954b8f4f127": [
+      "A Tale of Vengeance",
+      "lazy"
+    ],
+    "e6d3ef9d64017a02148e84faf6e0fbad27586607": [
+      "Captain Commando and the Avengers",
+      "lazy"
+    ],
+    "1246b2f72c3bc9fab9c826be161e5ca7abb3ee53": [
+      "Double Dragon Gaiden",
+      "lazy"
+    ],
+    "8a178b6a3e2e88a5be7e8d2416d65c7350d1c3e2": [
+      "Double Dragon Extreme",
+      "lazy"
+    ],
+    "495fd24bf1e88b8d2b3bf9c35e4ae05bef1db67e": [
+      "Hyper Final Fight 2",
+      "lazy"
+    ],
+    "e3ab4fd3ea3d81b5da296f8c35218a7ec79e0122": [
+      "Mortal Kombat Trilogy",
+      "lazy"
+    ],
+    "ec668fe8ac2c70900ba502a839a2fe062d8c4dc4": [
+      "Mortal Kombat Unlimited",
+      "lazy"
+    ],
+    "15cff063493984c8074d7f622e3269ce79771c3a": [
+      "Splatterhouse 1",
+      "lazy"
+    ],
+    "55fbc6da694f201fbeb9039a1d078851102d558e": [
+      "Splatterhouse 2",
+      "lazy"
+    ],
+    "4354b91ba95576137a48b261bfa6f59b2892f3f6": [
+      "Splatterhouse 3",
+      "lazy"
+    ]
+  }
+}

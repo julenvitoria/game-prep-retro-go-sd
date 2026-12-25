@@ -183,6 +183,27 @@ def same_picture(page, here, port, pak):
     return off(page) <= off(here) * 1.2 + 0.5
 
 
+def songs(a, b):
+    """Two packs that differ: how many songs do, if that is all, and each in its length, its header and
+    95% of its bytes the same (an Ogg decodes to the same sound, not to the same last bit, on two
+    machines); None if they are not the same game"""
+    n = struct.unpack("<I", a[-4:])[0]
+    if len(a) != len(b) or a[n:] != b[n:]:
+        return None
+    other = 0
+    while n + 12 <= len(a) - 4:
+        entry, start, size = struct.unpack_from("<III", a, n)
+        if not entry:
+            break
+        n += entry
+        x, y = a[start:start + size], b[start:start + size]
+        if x != y:
+            if x[:160] != y[:160] or x[:9] != b"BOR music" or sum(i != j for i, j in zip(x, y)) > size * 0.05:
+                return None
+            other += 1
+    return other
+
+
 def compare(ff, server, url, port, path, mode, tmp, seen):
     name, mine = os.path.basename(path), os.path.join(seen, os.path.basename(path))
     if mine != path:
@@ -224,7 +245,11 @@ def compare(ff, server, url, port, path, mode, tmp, seen):
                 while True:
                     a, b = page.read(1 << 20), here.read(1 << 20)
                     if a != b:
-                        return f"{name}: {n} is not the same"
+                        there = songs(z.read(n), open(os.path.join(out, n), "rb").read()) if n.endswith(".pak") else None
+                        if not there:
+                            return f"{name}: {n} is not the same"
+                        print(f"    {name}: {there} songs from Ogg not the same to the last bit")
+                        break
                     if not a:
                         break
     size = os.path.getsize(os.path.join(tmp, "page.zip")) / 1e6
