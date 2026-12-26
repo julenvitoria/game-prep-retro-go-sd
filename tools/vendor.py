@@ -246,7 +246,9 @@ FILE_GAMES = {
             "output": "openlara-pkd.zip",
             "sd_path": "/homebrews/openlara/",
             "also": ["/homebrews/OpenLara.bin"],
-            "extra_files": {"TITLE.SCR / TRACKS.AD4": "https://github.com/XProger/OpenLara/tree/master/src/platform/gba/data"},
+            # (not master: since 2026-12-26 its TRACKS.AD4 is in a newer format, noise in the port,
+            # whose src/platform/gnw/sound.cpp decodes the one before)
+            "extra_files": {"TITLE.SCR / TRACKS.AD4": "https://github.com/XProger/OpenLara/tree/3b268ca4bf986c380f44a26ffd9218bf6d376249/src/platform/gba/data"},
             "ui": {"button": "generateTr", "reading": "readingTr", "working": "packingTr", "copyStep": "stepUnzip",
                    "romStep": "stepTr", "coreStep": "stepCoreTr", "any": "trAny", "other": "trOther", "label": "trLabel",
                    "needs": "trNeeds"},

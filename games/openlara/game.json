@@ -38,7 +38,7 @@
     "/homebrews/OpenLara.bin"
   ],
   "extra_files": {
-    "TITLE.SCR / TRACKS.AD4": "https://github.com/XProger/OpenLara/tree/master/src/platform/gba/data"
+    "TITLE.SCR / TRACKS.AD4": "https://github.com/XProger/OpenLara/tree/3b268ca4bf986c380f44a26ffd9218bf6d376249/src/platform/gba/data"
   },
   "ui": {
     "button": "generateTr",
