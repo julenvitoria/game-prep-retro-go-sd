@@ -27,7 +27,7 @@ jobs:
           echo "code=$?" >> "$GITHUB_OUTPUT"
           cat report.md
       - name: Open an issue
-        if: steps.cmp.outputs.code == '1'
+        if: steps.cmp.outputs.code == '1' || steps.cmp.outputs.code == '3'   # (3: some could not be checked, too)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -35,6 +35,6 @@ jobs:
           if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number -q '.[].number')" ]; then
             gh issue create --title "$title" --body-file report.md
           fi
-      - name: Fail if the check itself broke
+      - name: Fail if any could not be checked
         if: steps.cmp.outputs.code != '0' && steps.cmp.outputs.code != '1'
         run: exit 1

@@ -3,9 +3,9 @@
   "kind": "gmr",
   "name": "GameMaker Studio 1.x (gmrunner)",
   "port": "https://github.com/julenvitoria/gmrunner-retro-go-sd",
-  "port_commit": "835c15bf2cf51ce6d6ac986845e10a2e978257cb",
+  "port_commit": "1a16b18671dba99261eaa3703605235d6ac06736",
   "core_repo": "https://github.com/julenvitoria/gmrunner-retro-go-sd",
-  "core_commit": "835c15bf2cf51ce6d6ac986845e10a2e978257cb",
+  "core_commit": "1a16b18671dba99261eaa3703605235d6ac06736",
   "sha1": {},
   "cwd": "tools",
   "dirs": [
