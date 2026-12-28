@@ -7,7 +7,7 @@ PORT: an openbor-retro-go-sd checkout with its PC tools built (make -f port/pc/M
 Without PACKs, a tiny game made here (no game's data is in this repository), loose and in a .zip,
 and what the page must refuse: 16-bit colour, a big screen, an .spk, scripts for a newer
 OpenBOR. With PACKs, each goes to the page and to prepare.py with the same options (MODE: full,
-slim, lazy or tables; without it, the one the page starts with). The .pak and the .gnw of the two
+slim, lazy, tables or share; without it, the one the page starts with). The .pak and the .gnw of the two
 must be the same bytes, but for the songs that came from Ogg (the same length, header and sound: the
 last bit of a sample may differ); the cover, the same picture but for its JPEG (Pyodide's Pillow
 writes it with other bytes).
@@ -308,7 +308,7 @@ def main():
             zipped = os.path.join(seen, "a download.zip")
             with zipfile.ZipFile(zipped, "w", zipfile.ZIP_DEFLATED) as z:
                 z.write(tiny(seen, "zipped.pak"), "folder/zipped.pak")
-            for path, mode in ((game, ""), (game, "full"), (game, "tables"), (zipped, "slim")):
+            for path, mode in ((game, ""), (game, "full"), (game, "tables"), (game, "share"), (zipped, "slim")):
                 bad.append(compare(ff, server, url, port, path, mode, tmp, seen))
             spk = os.path.join(seen, "locked.spk")
             open(spk, "wb").write(os.urandom(5000))

@@ -82,7 +82,7 @@ it has to be, and offers the best one of each region to save with that name. No 
   Studio 2 games (bytecode 17) are refused, as the core does not run them. A large game takes a
   few minutes, and the first time the browser also downloads numpy (12 MB).
 - **OpenBOR:** the port's `prepare.py` makes the game's `.pak` as the console wants it, its image
-  (`.gnw`) and its cover, in a `.zip` to unzip at the root of the card, for version 0.1.9 or later
+  (`.gnw`) and its cover, in a `.zip` to unzip at the root of the card, for version 0.1.11 or later
   of the core. The games tried on the console are recognised, and the menu starts with what each
   was prepared with; for any other it starts with the choice that saves memory, and the page says
   that it was not tried. Games with 16 or 32-bit colour or a bigger screen, `.spk` packs and

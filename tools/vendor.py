@@ -889,10 +889,10 @@ def vendor_tic(gid, port):
 PAK_GAMES = {
     "openbor": {
         "port": "https://github.com/julenvitoria/openbor-retro-go-sd",
-        "scripts": ["prepare.py", "paknorm.py", "pakslim.py", "pakchunks.py", "pakcover.py"],
+        "scripts": ["prepare.py", "paknorm.py", "pakslim.py", "pakshare.py", "pakchunks.py", "pakcover.py"],
         "wasm": ["openbor_mkimage.wasm", "openbor_pakmusic.wasm"],
         "licences": {"LICENSE.txt": "COPYING", "LICENSE-OpenBOR.txt": "third_party/openbor/LICENSE"},
-        "readme_has": ["prepare.py", "--slim", "--lazy", "--tables"],
+        "readme_has": ["prepare.py", "--slim", "--lazy", "--tables", "--share"],
         "manifest": {
             "kind": "pak",
             "name": "OpenBOR (openbor-retro-go-sd)",
@@ -902,7 +902,8 @@ PAK_GAMES = {
                 {"id": "full", "args": []},
                 {"id": "slim", "args": ["--slim"]},
                 {"id": "lazy", "args": ["--slim", "--lazy"]},
-                {"id": "tables", "args": ["--slim", "--lazy", "--tables"]}]}],
+                {"id": "tables", "args": ["--slim", "--lazy", "--tables"]},
+                {"id": "share", "args": ["--lazy", "--tables", "--share"]}]}],
             "steps": [{"python": ["prepare.py", "{input}", "--name", "{stem}", "--out", "out"],
                        "tools": ["openbor_mkimage.wasm", "openbor_pakmusic.wasm"],
                        "outs": "^out/(roms|covers)/", "zipFrom": "out/", "blob": True}],

@@ -87,7 +87,7 @@ se incluye ninguna BIOS.
   numpy (12 MB).
 - **OpenBOR:** el `prepare.py` del port crea el `.pak` del juego como lo quiere la consola, su
   imagen (`.gnw`) y su portada, en un `.zip` para descomprimir en la raíz de la tarjeta, para la
-  versión 0.1.9 o posterior del core. Los juegos probados en la consola se reconocen, y el menú
+  versión 0.1.11 o posterior del core. Los juegos probados en la consola se reconocen, y el menú
   empieza con lo que se usó para preparar cada uno; con cualquier otro empieza en la opción que
   ahorra memoria, y la página avisa de que no se ha probado. Los juegos con color de 16 o 32 bits
   o una pantalla mayor, los `.spk` y los que tienen guiones para un OpenBOR más nuevo se
