@@ -3,9 +3,9 @@
   "kind": "pak",
   "name": "OpenBOR (openbor-retro-go-sd)",
   "port": "https://github.com/julenvitoria/openbor-retro-go-sd",
-  "port_commit": "c1f1de3bf8ec9ec9eb293e127553a8c7948c140a",
+  "port_commit": "1b44ab88fefd7569d1674458538eca2d57d36f42",
   "core_repo": "https://github.com/julenvitoria/openbor-retro-go-sd",
-  "core_commit": "c1f1de3bf8ec9ec9eb293e127553a8c7948c140a",
+  "core_commit": "1b44ab88fefd7569d1674458538eca2d57d36f42",
   "sha1": {},
   "cwd": "tools",
   "dirs": [
@@ -21,7 +21,7 @@
     "tools/pakchunks.py",
     "tools/pakcover.py"
   ],
-  "sources_sha256": "35b1683e94e78c742bdd0fc49f97a35b7f3436d9238ab0bb72dea0301f5b99df",
+  "sources_sha256": "9f40af255a6cf51fa7d3557d6de77f27be11b5176aea587a59739fcd21323129",
   "packages": [
     "pillow"
   ],
