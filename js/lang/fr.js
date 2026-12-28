@@ -208,6 +208,7 @@ export default {
   "offlineReady": "Prête pour une utilisation hors ligne.",
   "offlineIncomplete": "Enregistrée pour une utilisation hors ligne, sauf {0} fichiers : nouvel essai à la prochaine visite.",
   "gmAlone": "Il n'y a ici que le fichier de données du jeu. Beaucoup de jeux GameMaker lisent aussi des fichiers de leur dossier (textes, polices, réglages : Spelunky, son dossier locale) et sans eux n'affichent aucun texte ou ne démarrent pas. Choisissez plutôt le .zip du jeu tel que téléchargé, ou faites glisser ici le dossier complet du jeu (celui qui contient data.win), avec ses sous-dossiers. S'il n'y a rien d'autre que le .exe et les .dll à côté de data.win, vous pouvez continuer ainsi.",
+  "gmSounds": "Le jeu est créé, mais ces sons n'ont pas été trouvés et resteront muets : {0}. Choisissez le jeu entier, tel que téléchargé, avec ces fichiers dedans.",
   "generateTic": "Créer les cartouches .tic",
   "readingTic": "Lecture des cartouches…",
   "packingTic": "Préparation des cartouches (compilation du code)…",

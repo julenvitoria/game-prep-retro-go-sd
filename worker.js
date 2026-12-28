@@ -220,7 +220,7 @@ async function runSteps(py, m, base, rom, stem, parts, args) {
   else if (dir) for (const p of parts) py.FS.writeFile(`${work}/${dir}/${p.name}`, new Uint8Array(p.data));
   else py.FS.writeFile(`${work}/${m.input}`, new Uint8Array(rom));
   status("extracting");
-  let out = null, outName = null, note = null;
+  let out = null, outName = null, note = null, noteKey = null;
   for (const step of m.steps) {
     if (step.python) {
       for (const t of step.tools || []) tools[t] = await wasmModule(`${base}${m.cwd ? m.cwd + "/" : ""}${t}`);
@@ -252,6 +252,9 @@ async function runSteps(py, m, base, rom, stem, parts, args) {
       if (step.out) out = py.FS.readFile(`${work}/${step.out}`);
       if (step.outs) {
         const r = collectOuts(py, work, step);
+        // (gmr_prep.py goes on without the sounds it does not find: which ones)
+        const mute = m.gm && /^sounds NOT found, silent in the pack: (.*)$/m.exec(outLines.join("\n"));
+        if (mute) { note = mute[1]; noteKey = "gmSounds"; }
         if (r) { out = r.data; outName = m.output.replace("{stem}", m.tic || m.pak ? stem : r.stem); }
       }
     } else if (step.wasm) {
@@ -274,8 +277,8 @@ async function runSteps(py, m, base, rom, stem, parts, args) {
     }
   }
   if (!out) throw new Error("no output");
-  if (out instanceof Blob) return { name: outName, note, data: out };
-  return { name: outName || m.output.replace("{stem}", stem), note, data: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
+  if (out instanceof Blob) return { name: outName, note, noteKey, data: out };
+  return { name: outName || m.output.replace("{stem}", stem), note, noteKey, data: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
 }
 
 // A game whose steps are all WebAssembly (Tomb Raider): no Python, files in memory. Its tool
@@ -367,8 +370,8 @@ onmessage = async (e) => {
   if (m.type !== "run") return;
   running = true;
   try {
-    const { name, data, note } = await run(m.gid, m.rom, m.langs || [], m.stem || "out", m.parts || [], m.args || []);
-    say({ type: "done", name, data, note }, data instanceof Blob ? [] : [data]);
+    const { name, data, note, noteKey } = await run(m.gid, m.rom, m.langs || [], m.stem || "out", m.parts || [], m.args || []);
+    say({ type: "done", name, data, note, noteKey }, data instanceof Blob ? [] : [data]);
   } catch (err) {
     const detail = (err && err.detail) || String((err && err.message) || err);
     // (a Python error: its traceback, whose last line says what went wrong)

@@ -68,6 +68,12 @@ Pyodide's numpy and Pillow, and returns the pack and its `.keys` in a `.zip` wit
 on the card (`roms/gmr/`). The loose files go in a folder named for the game (its name in the
 data file), which names the pack; an archive keeps its own name.
 
+Some games keep sounds outside the data file: the music as loose `.ogg` files, audio groups as
+`audiogroup1.dat`… `pack.py` looks for them by name in all it is given, as they may be in another
+folder than the data file (PortMaster's `gamedata/` and `assets/`) or inside the `.apk` that comes
+with the game, so a dropped folder goes to it whole; only what is in the data file's own folder is packed as the game's included files. A sound
+that is not found is silent in the pack, and the page names it.
+
 `pack.py` decodes and encodes Ogg Vorbis with Python's `soundfile`, which is libsndfile, and
 Pyodide has no libsndfile. So `games/gmr/tools/soundfile.py` (from `tools/sndfile/`) stands in
 for it: the same calls `pack.py` makes (`read`, `info`, `SoundFile` for writing), each a run of

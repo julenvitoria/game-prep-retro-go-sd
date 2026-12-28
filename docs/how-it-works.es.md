@@ -79,6 +79,13 @@ en un `.zip` con su sitio en la tarjeta (`roms/gmr/`). Los archivos sueltos van 
 con el nombre del juego (el que lleva el archivo de datos), que da nombre al pack; un archivo
 comprimido conserva el suyo.
 
+Algunos juegos tienen sonidos fuera del archivo de datos: la música en `.ogg` sueltos, grupos de
+audio en `audiogroup1.dat`… `pack.py` los busca por su nombre en todo lo que recibe, porque pueden
+estar en otra carpeta que el archivo de datos (`gamedata/` y `assets/` en PortMaster) o dentro del
+`.apk` que viene con el juego, así que una carpeta arrastrada le llega entera; solo lo que hay en la carpeta del archivo de datos se empaqueta
+como archivos incluidos del juego. Un sonido que no se encuentra queda mudo en el pack, y la página
+lo nombra.
+
 `pack.py` decodifica y codifica Ogg Vorbis con el `soundfile` de Python, que es libsndfile, y
 Pyodide no tiene libsndfile. Así que `games/gmr/tools/soundfile.py` (de `tools/sndfile/`) ocupa
 su lugar: las mismas llamadas que hace `pack.py` (`read`, `info`, `SoundFile` para escribir),

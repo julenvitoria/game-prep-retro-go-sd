@@ -208,6 +208,7 @@ export default {
   "offlineReady": "已可离线使用。",
   "offlineIncomplete": "已保存以便离线使用，但有 {0} 个文件除外：下次访问时会重试。",
   "gmAlone": "这里只有游戏的数据文件。许多 GameMaker 游戏还会读取其文件夹中的文件（文本、字体、设置：Spelunky 读取其 locale 文件夹），缺少它们就不显示文字或无法启动。请改为选择下载时的游戏 .zip，或把整个游戏文件夹（含 data.win 的那个）连同子文件夹拖到这里。如果 data.win 旁边只有 .exe 和 .dll 文件，可以照此继续。",
+  "gmSounds": "游戏已生成，但未找到以下声音，它们将没有声音：{0}。请选择下载时的完整游戏，其中要包含这些文件。",
   "generateTic": "生成 .tic 卡带",
   "readingTic": "正在读取卡带…",
   "packingTic": "正在准备卡带（编译代码）…",

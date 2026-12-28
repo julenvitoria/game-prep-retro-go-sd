@@ -208,6 +208,7 @@ export default {
   "offlineReady": "Pronta per l'uso offline.",
   "offlineIncomplete": "Salvata per l'uso offline, tranne {0} file: si riproverà alla prossima visita.",
   "gmAlone": "Qui c'è solo il file di dati del gioco. Molti giochi GameMaker leggono anche file dalla loro cartella (testi, font, impostazioni: Spelunky, la sua cartella locale) e senza di essi non mostrano testo o non partono. Scegli piuttosto lo .zip del gioco così come scaricato, oppure trascina qui l'intera cartella del gioco (quella con data.win), con le sottocartelle. Se accanto a data.win ci sono solo l'.exe e i .dll, puoi andare avanti così.",
+  "gmSounds": "Il gioco è pronto, ma questi suoi suoni non sono stati trovati e resteranno muti: {0}. Scegli il gioco intero, così come scaricato, con quei file dentro.",
   "generateTic": "Crea le cartucce .tic",
   "readingTic": "Lettura delle cartucce…",
   "packingTic": "Preparazione delle cartucce (compilazione del codice)…",

@@ -147,11 +147,14 @@ async function pickGm(g, loose) {
     const bad = head(h);
     if (bad) return bad;
     const stem = h.name || stemOf(it.name);
-    // the game: the data file and what is in its folder, subfolders too (a dropped folder),
-    // with their paths from there
-    const dir = it.path.includes("/") ? it.path.slice(0, it.path.lastIndexOf("/") + 1) : "";
-    const mine = plain.filter((x) => x === it || (x.path.startsWith(dir) && (dir || !x.deep)));
-    const parts = mine.map((x) => ({ name: x.path.slice(dir.length), rom: x.rom }));
+    // the game: the data file and the files beside it, or the whole folder that was dropped, with
+    // their paths from there (its music may be in another folder than the data file: gmr_prep.py
+    // looks for it in all of it, in the .apk that comes with some games too, and takes the rest only
+    // from the data file's own)
+    const pathOf = (x) => x.path || x.name;          // (what came out of a .zip has no path)
+    const dir = pathOf(it).includes("/") ? pathOf(it).slice(0, pathOf(it).indexOf("/") + 1) : "";
+    const mine = loose.filter((x) => x === it || ((plain.includes(x) || /\.apk$/i.test(x.name)) && pathOf(x).startsWith(dir) && (dir || !x.deep)));
+    const parts = mine.map((x) => ({ name: pathOf(x).slice(dir.length), rom: x.rom }));
     // (the data file alone: many games also read files from their folder -- say so)
     const alone = !parts.some((x) => x.rom !== it.rom && !/\.(exe|dll)$/i.test(x.name));
     return { game: g, parts, name: it.name, stem, warn: alone ? t("gmAlone") : null,
@@ -685,7 +688,7 @@ function showDone(d) {
   // (some of what was chosen could not be made: which, and why, as the tool said)
   const note = $("doneNote");
   note.hidden = !d.note;
-  note.textContent = d.note ? t("someFailed", d.note.replace(/(^|\n)[^\n:]*\//g, "$1")) : "";
+  note.textContent = d.note ? t(d.noteKey || "someFailed", d.note.replace(/(^|\n)[^\n:]*\//g, "$1")) : "";
   $("done").hidden = false;
   $("goBtn").hidden = true;                       // (done: the download is the next step)
 }
@@ -714,7 +717,7 @@ async function generate() {
     else if (m.type === "done") {
       finish();
       const url = URL.createObjectURL(new Blob([m.data], { type: "application/octet-stream" }));
-      showDone({ game, name: m.name, url, langs: langs.length, note: m.note });
+      showDone({ game, name: m.name, url, langs: langs.length, note: m.note, noteKey: m.noteKey });
       // (a big game leaves its files in the worker's memory: let go with it)
       if (game.pak) { worker.terminate(); worker = null; }
     } else if (m.type === "error") {

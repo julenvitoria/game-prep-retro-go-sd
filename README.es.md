@@ -81,10 +81,10 @@ se incluye ninguna BIOS.
 - **GameMaker Studio 1.x:** el `gmr_prep.py` del port crea el pack `.gmr` y un archivo `.keys`
   (los botones de la consola, texto que puedes editar), en un `.zip` para descomprimir en la
   raíz de la tarjeta. El juego tal como viene, o su carpeta arrastrada a la página (con sus
-  subcarpetas: muchos juegos leen de ahí textos y fuentes); con el `data.win` solo, la página
-  avisa de ello. Los juegos de GameMaker Studio 2 (bytecode 17) se rechazan, porque el core no
-  los ejecuta. Un juego grande tarda unos minutos, y la primera vez el navegador descarga además
-  numpy (12 MB).
+  subcarpetas: muchos juegos leen de ahí textos y fuentes, o tienen la música en archivos
+  aparte); con el `data.win` solo, la página avisa de ello, y dice qué sonidos no ha encontrado.
+  Los juegos de GameMaker Studio 2 (bytecode 17) se rechazan, porque el core no los ejecuta. Un
+  juego grande tarda unos minutos, y la primera vez el navegador descarga además numpy (12 MB).
 - **OpenBOR:** el `prepare.py` del port crea el `.pak` del juego como lo quiere la consola, su
   imagen (`.gnw`) y su portada, en un `.zip` para descomprimir en la raíz de la tarjeta, para la
   versión 0.1.11 o posterior del core. Los juegos probados en la consola se reconocen, y el menú

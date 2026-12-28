@@ -208,6 +208,7 @@ export default {
   "offlineReady": "Pronta para utilização offline.",
   "offlineIncomplete": "Guardada para utilização offline, exceto {0} ficheiros: será tentado de novo na próxima visita.",
   "gmAlone": "Aqui só está o ficheiro de dados do jogo. Muitos jogos GameMaker também leem ficheiros da sua pasta (textos, tipos de letra, definições: Spelunky, a sua pasta locale) e sem eles não mostram texto ou não arrancam. Escolhe antes o .zip do jogo tal como foi transferido, ou arrasta para aqui a pasta inteira do jogo (a que tem o data.win), com as subpastas. Se ao lado do data.win só houver o .exe e os .dll, podes continuar assim.",
+  "gmSounds": "O jogo está criado, mas estes sons não foram encontrados e ficarão mudos: {0}. Escolhe o jogo inteiro, tal como foi transferido, com esses ficheiros lá dentro.",
   "generateTic": "Criar os cartuchos .tic",
   "readingTic": "A ler os cartuchos…",
   "packingTic": "A preparar os cartuchos (a compilar o código)…",

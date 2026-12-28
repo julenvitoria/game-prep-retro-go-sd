@@ -3,9 +3,9 @@
 
   tools/test_gmr.py [GAME ...] [--keep-temp]
 
-GAME: a game as a user would choose it (a .zip / .apk / .exe, a data.win, or a folder: its
-files chosen together); without one,
-tools/gmr_fixture.py makes a synthetic game. Each is run through the page (served from this
+GAME: a game as a user would choose it (a .zip / .apk / .exe, a data.win, or a folder: dropped
+on the page, subfolders too); without one, tools/gmr_fixture.py makes synthetic games: a plain
+one, and one with sounds in files of their own, as a .zip and as a folder. Each is run through the page (served from this
 folder; Playwright's Chromium) and through games/gmr/tools/gmr_prep.py with this machine's
 Python (numpy, Pillow, soundfile), and the two packs are compared chunk by chunk, with the
 .keys files. Chunks made from decoded sound (SNDA) or quantized images (IMG8) may differ by
@@ -19,6 +19,7 @@ import atexit
 import functools
 import http.server
 import io
+import json
 import os
 import shutil
 import struct
@@ -83,15 +84,36 @@ def serve():
     return f"http://127.0.0.1:{s.server_address[1]}/"
 
 
+# A folder dropped on the page: Playwright cannot drag one, so its files come in by an <input> for
+# folders and are handed to the page's own drop as the browser would, entry by entry.
+DROP = """(input) => {
+  const root = {name: '', kids: new Map()};
+  for (const f of input.files) {
+    let at = root; const p = f.webkitRelativePath.split('/');
+    p.forEach((n, i) => { if (!at.kids.has(n)) at.kids.set(n, i < p.length - 1 ? {name: n, kids: new Map()} : {name: n, file: f}); at = at.kids.get(n); });
+  }
+  const entry = (n, dir) => { const fullPath = dir + '/' + n.name; return n.file
+    ? {name: n.name, fullPath, isDirectory: false, file: (ok) => ok(new File([n.file], n.name))}
+    : {name: n.name, fullPath, isDirectory: true, createReader: () => { let all = [...n.kids.values()].map((k) => entry(k, fullPath)); return {readEntries: (ok) => { const some = all; all = []; ok(some); }}; }}; };
+  const e = new Event('drop', {bubbles: true, cancelable: true});
+  e.dataTransfer = {items: [...root.kids.values()].map((k) => ({kind: 'file', webkitGetAsEntry: () => entry(k, ''), getAsFile: () => null}))};
+  document.getElementById('drop').dispatchEvent(e);
+}"""
+
+
 def page_run(url, game, out_dir):
+    """-> (the .zip, what the page says of the sounds it did not find)"""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(accept_downloads=True)
         pg.goto(url)
-        # (a folder: its files chosen together, as a user picks a game's loose files)
-        pg.set_input_files("#file", sorted(os.path.join(game, f) for f in os.listdir(game)
-                                           if os.path.isfile(os.path.join(game, f))) if os.path.isdir(game) else game)
+        if os.path.isdir(game):
+            pg.evaluate("() => { const i = document.createElement('input'); i.type = 'file'; i.id = 'aFolder'; i.webkitdirectory = true; document.body.append(i); }")
+            pg.set_input_files("#aFolder", game)
+            pg.locator("#aFolder").evaluate(DROP)
+        else:
+            pg.set_input_files("#file", game)
         pg.wait_for_selector("#picked:not([hidden]), #unknown:not([hidden])", timeout=60000)
         if pg.is_visible("#unknown"):
             raise SystemExit(f"page: {pg.inner_text('#unknown')}")
@@ -106,8 +128,11 @@ def page_run(url, game, out_dir):
         path = os.path.join(out_dir, d.value.suggested_filename)
         d.value.save_as(path)
         print(f"  page: {time.time() - t0:.0f} s;", pg.inner_text("#log").strip().split("\n")[-1])
+        note = pg.inner_text("#doneNote") if pg.is_visible("#doneNote") else ""
+        if note:
+            print("  page:", note)
         b.close()
-    return path
+    return path, note
 
 
 def main():
@@ -121,8 +146,11 @@ def main():
         atexit.register(shutil.rmtree, tmp, True)
     games = a.games
     if not games:
-        games = [os.path.join(tmp, "Fixture Game.zip")]
-        subprocess.check_call([sys.executable, os.path.join(ROOT, "tools", "gmr_fixture.py"), games[0]], stdout=subprocess.DEVNULL)
+        games = [os.path.join(tmp, "Fixture Game.zip"), os.path.join(tmp, "Loose Game.zip"), os.path.join(tmp, "Loose Game")]
+        for g, more in zip(games, ([], ["--loose"])):
+            subprocess.check_call([sys.executable, os.path.join(ROOT, "tools", "gmr_fixture.py"), g, *more], stdout=subprocess.DEVNULL)
+        with zipfile.ZipFile(games[1]) as z:
+            z.extractall(tmp)
     url = serve()
     bad = 0
     for game in games:
@@ -141,9 +169,19 @@ def main():
             src = os.path.join(tmp, "alone", os.path.basename(game))
             os.makedirs(os.path.dirname(src), exist_ok=True)
             shutil.copy2(game, src)
-        subprocess.check_call([sys.executable, os.path.join(tools, "gmr_prep.py"), src, "--out-dir", nat],
-                              stdout=subprocess.DEVNULL, env={**os.environ, "TMPDIR": tmp})
-        z = zipfile.ZipFile(page_run(url, game, tmp))
+        said = json.loads(subprocess.check_output([sys.executable, os.path.join(tools, "gmr_prep.py"), src, "--out-dir", nat, "--json"],
+                                                  stderr=subprocess.DEVNULL, env={**os.environ, "TMPDIR": tmp}))
+        path, note = page_run(url, game, tmp)
+        z = zipfile.ZipFile(path)
+        # (the sounds in files of their own: as many found, and the page names the ones that were not)
+        gone = said["sounds_missing"]
+        print(f"  sounds in other files: from {said['sound_files']}, missing: {', '.join(gone) or 'none'}")
+        if bool(note) != bool(gone) or any(x not in note for x in gone):
+            print("  the page does not say which sounds are missing")
+            bad += 1
+        if not a.games and "Loose" in game and (said["sound_files"], gone) != (3, ["mus_gone.ogg"]):
+            print("  NOT the sounds the synthetic game has")
+            bad += 1
         names = sorted(z.namelist())
         print("  zip:", ", ".join(names))
         for n in names:
