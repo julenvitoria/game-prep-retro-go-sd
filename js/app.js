@@ -284,6 +284,12 @@ async function pick(fileList) {
   }
   if (opening !== mine) return;                    // (others were chosen meanwhile)
   try {
+    if (!games.length) {                           // (a slow connection: they are still coming)
+      if (busy) status("loadingFiles"); else startBusy("loadingFiles", false);
+      busy = true;
+      try { await loadGames(); } catch (err) { if (opening === mine) showError(err.message); return; }
+      if (opening !== mine) return;
+    }
     if (files.length) await tell(files);
     if (bad.length && (!files.length || (current && current.error))) {
       current = { error: "cannotOpen", errorArgs: [bad[0]], items: [], bases: [], langs: [], ignored: [] };
@@ -824,9 +830,22 @@ async function saveOffline() {
   if (!failed) setTimeout(() => { box.hidden = true; }, 6000);
 }
 
+// The manifests: fetched once, and again on the next choice of files if they could not be.
+let loading = null;
+function loadGames() {
+  loading = loading || (async () => {
+    const ids = await (await fetch("games/index.json", { cache: "no-cache" })).json();
+    games = await Promise.all(ids.map(async (id) => (await fetch(`games/${id}/game.json`, { cache: "no-cache" })).json()));
+    renderGames();
+  })().catch((err) => { loading = null; throw err; });
+  return loading;
+}
+
 async function main() {
-  const ids = await (await fetch("games/index.json", { cache: "no-cache" })).json();
-  games = await Promise.all(ids.map(async (id) => (await fetch(`games/${id}/game.json`, { cache: "no-cache" })).json()));
+  // (the page answers from the start: files chosen before the games are here wait for them, in pick)
+  sweep();
+  listen();
+  await loadGames();
   // offline support (sw.js): best effort, the page works without it
   if ("serviceWorker" in navigator) {
     swReady = navigator.serviceWorker.register("sw.js").then(() => {
@@ -838,7 +857,9 @@ async function main() {
     }).catch(() => {});
   }
   saveOffline();
-  sweep();
+}
+
+function listen() {
   const sel = $("lang");
   for (const [code, label] of Object.entries(LANGS)) sel.add(new Option(label, code));
   sel.addEventListener("change", () => { saveLang(sel.value); useLang(sel.value); });
