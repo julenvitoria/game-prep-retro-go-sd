@@ -59,6 +59,24 @@
   #optBox { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
   #optBox label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
   #optBox select { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font: inherit; max-width: 100%; }
+  .folder { margin: 10px 0 0; text-align: center; }
+  #coreBox { margin-top: 14px; }
+  #coreBox label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+  #coreBox select, #dosBox select, #dosBox input:not([type]) { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font: inherit; max-width: 100%; }
+  #dosBox { margin-top: 14px; }
+  #dosBox h3 { margin: 16px 0 8px; font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+  #dosBox small { color: var(--text-muted); font-size: 13px; }
+  #dosBox [hidden] { display: none !important; }
+  .dos-f { display: grid; gap: 4px; margin: 0 0 12px; font-size: 14px; }
+  .dos-t { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; font-size: 14px; }
+  .dos-t small { display: block; }
+  .dos-seg { display: flex; gap: 18px; margin: 0 0 10px; font-size: 14px; }
+  .dos-pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; margin: 0 0 8px; }
+  .dos-k { display: grid; gap: 3px; font-size: 13px; }
+  .dos-k input { width: 100%; box-sizing: border-box; }
+  #dosBox input.bad { border-color: var(--danger); }
+  #dosBox details > div { margin-top: 12px; }
+  #romWarn { white-space: pre-line; }
   #langBox { margin-top: 14px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
   #langBox h3 { margin: 0 0 6px; font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
   #langDrop { border: 2px dashed #3a4862; border-radius: 10px; padding: 12px; text-align: center; cursor: pointer;
@@ -149,13 +167,17 @@
     </div>
     <!-- (no accept=: iOS knows no type for .sfc/.smc and greys those files out; the SHA-1 tells the game anyway) -->
     <input id="file" type="file" multiple>
+    <p class="folder"><button class="btn" id="folderBtn" type="button" data-i18n="dos_pick_folder" hidden></button></p>
+    <input id="folder" type="file" webkitdirectory hidden>
 
     <div id="picked" hidden style="margin-top:16px">
       <div class="row"><span class="game" id="gameName"></span><span class="pill" id="romLabel"></span></div>
       <p class="muted" id="romFile" style="margin:6px 0 0"></p>
       <p id="romWarn" class="note" hidden></p>
       <p id="ignored" class="err" hidden style="margin:8px 0 0"></p>
+      <div id="coreBox" hidden></div>
       <div id="optBox" hidden></div>
+      <div id="dosBox" hidden></div>
       <div id="langBox" hidden>
         <h3 data-i18n="langTitle"></h3>
         <p class="muted" data-i18n="langHelp" style="margin:0"></p>
@@ -171,6 +193,10 @@
       </div>
     </div>
     <p id="unknown" class="err" hidden style="margin:16px 0 0"></p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="dosBtn" data-i18n="itIsDos" hidden></button>
+      <a class="btn" id="dosLink" href="https://julenvitoria.github.io/dos-gnw-imager/" target="_blank" rel="noopener" data-i18n="dosImager" hidden></a>
+    </div>
 
     <div id="busy" hidden style="margin-top:16px">
       <div class="row"><div class="spinner"></div><span id="busyText"></span><span class="muted" id="busyTime"></span></div>

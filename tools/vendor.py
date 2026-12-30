@@ -22,6 +22,7 @@ version and commit the result.
   tools/vendor.py tic80 /path/to/tic80-retro-go-sd       (builds lua.wasm: tools/lua/)
   tools/vendor.py openbor /path/to/openbor-retro-go-sd   (builds its two tools: tools/openbor/)
   tools/vendor.py megacd /path/to/megacd-retro-go-sd     (copies nothing: checks what the port asks for)
+  tools/vendor.py dosat /path/to/DosAT-retro-go-sd       (the same)
 
 The port checkout needs its submodule (git submodule update --init external/<core>).
 """
@@ -765,6 +766,27 @@ DISC_GAMES = {
                    "romStep": "stepMcd", "any": "mcdAny", "via": "mcdVia", "label": "mcdLabel"},
         },
     },
+    # DosAT, the PC core: an MS-DOS game goes as it is, in a folder, with a text file (.dos). The
+    # page's js/dos.js writes it; the games measured with the core are in tools/dosat/known.json.
+    "dosat": {
+        "port": "https://github.com/julenvitoria/DosAT-retro-go-sd",
+        "asks": {"docs/discos.en.md": ["`/roms/dos/`", "`/dos/MONKEY/`", "(8.3) names", "[autoexec]"],
+                 "x86_cfg.c": ['"%s"' % k for k in ("cycles", "xms", "ems", "xms_kb", "hold_clock", "oplmode", "sbtype", "vga_pages",
+                                                    "vga_stride", "vga_hz", "vsync_lock", "retrace_skip", "image", "cycles_for", "jit", "jit_kb", "mscdex")]},
+        "known": "tools/dosat/known.json",
+        "manifest": {
+            "kind": "dos",
+            "name": "MS-DOS (DosAT)",
+            "dos": True,
+            "output": "{stem}.zip",
+            "sd_path": "/roms/dos/{stem}.dos",
+            "also": ["/cores/dosat.bin"],
+            # (the ports here that are of an MS-DOS game: theirs goes first)
+            "own": ["anotherworld", "doom", "flashback", "jazz", "prince", "tyrian", "wolf3d"],
+            "ui": {"button": "generateDos", "reading": "readingDos", "working": "packingDos", "copyStep": "stepCopyDos", "coreStep": "stepCoreDos",
+                   "romStep": "stepDos", "any": "dosAny", "via": "dosVia", "label": "dosLabel"},
+        },
+    },
 }
 
 
@@ -775,7 +797,7 @@ def vendor_disc(gid, port):
         text = open(path).read() if os.path.exists(path) else ""
         for x in has:
             if x not in text:
-                sys.exit(f"{gid}: no \"{x}\" in the port's {name} any more: check that js/chd.js makes the file it takes")
+                sys.exit(f"{gid}: no \"{x}\" in the port's {name} any more: check that js/{'dos' if gid == 'dosat' else 'chd'}.js makes the file it takes")
     dst = os.path.join(ROOT, "games", gid)
     shutil.rmtree(dst, ignore_errors=True)
     os.makedirs(dst)
@@ -784,6 +806,8 @@ def vendor_disc(gid, port):
     manifest = {"id": gid, "kind": m["kind"], "name": m["name"], "port": g["port"], "port_commit": commit,
                 "core_repo": g["port"], "core_commit": commit, "sha1": {}, "files": [],
                 **{k: v for k, v in m.items() if k not in ("kind", "name")}}
+    if "known" in g:
+        manifest["known"] = json.load(open(os.path.join(ROOT, g["known"])))
     with open(os.path.join(dst, "game.json"), "w") as f:
         json.dump(manifest, f, indent=2)
         f.write("\n")
@@ -981,7 +1005,7 @@ def main():
     if gid in DISC_GAMES:
         m = vendor_disc(gid, port)
         add_to_index(gid)
-        print(f"{gid}: {m['port']} @ {m['port_commit'][:10]} still takes the .chd js/chd.js makes")
+        print(f"{gid}: {m['port']} @ {m['port_commit'][:10]} still takes what the page makes (js/{'dos' if gid == 'dosat' else 'chd'}.js)")
         return
     if gid in PAK_GAMES:
         m = vendor_pak(gid, port)

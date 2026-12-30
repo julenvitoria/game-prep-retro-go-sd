@@ -41,7 +41,13 @@ async function firstBytes(stream, n) {
   return b.subarray(0, have);
 }
 
-export async function zipFiles(zip) {
+// A name in a .zip: UTF-8, or whatever an old one was made with
+function zipName(b) {
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1252").decode(b); }
+}
+
+// (all: with its folders, each one's whole path, and what cannot be taken out, marked bad)
+export async function zipFiles(zip, all = false) {
   const tail = await bytesOf(zip, Math.max(0, zip.size - 65557), zip.size);
   let e = tail.length - 22;
   while (e >= 0 && u32(tail, e) !== 0x06054b50) e--;
@@ -49,7 +55,7 @@ export async function zipFiles(zip) {
   const at = u32(tail, e + 16), dir = await bytesOf(zip, at, at + u32(tail, e + 12)), list = [];
   for (let c = 0; c + 46 <= dir.length && u32(dir, c) === 0x02014b50; c += 46 + u16(dir, c + 28) + u16(dir, c + 30) + u16(dir, c + 32)) {
     const method = u16(dir, c + 10), extra = c + 46 + u16(dir, c + 28);
-    const name = nameOf(new TextDecoder().decode(dir.subarray(c + 46, extra)));
+    const path = zipName(dir.subarray(c + 46, extra)), name = nameOf(path), flags = u16(dir, c + 8);
     let size = u32(dir, c + 24), packed = u32(dir, c + 20), local = u32(dir, c + 42);
     // (ZIP64: those at 0xFFFFFFFF are in the extra block 0x0001, in this order)
     for (let x = extra, end = extra + u16(dir, c + 30); x + 4 <= end; x += 4 + u16(dir, x + 2)) {
@@ -57,7 +63,10 @@ export async function zipFiles(zip) {
       let o = x + 4;
       [size, packed, local] = [size, packed, local].map((v) => (v === 0xffffffff ? u32(dir, (o += 8) - 8) + u32(dir, o - 4) * 2 ** 32 : v));
     }
-    if (!name || (method !== 0 && method !== 8)) continue;
+    const bad = method !== 0 && method !== 8 || flags & 1;
+    if (all && !name) { list.push({ path, dir: true }); continue; }
+    if (!name || (bad && !(all && list.push({ path, name, size, bad: true })))) continue;
+    if (bad) continue;
     const data = async () => {
       const h = await bytesOf(zip, local, local + 30), start = local + 30 + u16(h, 26) + u16(h, 28);
       return zip.slice(start, start + packed);
@@ -68,7 +77,7 @@ export async function zipFiles(zip) {
       if (b.size !== size) throw new Error(`${name}: damaged .zip`);
       return b;
     };
-    list.push({ name, size, head: async (n) => firstBytes(await stream(), n), blob });
+    list.push({ name, path, size, crc: u32(dir, c + 16), time: u32(dir, c + 12), head: async (n) => firstBytes(await stream(), n), blob });
   }
   return list;
 }

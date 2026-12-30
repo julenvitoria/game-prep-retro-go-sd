@@ -138,6 +138,17 @@ The values passed in and out go through files. Every `.tic` comes out identical 
 `tic_prep.py` writes with lupa on a PC; a cover is a JPEG, and Pyodide's Pillow writes other
 bytes for it, as close to the picture. `tools/test_tic.py` checks this in a headless Chromium.
 
+### MS-DOS (DosAT)
+
+Nothing of the port runs here: `js/dos.js` reads the names (in a folder or a `.zip`), tells DOS
+programs from Windows ones by their header, picks the program that starts the game (a known game's,
+what its `AUTOEXEC.BAT` or its `.BAT` runs, or the likeliest), gives every file an 8.3 name and
+writes the `.dos` with DosAT's own keys. The files go into the `.zip` as they are, a part at a time,
+so a game with its CD does not have to fit in memory; the names inside a `.cue` follow the new ones.
+`js/dosui.js` is the form. The games it knows are in `tools/dosat/known.json`, from the port's
+`examples/cfg`; `tools/vendor.py dosat` puts them in `games/dosat/game.json` and checks that the port
+still takes these folders and keys. `node tools/test_dos.mjs [FOLDER_OR_ZIP...]` tests it.
+
 ### OpenBOR
 
 The OpenBOR core reads a game's `.pak` with its names normalised and an image beside it (`.gnw`):

@@ -27,6 +27,7 @@ never uploaded, stored or sent anywhere, and no game data is included here.
 | TIC-80 carts | [tic80-retro-go-sd](https://github.com/julenvitoria/tic80-retro-go-sd) | `.tic`, `.png` carts or `.lua` / `.fnl` / `.moon` projects, one or many, or in a `.zip` | `/roms/tic80/<name>.tic` + `/covers/tic80/<name>.img` |
 | OpenBOR games | [openbor-retro-go-sd](https://github.com/julenvitoria/openbor-retro-go-sd) | the game's `.pak`, or a `.zip` or `.7z` with it (320x240, 8-bit colour; not `.spk`) | `/roms/openbor/<name>.pak` + `<name>.gnw` + `/covers/openbor/<name>.img` |
 | Mega-CD / Sega CD discs | [megacd-retro-go-sd](https://github.com/julenvitoria/megacd-retro-go-sd) | the disc's `.cue` together with all its files (`.bin`, `.iso`, `.wav` or `.mp3`), or a `.zip` or `.7z` of them, or a `.chd` | `/roms/megacd/<name>.chd` |
+| MS-DOS games | [DosAT-retro-go-sd](https://github.com/julenvitoria/DosAT-retro-go-sd) | the installed game: its folder, or a `.zip` or `.7z` of it | `/dos/<name>/` + `/roms/dos/<name>.dos` |
 
 ## How to use it
 
@@ -50,6 +51,28 @@ a BIOS for each region in `/bios/megacd`. The *Mega-CD BIOS* section checks your
 `.zip` or `.7z`: it tells which one each file is by what is in it, not by its name (the names are
 often wrong), whether it works, and which of `bios_CD_U.bin`, `bios_CD_E.bin` and `bios_CD_J.bin`
 it has to be, and offers the best one of each region to save with that name. No BIOS is included.
+
+## MS-DOS games (DosAT)
+
+[DosAT](https://github.com/julenvitoria/DosAT-retro-go-sd), the PC core, takes a game as it is: its
+files in a folder, and a text file that starts it. The page makes both, in a `.zip` to unzip at the
+root of the card, for version 0.6.0 or later. Nothing in the game is changed.
+
+- **What to choose.** The folder of the game already installed (dragged, or with *Choose folder*),
+  or a `.zip` or `.7z` of it. If it plays with its CD, the image (`.iso`, or `.cue` + `.bin`) goes in
+  that folder. An installer alone, floppy images and a CD alone are told apart, and the page says
+  what to do with each.
+- **Games it knows.** Some 40, by the name and size of their program, start with the settings
+  DosAT has for them. Any other gets a starting point, and the page says so.
+- **Doom, Doom II, Heretic, Hexen and Dark Forces (CD)** go with DosAT's translator on, which makes
+  them much faster. Only the editions it was measured with are recognised.
+- **Games with a port of their own** (Doom, Wolfenstein 3D, Prince of Persia, Flashback, Jazz
+  Jackrabbit, Tyrian, Another World): the port goes first, and *Play it with* changes to DosAT.
+- **Options.** Name, program, speed and buttons in view, and the rest under *Advanced*, with the
+  text of the `.dos` as it will be. It can be edited on the card later.
+- **Names.** Those DOS cannot take (longer than 8.3) are shortened, and listed.
+- **If it is not recognised,** *It is an MS-DOS game* prepares it all the same. Programs for Windows
+  do not run.
 
 ## Notes per game
 

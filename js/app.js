@@ -7,6 +7,8 @@ import { LANGS, initialLang, saveLang, setLang as setI18n, t, applyTexts } from 
 import { applyPatch, unzip, isPatchName, isZipName } from "./patch.js";
 import { findDisc, makeChd } from "./disc.js";
 import { findPack } from "./openbor.js";
+import { scan, defaults, makeZip, cardName } from "./dos.js";
+import { show as showDos } from "./dosui.js";
 import { unpacked } from "./archive.js";
 import { forget, sweep } from "./scratch.js";
 
@@ -59,7 +61,7 @@ function classifyWad(g, buf, h) {
   return { error: "notDoom" };
 }
 // A game that converts a file (Doom's IWAD, Neo Geo's .gno) is told by its first bytes.
-const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm || g.disc || g.tic || g.pak);
+const isFileGame = (g) => !!(g.magic || g.folder || g.zip || g.gm || g.disc || g.tic || g.pak || g.dos);
 const hasMagic = (g, buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, g.magic.length))) === g.magic;
 const magicOf = (buf) => String.fromCharCode(...new Uint8Array(buf.slice(0, 4)));
 const ui = (g, k, fallback) => (g && g.ui && g.ui[k]) || fallback;
@@ -98,7 +100,7 @@ function reset() {
   dropDisc();
   forget();                                        // (what was made for the last choice)
   endBusy();
-  ["picked", "unknown", "done", "failed"].forEach((id) => { $(id).hidden = true; });
+  ["picked", "unknown", "done", "failed", "dosBtn", "dosLink"].forEach((id) => { $(id).hidden = true; });
   lastError = lastDone = null;
   $("log").textContent = "";
   logLines = [];
@@ -244,7 +246,7 @@ async function pickPack(g, files) {
 // What was dropped: its files, and those of a folder (a disc, or a DOS game, is one). The folders
 // are only there while the event lasts: they are noted before anything is waited for.
 async function dropped(dt) {
-  const files = [], folders = [];
+  const files = [], folders = [], inside = [];
   for (const i of dt.items) {
     const e = i.kind === "file" && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null, f = i.getAsFile();
     if (e && e.isDirectory) folders.push(e); else if (f) files.push(f);
@@ -255,17 +257,33 @@ async function dropped(dt) {
     const reader = folder.createReader();            // (gives them by parts; what cannot be read is left out)
     for (let some; (some = await new Promise((ok) => reader.readEntries(ok, () => ok([])))).length;) {
       for (const e of some.filter((x) => !x.name.startsWith("."))) {
-        if (e.isDirectory) { await walk(e, true); continue; }
+        if (e.isDirectory) { inside.push(e.fullPath.replace(/^\//, "")); await walk(e, true); continue; }
         const f = await new Promise((ok) => e.file(ok, () => ok(null)));
         if (f) { f.gwxPath = e.fullPath.replace(/^\//, ""); f.gwxDeep = deep; files.push(f); }
       }
     }
   };
   for (const folder of folders) await walk(folder, false);
-  return files;
+  return [files, inside];
 }
 
-async function pick(fileList) {
+// An MS-DOS game (js/dos.js), for DosAT: `current` for what scan() found
+function dosCurrent(g, d) {
+  const none = { items: [], bases: [], langs: [], ignored: [] };
+  if (d.bad.length) return { ...none, error: "dosLocked", errorArgs: [d.bad.slice(0, 5).join(", ")] };
+  return { ...none, game: g, dos: d, dosOpts: defaults(d), name: d.name, labelArgs: [d.files.length],
+           shown: `${d.name} · ${(d.size / 1e6).toFixed(1)} MB` };
+}
+
+function dosWarn(d) {
+  const warn = [d.known ? t("dosKnown", d.known.name) + (d.known.core ? " " + t("dosNeeds", d.known.core) : "") : t("dosUntried")];
+  if (d.known && d.known.cd && !d.cds.length) warn.push(t("dosNeedsCd"));
+  if (d.installer) warn.push(t("dosInstaller"));
+  if (d.windows) warn.push(t("dosWindows"));
+  return warn.join("\n");
+}
+
+async function pick(fileList, folders = []) {
   const chosen = [...(fileList || [])];
   if (!chosen.length) return;
   if (opening) opening.abort();
@@ -293,7 +311,7 @@ async function pick(fileList) {
       try { await loadGames(); } catch (err) { if (opening === mine) showError(err.message); return; }
       if (opening !== mine) return;
     }
-    if (files.length) await tell(files);
+    if (files.length) await tell(files, folders, () => opening === mine);
     if (bad.length && (!files.length || (current && current.error))) {
       current = { error: "cannotOpen", errorArgs: [bad[0]], items: [], bases: [], langs: [], ignored: [] };
       showPicked();
@@ -303,14 +321,36 @@ async function pick(fileList) {
   }
 }
 
-// Which game the files are: `current`
-async function tell(files) {
+// Which game the files are: `current`. What the page knows goes first; an MS-DOS game that is
+// none of it, or that has no port of its own, is for DosAT, and one that has may be for either.
+async function tell(files, folders, wanted) {
+  const g = games.find((x) => x.dos), d = g && await scan(files, folders, g.known).catch((e) => { console.warn(e); return null; });
+  if (!wanted()) return;
+  const dos = d && d.files ? dosCurrent(g, d) : null;
+  current = null;
+  // (a big one, its CD with it, is not read whole to see what else it could be)
+  if (dos && d.real && (d.cds.length || d.size > 300e6) && !(d.known && d.known.port)) current = dos;
+  else await tellPorts(files);
+  if (!current || !wanted()) return;
+  const c = current;
+  if (dos && c !== dos) {
+    const own = c.game && g.own.includes(c.game.id);
+    // (Heretic and Hexen carry a WAD that looks like Doom's)
+    if (own && !(d.known && d.known.port !== c.game.id)) { if (d.real && dos.game) c.ways = dos.ways = [c, dos]; }
+    else if (own || (c.error && d.real)) current = dos;
+    else if (c.error && dos.game) c.dosPick = dos;
+  } else if (d && !dos && ["unknown", "unknownMany", "mcdNot"].includes(c.error)) Object.assign(c, { error: d.disk ? "dosDisk" : "dosCd", errorArgs: null });
+  showPicked();
+  if (current.game) preload(current.game);
+}
+
+async function tellPorts(files) {
   const cd = games.find((x) => x.disc);
   const cdPick = cd && await pickDisc(cd, files);
-  if (cdPick && !cdPick.maybe) { current = cdPick; showPicked(); return; }
+  if (cdPick && !cdPick.maybe) { current = cdPick; return; }
   const bor = games.find((x) => x.pak);
   const borPick = bor && await pickPack(bor, files);
-  if (borPick) { current = borPick; showPicked(); if (current.game) preload(current.game); return; }
+  if (borPick) { current = borPick; return; }
   if (!(window.crypto && crypto.subtle)) { $("unknown").textContent = t("noCrypto"); $("unknown").hidden = false; return; }
   // A game made of several files (Another World's DOS folder): chosen together, or in a .zip
   const all = await Promise.all(files.map(async (f) => ({ name: f.name, from: f.gwxFrom || f.name, path: f.gwxPath || f.name, deep: !!f.gwxDeep, rom: await f.arrayBuffer() })));
@@ -341,8 +381,6 @@ async function tell(files) {
   const gmPick = gm && await pickGm(gm, [...loose, ...all.filter((x) => x.deep)]);
   if (gmPick) {
     current = gmPick;
-    showPicked();
-    if (current.game) preload(current.game);
     return;
   }
   // A game whose packer takes a .zip as it is (VVVVVV's data.zip): told by the names in it
@@ -354,13 +392,10 @@ async function tell(files) {
       if (has.length === g.zip.needs.length) {
         current = { game: g, parts: [{ name: g.zip.as, rom: it.rom }], name: it.name, label: t(ui(g, "label")),
                     shown: it.name, items: loose, bases: [], langs: [], ignored: loose.filter((x) => x !== it) };
-        showPicked();
-        preload(g);
         return;
       }
       if (has.length) {
         current = { error: ui(g, "needs"), items: loose, bases: [], langs: [], ignored: [] };
-        showPicked();
         return;
       }
     }
@@ -398,8 +433,6 @@ async function tell(files) {
     if (needs.some((n) => found.has(n))) {
       const parts = [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
       current = { game: g, parts, name: g.name, label: t(ui(g, "label", "awLabel"), parts.length), items: loose, bases: [], langs: [], ignored: [] };
-      showPicked();
-      preload(g);
       return;
     }
     // some of a game's files, without the one it needs: said, unless another game takes them
@@ -408,15 +441,12 @@ async function tell(files) {
   }
   if (folderError) {
     current = { error: folderError, items: loose, bases: [], langs: [], ignored: [] };
-    showPicked();
     return;
   }
   const tic = games.find((x) => x.tic);
   const ticPick = tic && await pickTic(tic, loose);
   if (ticPick) {
     current = ticPick;
-    showPicked();
-    preload(current.game);
     return;
   }
   const items = await Promise.all(loose.map(async (it) => ({ ...it, sha1: await sha1(stripHeader(it.rom)) })));
@@ -452,8 +482,6 @@ async function tell(files) {
       langs: langs.filter((l) => !seen.has(l.code) && seen.add(l.code)),   // (one ROM per language)
     });
   }
-  showPicked();
-  if (current.game) preload(current.game);
 }
 
 // Start Python (and the game's libraries) while the user looks at the page or adds
@@ -469,6 +497,7 @@ async function getWorker() {
   return worker;
 }
 async function preload(game) {
+  if (game.dos) return;
   const procs = (game.steps || []).filter((s) => s.processor).map((s) => `games/${game.id}/${s.processor}`);
   if (procs.length) { (await getWorker()).postMessage({ type: "preload", python: false, wasm: procs }); return; }
   const wasmOnly = game.steps && game.steps.every((s) => s.wasm);
@@ -480,7 +509,7 @@ async function preload(game) {
 
 function showPicked() {
   const c = current;
-  $("unknown").hidden = $("picked").hidden = true;
+  ["unknown", "picked", "dosBtn", "dosLink"].forEach((id) => { $(id).hidden = true; });
   if (c.error) {
     let msg;
     if (c.errorArgs) msg = t(c.error, ...c.errorArgs);
@@ -488,7 +517,7 @@ function showPicked() {
     else if (c.error === "needsBase") {
       const g = c.langs[0].game;
       msg = t("needsBase", g.name, Object.values(g.sha1).join(", "));
-    } else if (["pwad", "notDoom", "neoAsIs", "gmExe"].includes(c.error) || /Needs$/.test(c.error)) {
+    } else if (["pwad", "notDoom", "neoAsIs", "gmExe", "dosDisk", "dosCd"].includes(c.error) || /Needs$/.test(c.error)) {
       msg = t(c.error);
     } else if (c.items.length === 1 && isZipName(c.items[0].name)) {
       msg = t("unknownZip", c.items[0].from || c.items[0].name, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
@@ -496,16 +525,22 @@ function showPicked() {
       msg = t("unknown", c.items[0].sha1, games.flatMap((g) => isFileGame(g) ? [t(ui(g, "any"))] : Object.values(g.sha1)).join(", "));
     } else msg = t("unknownMany", c.items.map((i) => i.name).join(", "));
     $("unknown").textContent = msg;
+    $("dosBtn").hidden = !c.dosPick;
+    $("dosLink").hidden = !["dosDisk", "dosCd"].includes(c.error);
     $("unknown").hidden = false;
     return;
   }
   $("gameName").textContent = c.game.name;
   $("romLabel").textContent = c.labelArgs ? t(ui(c.game, "label"), ...c.labelArgs) : c.label || c.game.sha1[c.sha1];
-  $("romWarn").hidden = !c.warn;
-  $("romWarn").textContent = c.warn || "";
+  const warn = c.dos ? dosWarn(c.dos) : c.warn;
+  $("romWarn").hidden = !warn;
+  $("romWarn").textContent = warn || "";
   $("romFile").textContent = c.shown || (c.parts ? c.parts.map((p) => p.name).join(", ") : `${c.name} · SHA-1 ${c.sha1}`);
   renderLangs();
+  renderCores();
   renderOptions();
+  $("dosBox").hidden = !c.dos;
+  if (c.dos) showDos($("dosBox"), c.dos, c.dosOpts, langsChanged);
   const extra = [...c.ignored, ...c.bases.slice(1)];
   $("ignored").hidden = !extra.length;
   $("ignored").textContent = extra.length ? t("ignored", extra.map((i) => i.name).join(", ")) : "";
@@ -515,6 +550,20 @@ function showPicked() {
   if (own) { $("ownLink").href = own.url; $("ownLink").textContent = t("ownPageBtn", own.by); }
   if (!lastDone) { $("goBtn").hidden = false; $("goBtn").disabled = !!lastStatus; }
   $("picked").hidden = false;
+}
+
+// A game that can go with its own port or with DosAT, the PC core: which one
+function renderCores() {
+  const c = current, box = $("coreBox");
+  box.hidden = !c.ways;
+  if (!c.ways) return;
+  box.innerHTML = `<label><span>${t("coreChoice")}</span> <select>` + c.ways.map((w, i) => `<option value="${i}"${w === c ? " selected" : ""}>${w.dos ? t("wayDos", "DosAT") : t("wayOwn", w.game.name)}</option>`).join("") + "</select></label>";
+  box.querySelector("select").addEventListener("change", (e) => {
+    current = c.ways[e.target.value];
+    langsChanged();
+    showPicked();
+    preload(current.game);
+  });
 }
 
 // A game's options (the music of Wolf3D's and VVVVVV's packs): one menu each, its choices
@@ -701,13 +750,14 @@ async function generate() {
   $("goBtn").disabled = true;
   ["done", "failed"].forEach((id) => { $(id).hidden = true; });
   lastError = lastDone = null;
-  $("logBox").hidden = !!game.disc;                // (a disc's .chd needs no extractor,)
-  startBusy("reading", !game.disc);                // (and no Python)
+  $("logBox").hidden = !!(game.disc || game.dos);                // (a disc's .chd needs no extractor,)
+  startBusy("reading", !(game.disc || game.dos));                // (and no Python)
 
   const finish = () => {
     endBusy();
     $("optBox").querySelectorAll("select").forEach((x) => { x.disabled = false; });
   };
+  if (game.dos) { await generateDos(finish); return; }
   if (game.disc) { await generateDisc(finish); return; }
   await getWorker();
   worker.onmessage = (e) => {
@@ -756,6 +806,32 @@ async function generateDisc(finish) {
     if (stop.signal.aborted) return;
     finish();
     showError(String((err && err.message) || err));
+  }
+}
+// An MS-DOS game's .zip, made here: its files are not read into memory
+async function generateDos(finish) {
+  const { game, dos, dosOpts } = current, stop = new AbortController(), mine = { stop, url: null };
+  dropDisc();
+  disc = mine;
+  percent = 0;
+  const form = (off) => $("dosBox").querySelectorAll("input, select").forEach((x) => { x.disabled = off; });
+  $("coreBox").querySelectorAll("select").forEach((x) => { x.disabled = true; });
+  form(true);
+  try {
+    const zip = await makeZip(dos, dosOpts, (p) => {
+      if (disc !== mine || Math.floor(100 * p) === percent) return;
+      percent = Math.floor(100 * p);
+      status("extracting");
+    }, stop.signal);
+    mine.url = URL.createObjectURL(zip);
+    finish();
+    showDone({ game, name: `${cardName(dosOpts)}.zip`, url: mine.url });
+  } catch (err) {
+    if (stop.signal.aborted) return;
+    finish();
+    showError(/damaged/.test(err.message) ? t("dosDamaged", err.message.split(":")[0]) : String(err.message || err));
+  } finally {
+    if (disc === mine) { form(false); $("coreBox").querySelectorAll("select").forEach((x) => { x.disabled = false; }); }
   }
 }
 function dropDisc() {
@@ -873,8 +949,19 @@ function listen() {
   file.addEventListener("change", () => { pick(file.files); file.value = ""; });
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-  drop.addEventListener("drop", async (e) => { e.preventDefault(); drop.classList.remove("over"); pick(await dropped(e.dataTransfer)); });
+  drop.addEventListener("drop", async (e) => { e.preventDefault(); drop.classList.remove("over"); pick(...await dropped(e.dataTransfer)); });
   $("goBtn").addEventListener("click", generate);
+  // (a folder, chosen instead of dropped: where the browser can)
+  const dir = $("folder");
+  $("folderBtn").hidden = !("webkitdirectory" in dir) || /Android|iPhone|iPad/.test(navigator.userAgent);
+  $("folderBtn").addEventListener("click", () => dir.click());
+  dir.addEventListener("change", () => {
+    const files = [...dir.files].filter((f) => !f.webkitRelativePath.split("/").some((p) => p.startsWith(".")));
+    for (const f of files) { f.gwxPath = f.webkitRelativePath; f.gwxDeep = f.gwxPath.split("/").length > 2; }
+    pick(files);
+    dir.value = "";
+  });
+  $("dosBtn").addEventListener("click", () => { if (!current || !current.dosPick) return; current = current.dosPick; showPicked(); });
   const ld = $("langDrop"), lf = $("langFile");
   ld.addEventListener("click", () => lf.click());
   ld.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lf.click(); } });

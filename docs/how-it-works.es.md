@@ -156,6 +156,18 @@ de MoonScript los lanza y los captura). Los valores que entran y salen van por a
 Pillow de Pyodide escribe otros bytes, igual de cerca de la imagen. `tools/test_tic.py` lo
 comprueba en un Chromium sin ventana.
 
+### MS-DOS (DosAT)
+
+Aquí no se ejecuta nada del port: `js/dos.js` lee los nombres (en una carpeta o un `.zip`), distingue
+por la cabecera los programas de DOS de los de Windows, elige el que arranca el juego (el de un juego
+conocido, el que ejecuta su `AUTOEXEC.BAT` o su `.BAT`, o el más probable), da a cada archivo un
+nombre 8.3 y escribe el `.dos` con las opciones de DosAT. Los archivos pasan al `.zip` tal cual, por
+partes, así que un juego con su CD no tiene que caber en memoria; los nombres de dentro de un `.cue`
+siguen a los nuevos. `js/dosui.js` es el formulario. Los juegos que conoce están en
+`tools/dosat/known.json`, sacados de los `examples/cfg` del port; `tools/vendor.py dosat` los pone en
+`games/dosat/game.json` y comprueba que el port sigue usando esas carpetas y opciones.
+`node tools/test_dos.mjs [CARPETA_O_ZIP...]` lo prueba.
+
 ### OpenBOR
 
 El core de OpenBOR lee el `.pak` del juego con sus nombres normalizados y una imagen a su lado
