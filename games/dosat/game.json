@@ -857,7 +857,7 @@
       ],
       "cfg": {
         "cpu": {
-          "cycles": "1600"
+          "cycles": "2000"
         },
         "video": {
           "vga_hz": "70",
