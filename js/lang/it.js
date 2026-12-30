@@ -264,7 +264,7 @@ export default {
   "dosWindows": "Questi programmi sono per Windows, non per MS-DOS: DosAT non può eseguirli.",
   "dosLocked": "Questi file non si possono estrarre dal .zip (password o vecchia compressione): {0}. Estrailo e scegli la cartella.",
   "dosDisk": "Sono immagini di disco, non i file del gioco. «Estrai», nel DOS G&W Imager, estrae i file da un disco; poi scegli qui la loro cartella. Se sono dischetti di installazione, installa prima il gioco con DOSBox.",
-  "dosCd": "È un CD senza un gioco installato accanto. Il DOS G&W Imager può installarlo («Install from CD»). Poi scegli qui la cartella del gioco, con l'immagine del CD dentro.",
+  "dosCd": "È un CD senza un gioco installato accanto. Il DOS G&W Imager può installarlo («Installa da CD»). Poi scegli qui la cartella del gioco, con l'immagine del CD dentro.",
   "dosDamaged": "{0} è danneggiato nel .zip.",
   "dosAuto": "Automatico",
   "dosNo": "No",

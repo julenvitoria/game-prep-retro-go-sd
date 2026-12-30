@@ -264,7 +264,7 @@ export default {
   "dosWindows": "이 프로그램들은 MS-DOS용이 아니라 Windows용입니다. DosAT에서는 실행할 수 없습니다.",
   "dosLocked": "다음 파일은 .zip에서 꺼낼 수 없습니다(암호 또는 오래된 압축 방식): {0}. 압축을 푼 뒤 폴더를 선택하세요.",
   "dosDisk": "게임 파일이 아니라 디스크 이미지입니다. DOS G&W Imager의 \"추출\"로 디스크에서 파일을 꺼낸 다음 여기서 그 폴더를 선택하세요. 설치용 플로피라면 먼저 DOSBox로 게임을 설치하세요.",
-  "dosCd": "설치된 게임이 없는 CD입니다. DOS G&W Imager로 설치할 수 있습니다(\"Install from CD\"). 그런 다음 CD 이미지를 넣은 게임 폴더를 여기서 선택하세요.",
+  "dosCd": "설치된 게임이 없는 CD입니다. DOS G&W Imager로 설치할 수 있습니다(\"CD에서 설치\"). 그런 다음 CD 이미지를 넣은 게임 폴더를 여기서 선택하세요.",
   "dosDamaged": ".zip 안의 {0}이(가) 손상되었습니다.",
   "dosAuto": "자동",
   "dosNo": "없음",

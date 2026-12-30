@@ -264,7 +264,7 @@ export default {
   "dosWindows": "這些程式是 Windows 的，不是 MS-DOS 的：DosAT 無法執行。",
   "dosLocked": "這些檔案無法從 .zip 中取出（有密碼或使用舊的壓縮方式）：{0}。請先解壓縮，再選擇資料夾。",
   "dosDisk": "這些是磁碟映像檔，不是遊戲檔案。DOS G&W Imager 的「擷取」可以取出磁碟裡的檔案，之後在這裡選擇它們的資料夾。如果是安裝磁片，請先用 DOSBox 安裝遊戲。",
-  "dosCd": "這是一張 CD，旁邊沒有已安裝的遊戲。DOS G&W Imager 可以安裝它（「Install from CD」）。之後在這裡選擇遊戲資料夾，並把 CD 映像檔放在裡面。",
+  "dosCd": "這是一張 CD，旁邊沒有已安裝的遊戲。DOS G&W Imager 可以安裝它（「從 CD 安裝」）。之後在這裡選擇遊戲資料夾，並把 CD 映像檔放在裡面。",
   "dosDamaged": ".zip 中的 {0} 已損毀。",
   "dosAuto": "自動",
   "dosNo": "否",
